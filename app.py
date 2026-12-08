@@ -240,12 +240,201 @@ total_depth = st.number_input(
 
 st.subheader("Обсадные колонны")
 
-# Пустая таблица: все интервалы задаёт пользователь
 
 # -------------------------------------------------
-# Конструктор обсадных колонн
+# Карточный конструктор обсадных колонн
 # -------------------------------------------------
 
+st.caption("Каждая обсадная колонна настраивается отдельно.")
+
+# Инициализация списка колонн
+if "casing_cards" not in st.session_state:
+    st.session_state["casing_cards"] = []
+
+if "next_casing_id" not in st.session_state:
+    st.session_state["next_casing_id"] = 1
+
+# Добавление новой колонны
+if st.button(
+    "➕ Добавить обсадную колонну",
+    use_container_width=True
+):
+    new_id = st.session_state["next_casing_id"]
+
+    st.session_state["casing_cards"].append({
+        "id": new_id
+    })
+
+    st.session_state["next_casing_id"] += 1
+    st.rerun()
+
+
+# Список для передачи существующим расчётам
+casing_rows = []
+
+# Названия соединений для интерфейса
+connection_labels = {
+    None: "Не выбрано",
+    "coupling": "Муфтовое",
+    "couplingless": "Безмуфтовое (ТБО)"
+}
+
+# Список типов колонн берём из config.json
+casing_type_options = cfg.get(
+    "casing_types",
+    CASING_TYPES
+)
+
+for index, casing in enumerate(
+    st.session_state["casing_cards"]
+):
+
+    casing_id = casing["id"]
+    prefix = f"casing_{casing_id}"
+
+    with st.expander(
+        f"Обсадная колонна №{index + 1}",
+        expanded=True
+    ):
+
+        # Первая строка параметров
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            casing_type = st.selectbox(
+                "Тип колонны",
+                options=casing_type_options,
+                key=f"{prefix}_type"
+            )
+
+            from_m = st.number_input(
+                "Начало интервала, м",
+                min_value=0.0,
+                value=0.0,
+                step=1.0,
+                key=f"{prefix}_from"
+            )
+
+            od_mm = st.number_input(
+                "Наружный диаметр, мм",
+                min_value=0,
+                value=0,
+                step=1,
+                key=f"{prefix}_od"
+            )
+
+            steel_grade = st.text_input(
+                "Марка стали",
+                key=f"{prefix}_steel"
+            )
+
+        with col2:
+
+            to_m = st.number_input(
+                "Конец интервала, м",
+                min_value=0.0,
+                value=0.0,
+                step=1.0,
+                key=f"{prefix}_to"
+            )
+
+            wall_mm = st.number_input(
+                "Толщина стенки, мм",
+                min_value=0.0,
+                value=0.0,
+                step=0.1,
+                key=f"{prefix}_wall"
+            )
+
+            connection_type = st.selectbox(
+                "Тип соединения",
+                options=[
+                    None,
+                    "coupling",
+                    "couplingless"
+                ],
+                format_func=lambda x: connection_labels[x],
+                key=f"{prefix}_connection"
+            )
+
+        st.markdown("**Характеристики труб**")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            pipe_length_m = st.number_input(
+                "Длина трубы, м",
+                min_value=0.0,
+                value=0.0,
+                step=0.5,
+                key=f"{prefix}_length"
+            )
+
+            weight_kg_m = st.selectbox(
+                "Масса трубы, кг/м",
+                options=[None] + PIPE_MASS_OPTIONS,
+                format_func=lambda x: (
+                    "Не выбрано" if x is None else str(x)
+                ),
+                key=f"{prefix}_weight"
+            )
+
+        with col2:
+
+            coupling_weight_kg = st.selectbox(
+                "Масса муфты, кг",
+                options=[None] + COUPLING_MASS_OPTIONS,
+                format_func=lambda x: (
+                    "Не выбрано" if x is None else str(x)
+                ),
+                key=f"{prefix}_coupling"
+            )
+
+            cement_to = st.number_input(
+                "Цементация до, м",
+                min_value=0.0,
+                value=0.0,
+                step=1.0,
+                key=f"{prefix}_cement"
+            )
+
+        # Сохраняем параметры в прежнем формате
+        casing_rows.append({
+            "type": casing_type,
+            "from_m": from_m,
+            "to_m": to_m,
+            "od_mm": od_mm if od_mm > 0 else None,
+            "wall_mm": wall_mm if wall_mm > 0 else None,
+            "steel_grade": steel_grade or None,
+            "connection_type": connection_type,
+            "pipe_length_m": (
+                pipe_length_m if pipe_length_m > 0 else None
+            ),
+            "weight_kg_m": weight_kg_m,
+            "coupling_weight_kg": coupling_weight_kg,
+            "cement_to": cement_to
+        })
+
+        st.divider()
+
+        if st.button(
+            "🗑 Удалить эту колонну",
+            key=f"{prefix}_delete",
+            use_container_width=True
+        ):
+
+            st.session_state["casing_cards"] = [
+                item
+                for item in st.session_state["casing_cards"]
+                if item["id"] != casing_id
+            ]
+
+            st.rerun()
+
+
+# Формируем DataFrame для старых расчётов
 casings_columns = [
     "type",
     "from_m",
@@ -260,70 +449,16 @@ casings_columns = [
     "cement_to"
 ]
 
-empty_casings = pd.DataFrame(columns=casings_columns)
-
-casings_df = st.data_editor(
-    empty_casings,
-    key="casings_manual",
-    num_rows="dynamic",
-    use_container_width=True,
-    hide_index=True,
-    column_config={
-         # Тип колонны - теперь выпадающий список по вашему требованию
-         "type": st.column_config.SelectboxColumn(
-             "Тип колонны",
-             options=CASING_TYPES,
-             
-         ),
-    
-         "from_m": st.column_config.NumberColumn("Начало, м", min_value=0, step=1),
-         "to_m": st.column_config.NumberColumn("Конец, м", min_value=0, step=1),
-         "od_mm": st.column_config.NumberColumn(
-             "Диаметр, мм", 
-             min_value=1, 
-             step=1
-         ),
-    
-         # Стенка - оставим числом (она влияет на выбор массы по ГОСТ)
-         "wall_mm": st.column_config.NumberColumn("Стенка, мм", min_value=0.1, step=0.1),
-    
-         "steel_grade": st.column_config.TextColumn(
-             "Марка стали"
-         ),
-    
-         "connection_type": st.column_config.SelectboxColumn(
-             "Соединение",
-             options=["coupling", "couplingless"],
-             default=None, # По умолчанию можно выбрать без муфты (если нужно)
-             required=False
-         ),
-    
-         # Длина - числом (стандартные длины в config.json или выбор вручную)
-         "pipe_length_m": st.column_config.NumberColumn(
-             "Длина трубы, м", 
-             min_value=0.1, 
-             step=0.1
-          ),
-    
-         # МАССА ТРУБЫ - выпадающий список из справочников
-         "weight_kg_m": st.column_config.SelectboxColumn(
-             "Масса трубы (кг/м)",
-             options=PIPE_MASS_OPTIONS,
-             
-         ),
-    
-         # МАССА МУФТЫ - выпадающий список
-         "coupling_weight_kg": st.column_config.SelectboxColumn(
-             "Масса муфты (кг)",
-             options=COUPLING_MASS_OPTIONS,
-             
-         ),
-    
-         # Цементация до - числом или отступом
-         "cement_to": st.column_config.NumberColumn("Цементация до", min_value=0)
-     }
-
+casings_df = pd.DataFrame(
+    casing_rows,
+    columns=casings_columns
 )
+
+if not casing_rows:
+    st.info(
+        "Добавьте обсадную колонну, "
+        "чтобы начать проектирование."
+    )
 
 
 # -------------------------------------------------
