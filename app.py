@@ -77,6 +77,7 @@ st.caption(
 
 try:
     cfg = load_config(BASE_DIR / "config.json")
+   
 except Exception as e:
     st.error(f"Ошибка загрузки конфигурации: {e}")
     st.stop()
@@ -272,6 +273,28 @@ if st.button(
 # Список для передачи существующим расчётам
 casing_rows = []
 
+# Получаем типоразмеры из config.json
+casing_standards = cfg.get(
+    "casing_standards", {}
+).get("diameters", {})
+
+diameter_options = sorted(
+    [int(x) for x in casing_standards.keys()],
+    reverse=True
+)
+
+# Группы прочности
+strength_group_options = cfg.get(
+    "casing_catalog", {}
+).get(
+    "strength_groups",
+    ["Д", "К", "Е", "Л", "М", "Р", "Т"]
+)
+
+# Добавляем группу Т, если её ещё нет
+if "Т" not in strength_group_options:
+    strength_group_options = strength_group_options + ["Т"]
+
 # Названия соединений для интерфейса
 connection_labels = {
     None: "Не выбрано",
@@ -285,6 +308,7 @@ casing_type_options = cfg.get(
     CASING_TYPES
 )
 
+
 for index, casing in enumerate(
     st.session_state["casing_cards"]
 ):
@@ -297,9 +321,10 @@ for index, casing in enumerate(
         expanded=True
     ):
 
-        # Первая строка параметров
+        # Получаем две колонки интерфейса
         col1, col2 = st.columns(2)
 
+        # Левая колонка
         with col1:
 
             casing_type = st.selectbox(
@@ -316,19 +341,36 @@ for index, casing in enumerate(
                 key=f"{prefix}_from"
             )
 
-            od_mm = st.number_input(
+            od_mm = st.selectbox(
                 "Наружный диаметр, мм",
-                min_value=0,
-                value=0,
-                step=1,
+                options=diameter_options,
+                format_func=lambda x: f"{x} мм",
                 key=f"{prefix}_od"
             )
 
-            steel_grade = st.text_input(
-                "Марка стали",
+            steel_grade = st.selectbox(
+                "Группа прочности",
+                options=strength_group_options,
                 key=f"{prefix}_steel"
             )
 
+            pipe_length_m = st.number_input(
+                "Длина трубы, м",
+                min_value=0.0,
+                value=0.0,
+                step=0.5,
+                key=f"{prefix}_length"
+            )
+
+        # Получаем допустимые толщины выбранного диаметра
+        pipe_options = casing_standards[str(od_mm)]
+
+        wall_options = [
+            float(item["wall_mm"])
+            for item in pipe_options
+        ]
+
+        # Правая колонка
         with col2:
 
             to_m = st.number_input(
@@ -339,11 +381,10 @@ for index, casing in enumerate(
                 key=f"{prefix}_to"
             )
 
-            wall_mm = st.number_input(
+            wall_mm = st.selectbox(
                 "Толщина стенки, мм",
-                min_value=0.0,
-                value=0.0,
-                step=0.1,
+                options=wall_options,
+                format_func=lambda x: f"{x:.1f} мм",
                 key=f"{prefix}_wall"
             )
 
@@ -354,34 +395,13 @@ for index, casing in enumerate(
                     "coupling",
                     "couplingless"
                 ],
-                format_func=lambda x: connection_labels[x],
+                format_func=lambda x: (
+                    "Не выбрано"
+                    if x is None
+                    else connection_labels[x]
+                ),
                 key=f"{prefix}_connection"
             )
-
-        st.markdown("**Характеристики труб**")
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            pipe_length_m = st.number_input(
-                "Длина трубы, м",
-                min_value=0.0,
-                value=0.0,
-                step=0.5,
-                key=f"{prefix}_length"
-            )
-
-            weight_kg_m = st.selectbox(
-                "Масса трубы, кг/м",
-                options=[None] + PIPE_MASS_OPTIONS,
-                format_func=lambda x: (
-                    "Не выбрано" if x is None else str(x)
-                ),
-                key=f"{prefix}_weight"
-            )
-
-        with col2:
 
             coupling_weight_kg = st.selectbox(
                 "Масса муфты, кг",
@@ -400,8 +420,36 @@ for index, casing in enumerate(
                 key=f"{prefix}_cement"
             )
 
+        # Автоматически определяем массу выбранной трубы
+        selected_pipe = next(
+            item
+            for item in pipe_options
+            if float(item["wall_mm"]) == float(wall_mm)
+        )
+
+        weight_kg_m = float(selected_pipe["weight_kg_m"])
+
+        # Геометрический внутренний диаметр
+        id_mm = float(od_mm) - 2 * float(wall_mm)
+
+        # Отображаем рассчитанные характеристики
+        metric_col1, metric_col2 = st.columns(2)
+
+        with metric_col1:
+            st.metric(
+                "Масса трубы, кг/м",
+                f"{weight_kg_m:.1f}"
+            )
+
+        with metric_col2:
+            st.metric(
+                "Расчётный внутренний диаметр, мм",
+                f"{id_mm:.1f}"
+            )
+
         # Сохраняем параметры в прежнем формате
         casing_rows.append({
+
             "type": casing_type,
             "from_m": from_m,
             "to_m": to_m,
@@ -840,7 +888,7 @@ st.header("2. Геологический разрез")
 with st.expander(
     "Абсолютные отметки и система высот",
     expanded=True
-):
+    ):
 
     use_absolute_marks = st.checkbox(
         "Использовать абсолютную отметку устья",

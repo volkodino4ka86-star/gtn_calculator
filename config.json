@@ -170,6 +170,56 @@
     "couplings": [],
 
     "custom_entries_allowed": true
+  },
+
+  
+  "casing_catalog": {
+    "version": 1,
+    "verification_status": "in_progress",
+
+    "connection_types": [
+      {
+        "id": "coupling",
+        "name": "Муфтовое"
+      },
+      {
+        "id": "lock",
+        "name": "Замковое"
+      },
+      {
+        "id": "welded",
+        "name": "Сварное"
+      },
+      {
+        "id": "threaded",
+        "name": "Резьбовое"
+      }
+    ],
+
+    "connection_designs": [],
+
+    "strength_groups": [
+      "Д",
+      "К",
+      "Е",
+      "Л",
+      "М",
+      "Р"
+    ],
+
+    "pipe_dimensions": [],
+
+    "couplings": [],
+
+    "length_options_m": [],
+
+    "sources": [
+      {
+        "id": "gost_632_80",
+        "name": "ГОСТ 632-80",
+        "edition": "С изменениями, включая изменение № 5",
+        "verification_status": "requires_verification"
+      }
+    ]
   }
 }
-
