@@ -1,0 +1,1552 @@
+
+"""
+gtn_calculator.app — интерфейс калькулятора ГТН
+"""
+
+import sys
+import json
+from pathlib import Path
+from io import BytesIO
+
+import streamlit as st
+import pandas as pd
+
+# -------------------------------------------------
+# 1. Пути и импорты
+# -------------------------------------------------
+
+BASE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE_DIR / "src"))
+
+from core import (
+    Well,
+    GTNCalculator,
+    CasingString,
+    CasingWeightCalculator,
+    load_config
+)
+
+from geology import (
+    GeologyDatabase,
+    GeologySection,
+    GeologyError,
+    load_geology_project
+)
+
+st.set_page_config(
+    page_title="Калькулятор ГТН",
+    page_icon="🛢️",
+    layout="wide"
+)
+
+st.title("🛢️ Калькулятор ГТН скважины")
+st.caption(
+    "Расчёт конструкции, технологических операций, "
+    "геологического разреза и цементации"
+)
+
+# -------------------------------------------------
+# 2. Загрузка конфигураций
+# -------------------------------------------------
+
+try:
+    cfg = load_config(BASE_DIR / "config.json")
+except Exception as e:
+    st.error(f"Ошибка загрузки конфигурации: {e}")
+    st.stop()
+
+
+@st.cache_resource
+def get_geology_database():
+    return GeologyDatabase(BASE_DIR / "data" / "geology")
+
+
+try:
+    geo_db = get_geology_database()
+except Exception as e:
+    st.error(f"Ошибка загрузки геологической базы: {e}")
+    st.stop()
+
+
+# -------------------------------------------------
+# 3. Вспомогательные функции
+# -------------------------------------------------
+
+def make_layer_id(index):
+    return f"layer_{index + 1:03d}"
+
+
+def get_core_geology(layers):
+    """
+    Преобразует новый формат геологического слоя
+    в формат, который ожидает существующий core.py.
+    """
+
+    stratigraphy = {
+        item["id"]: item
+        for item in geo_db.get_stratigraphy()
+    }
+
+    lithology = {
+        item["id"]: item
+        for item in geo_db.get_lithology()
+    }
+
+    result = []
+
+    for layer in layers:
+
+        strat_id = layer.get("stratigraphy_id")
+
+        strat_item = stratigraphy.get(strat_id, {})
+
+        formation = (
+            strat_item.get("code")
+            or strat_item.get("name")
+            or ""
+        )
+
+        rock_names = [
+            lithology[rid]["name"]
+            for rid in layer.get("lithology_ids", [])
+            if rid in lithology
+        ]
+
+        drillability = layer.get("drillability", {})
+
+        category = drillability.get("display", "")
+
+        if not category:
+            category_ids = drillability.get("category_ids", [])
+            category = ", ".join(category_ids)
+
+        result.append({
+            "from_m": float(layer["from_m"]),
+            "to_m": float(layer["to_m"]),
+            "formation": formation,
+            "lithology": ", ".join(rock_names),
+            "category": category
+        })
+
+    return result
+
+
+def validate_uploaded_geology(df, depth):
+    """Проверка разреза, загруженного из CSV/Excel."""
+
+    required = [
+        "from_m",
+        "to_m",
+        "formation",
+        "lithology",
+        "category"
+    ]
+
+    missing = [col for col in required if col not in df.columns]
+
+    if missing:
+        raise ValueError(
+            "В файле отсутствуют столбцы: "
+            + ", ".join(missing)
+        )
+
+    if df.empty:
+        raise ValueError("Геологический разрез пуст.")
+
+    if df[["from_m", "to_m"]].isnull().any().any():
+        raise ValueError("Не заполнены глубины геологических слоёв.")
+
+    df = df.sort_values("from_m").reset_index(drop=True)
+
+    for i, row in df.iterrows():
+
+        start = float(row["from_m"])
+        end = float(row["to_m"])
+
+        if start < 0 or end <= start:
+            raise ValueError(
+                f"Некорректный интервал в строке {i + 1}."
+            )
+
+        if end > depth:
+            raise ValueError(
+                f"Слой в строке {i + 1} выходит за глубину скважины."
+            )
+
+        if i > 0:
+
+            previous_end = float(df.iloc[i - 1]["to_m"])
+
+            if start < previous_end - 0.001:
+                raise ValueError(
+                    f"Перекрытие слоёв около глубины {start} м."
+                )
+
+            if abs(start - previous_end) > 0.001:
+                raise ValueError(
+                    f"Разрыв между слоями: "
+                    f"{previous_end}–{start} м."
+                )
+
+    if abs(float(df.iloc[-1]["to_m"]) - depth) > 0.1:
+        raise ValueError(
+            "Геологический разрез не доходит до проектной глубины."
+        )
+
+    return df
+
+
+# -------------------------------------------------
+# 4. Конструкция скважины
+# -------------------------------------------------
+
+st.header("1. Конструкция скважины")
+
+total_depth = st.number_input(
+    "Проектная глубина скважины, м",
+    min_value=100,
+    max_value=15000,
+    value=1500,
+    step=10,
+    key="total_depth"
+)
+
+st.subheader("Обсадные колонны")
+
+# Пустая таблица: все интервалы задаёт пользователь
+
+# -------------------------------------------------
+# Конструктор обсадных колонн
+# -------------------------------------------------
+
+casings_columns = [
+    "type",
+    "from_m",
+    "to_m",
+    "od_mm",
+    "wall_mm",
+    "steel_grade",
+    "connection_type",
+    "pipe_length_m",
+    "weight_kg_m",
+    "coupling_weight_kg",
+    "cement_to"
+]
+
+empty_casings = pd.DataFrame(columns=casings_columns)
+
+casings_df = st.data_editor(
+    empty_casings,
+    key="casings_manual",
+    num_rows="dynamic",
+    use_container_width=True,
+    hide_index=True,
+    column_config={
+        "type": st.column_config.TextColumn("Тип колонны"),
+        "from_m": st.column_config.NumberColumn(
+            "Начало, м", min_value=0, step=10
+        ),
+        "to_m": st.column_config.NumberColumn(
+            "Конец, м", min_value=0, step=10
+        ),
+        "od_mm": st.column_config.NumberColumn(
+            "Диаметр, мм", min_value=1, step=1
+        ),
+        "wall_mm": st.column_config.NumberColumn(
+            "Стенка, мм", min_value=0.1, step=0.1
+        ),
+        "steel_grade": st.column_config.TextColumn(
+            "Марка стали"
+        ),
+        "connection_type": st.column_config.SelectboxColumn(
+            "Соединение",
+            options=["coupling", "couplingless"],
+            required=False
+        ),
+        "pipe_length_m": st.column_config.NumberColumn(
+            "Длина трубы, м",
+            min_value=0.1,
+            step=0.5
+        ),
+        "weight_kg_m": st.column_config.NumberColumn(
+            "Масса трубы, кг/м",
+            min_value=0.1,
+            step=0.1
+        ),
+        "coupling_weight_kg": st.column_config.NumberColumn(
+            "Масса муфты, кг",
+            min_value=0.1,
+            step=0.1
+        ),
+        "cement_to": st.column_config.TextColumn(
+            "Цементация до"
+        )
+    }
+)
+
+
+# -------------------------------------------------
+# Расчёт массы обсадных колонн
+# -------------------------------------------------
+
+st.header("Расчёт массы обсадных колонн")
+
+mass_results = []
+mass_errors = []
+
+for index, row in casings_df.iterrows():
+
+    # Пропускаем полностью пустые строки
+    if row.isna().all():
+        continue
+
+    try:
+        required_fields = [
+            "type",
+            "from_m",
+            "to_m",
+            "od_mm",
+            "wall_mm",
+            "connection_type",
+            "pipe_length_m",
+            "weight_kg_m"
+        ]
+
+        missing = [
+            field for field in required_fields
+            if pd.isna(row[field])
+        ]
+
+        if missing:
+            raise ValueError(
+                "Не заполнены обязательные поля: "
+                + ", ".join(missing)
+            )
+
+        depth = float(row["to_m"]) - float(row["from_m"])
+
+        connection = str(row["connection_type"])
+
+        coupling_weight = row.get("coupling_weight_kg")
+
+        if pd.isna(coupling_weight):
+            coupling_weight = None
+
+        casing_string = CasingString(
+            casing_type=str(row["type"]),
+            od_mm=int(row["od_mm"]),
+            wall_mm=float(row["wall_mm"]),
+            bit_mm=None,
+            depth_m=depth,
+            connection_type=connection,
+            pipe_lengths=[
+                float(row["pipe_length_m"])
+            ],
+            weight_kg_m=float(row["weight_kg_m"]),
+            coupling_weight_kg=coupling_weight
+        )
+
+        calculator = CasingWeightCalculator(
+            casing_string
+        )
+
+        result = calculator.calculate()
+
+        mass_results.append({
+            "Колонна": str(row["type"]),
+            "Марка стали": (
+                str(row["steel_grade"])
+                if pd.notna(row["steel_grade"])
+                else "Не указана"
+            ),
+            "Диаметр, мм": result["od_mm"],
+            "Толщина стенки, мм": result["wall_mm"],
+            "Интервал, м": (
+                f"{float(row['from_m']):.1f}–"
+                f"{float(row['to_m']):.1f}"
+            ),
+            "Длина, м": result["depth_m"],
+            "Количество труб": result["pipe_count"],
+            "Масса труб, кг": result["pipe_mass_kg"],
+            "Количество муфт": result["coupling_count"],
+            "Масса муфт, кг": (
+                result["total_coupling_mass_kg"]
+            ),
+            "Общая масса, кг": result["total_mass_kg"],
+            "Расчёт завершён": (
+                "Да" if result["calculation_complete"]
+                else "Нет"
+            )
+        })
+
+        if result["warning"]:
+            mass_errors.append(
+                f"{row['type']}: {result['warning']}"
+            )
+
+    except Exception as e:
+        mass_errors.append(
+            f"Строка {index + 1}: {e}"
+        )
+
+
+if mass_results:
+
+    mass_df = pd.DataFrame(mass_results)
+
+    st.dataframe(
+        mass_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    complete_results = [
+        item for item in mass_results
+        if item["Расчёт завершён"] == "Да"
+    ]
+
+    total_mass = sum(
+        item["Общая масса, кг"]
+        for item in complete_results
+    )
+
+    if complete_results:
+        st.metric(
+            "Суммарная масса обсадных колонн",
+            f"{total_mass:,.1f} кг".replace(",", " ")
+        )
+
+    if mass_errors:
+        for error in mass_errors:
+            st.warning(error)
+
+else:
+    st.info(
+        "Заполните параметры обсадных колонн "
+        "для расчёта их массы."
+    )
+
+
+# -------------------------------------------------
+# Типоразмеры долот
+# -------------------------------------------------
+
+st.header("Типоразмеры долот")
+
+bit_results = []
+
+for _, row in casings_df.iterrows():
+
+    if pd.isna(row.get("od_mm")):
+        continue
+
+    od_mm = int(row["od_mm"])
+
+    bit_options = cfg.get(
+        "bit_sizes", {}
+    ).get(str(od_mm), [])
+
+    if bit_options:
+
+        for bit in bit_options:
+            bit_results.append({
+                "Обсадная колонна": row.get("type", ""),
+                "Диаметр колонны, мм": od_mm,
+                "Интервал бурения, м": (
+                    f"{row['from_m']}–{row['to_m']}"
+                    if pd.notna(row.get("from_m"))
+                    and pd.notna(row.get("to_m"))
+                    else "Не указан"
+                ),
+                "Диаметр долота, мм": bit
+            })
+
+    else:
+        st.warning(
+            f"Для колонны диаметром {od_mm} мм "
+            "нет типоразмеров долот в справочнике."
+        )
+
+if bit_results:
+
+    st.dataframe(
+        pd.DataFrame(bit_results),
+        use_container_width=True,
+        hide_index=True
+    )
+
+else:
+    st.info(
+        "Заполните диаметры обсадных колонн "
+        "для отображения типоразмеров долот."
+    )
+
+# -------------------------------------------------
+# 5. Геологический разрез
+# -------------------------------------------------
+
+st.header("2. Геологический разрез")
+
+# -------------------------------------------------
+# 5.1 Абсолютные отметки
+# -------------------------------------------------
+
+with st.expander(
+    "Абсолютные отметки и система высот",
+    expanded=True
+):
+
+    use_absolute_marks = st.checkbox(
+        "Использовать абсолютную отметку устья",
+        value=False,
+        key="use_absolute_marks"
+    )
+
+    wellhead_elevation = None
+    elevation_system = None
+
+    if use_absolute_marks:
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            wellhead_elevation = st.number_input(
+                "Абсолютная отметка устья, м",
+                value=185.0,
+                step=0.1,
+                format="%.2f",
+                key="wellhead_elevation"
+            )
+
+        with col2:
+            elevation_system = st.selectbox(
+                "Система высот",
+                [
+                    "Балтийская система высот (БСВ)",
+                    "Местная система высот",
+                    "Другая / не указана"
+                ],
+                key="elevation_system"
+            )
+
+
+# -------------------------------------------------
+# 5.2 Источник геологического разреза
+# -------------------------------------------------
+
+geology_source = st.radio(
+    "Источник данных",
+    [
+        "Справочники и ручной ввод",
+        "Загрузить из файла"
+    ],
+    horizontal=True,
+    key="geology_source"
+)
+
+geology_data = []
+geology_valid = False
+section = None
+
+
+# =================================================
+# ВАРИАНТ 1. РУЧНОЙ КОНСТРУКТОР
+# =================================================
+
+if geology_source == "Справочники и ручной ввод":
+
+    # Получаем справочники
+
+    stratigraphy_items = geo_db.get_stratigraphy()
+    lithology_items = geo_db.get_lithology()
+    drillability_items = geo_db.get_drillability()
+
+    stratigraphy_options = {
+        item["id"]: (
+            f'{item.get("code", "")} — '
+            f'{item.get("name", "")}'
+        ).strip(" —")
+        for item in stratigraphy_items
+    }
+
+    lithology_options = {
+        item["id"]: item["name"]
+        for item in lithology_items
+    }
+
+    drillability_intervals = geo_db.get_reference(
+        "drillability"
+    ).get("intervals", [])
+
+    if drillability_intervals:
+
+        drillability_options = {
+            item["id"]: item["display"]
+            for item in drillability_intervals
+        }
+
+    else:
+
+        drillability_options = {
+            item["id"]: item["name"]
+            for item in drillability_items
+        }
+
+    # ---------------------------------------------
+    # Начальная загрузка проекта
+    # ---------------------------------------------
+
+    if "geology_layers" not in st.session_state:
+
+        try:
+            initial_section = load_geology_project(
+                geo_db,
+                "example_project_1500"
+            )
+
+            st.session_state["geology_layers"] = [
+                layer.to_dict()
+                for layer in initial_section.layers
+            ]
+
+        except Exception:
+            st.session_state["geology_layers"] = []
+
+    # ---------------------------------------------
+    # Управление слоями
+    # ---------------------------------------------
+
+    st.subheader("Конструктор геологических слоёв")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        if st.button(
+            "➕ Добавить слой",
+            use_container_width=True
+        ):
+
+            layers = st.session_state["geology_layers"]
+
+            last_depth = (
+                float(layers[-1]["to_m"])
+                if layers else 0.0
+            )
+
+            layers.append({
+                "id": make_layer_id(len(layers)),
+                "from_m": last_depth,
+                "to_m": min(last_depth + 100, float(total_depth)),
+                "stratigraphy_id": None,
+                "lithology_ids": [],
+                "drillability": {
+                    "display": "",
+                    "category_ids": [],
+                    "status": "project_input"
+                },
+                "rock_properties": {},
+                "reservoir_properties": {},
+                "water_bearing": "unknown",
+                "fracture": {},
+                "cavernosity": None,
+                "complications": []
+            })
+
+            st.rerun()
+
+    with col2:
+
+        if st.button(
+            "➖ Удалить последний слой",
+            use_container_width=True,
+            disabled=not st.session_state["geology_layers"]
+        ):
+
+            st.session_state["geology_layers"].pop()
+            st.rerun()
+
+    # ---------------------------------------------
+    # Редактирование слоёв
+    # ---------------------------------------------
+
+    edited_layers = []
+
+    for i, layer in enumerate(
+        st.session_state["geology_layers"]
+    ):
+
+        layer_id = layer.get(
+            "id",
+            make_layer_id(i)
+        )
+
+        with st.expander(
+            f'Слой {i + 1}: '
+            f'{layer["from_m"]:.0f}–{layer["to_m"]:.0f} м',
+            expanded=False
+        ):
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                from_m = st.number_input(
+                    "Кровля слоя, м",
+                    min_value=0.0,
+                    value=float(layer["from_m"]),
+                    step=10.0,
+                    key=f"geo_from_{layer_id}"
+                )
+
+            with col2:
+
+                to_m = st.number_input(
+                    "Подошва слоя, м",
+                    min_value=0.0,
+                    value=float(layer["to_m"]),
+                    step=10.0,
+                    key=f"geo_to_{layer_id}"
+                )
+
+            # Стратиграфия
+
+            strat_keys = list(stratigraphy_options.keys())
+
+            old_strat = layer.get("stratigraphy_id")
+
+            stratigraphy_id = st.selectbox(
+                "Стратиграфический индекс",
+                options=strat_keys,
+                format_func=lambda x: stratigraphy_options[x],
+                index=(
+                    strat_keys.index(old_strat)
+                    if old_strat in strat_keys else None
+                ),
+                placeholder="Выберите индекс",
+                key=f"geo_strat_{layer_id}"
+            )
+
+            # Литология
+
+            old_lithology = layer.get("lithology_ids", [])
+
+            lithology_ids = st.multiselect(
+                "Литологический состав",
+                options=list(lithology_options.keys()),
+                default=[
+                    x for x in old_lithology
+                    if x in lithology_options
+                ],
+                format_func=lambda x: lithology_options[x],
+                key=f"geo_lith_{layer_id}"
+            )
+
+            # -----------------------------------------
+            # Категории пород по буримости
+            # -----------------------------------------
+
+            old_drillability = layer.get(
+                "drillability", {}
+            )
+
+            old_categories = old_drillability.get(
+                "category_ids", []
+            )
+
+            drillability_ids = st.multiselect(
+                "Категории пород по буримости",
+                options=list(drillability_options.keys()),
+                default=[
+                    x for x in old_categories
+                    if x in drillability_options
+                ],
+                format_func=lambda x: drillability_options[x],
+                key=f"geo_drill_{layer_id}"
+            )
+
+            drillability_display = ", ".join(
+                drillability_options[x]
+                for x in drillability_ids
+            )
+
+            # -----------------------------------------
+            # Физико-механические свойства
+            # -----------------------------------------
+
+            st.markdown("#### Физико-механические свойства")
+
+            rock_properties = dict(
+                layer.get("rock_properties", {})
+            )
+
+            prop_col1, prop_col2, prop_col3 = st.columns(3)
+
+            with prop_col1:
+                density = st.number_input(
+                    "Плотность, кг/м³",
+                    min_value=0.0,
+                    value=float(rock_properties.get("density", 0.0)),
+                    step=50.0,
+                    key=f"geo_density_{layer_id}"
+                )
+
+            with prop_col2:
+                porosity = st.number_input(
+                    "Пористость, %",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=float(rock_properties.get("porosity", 0.0)),
+                    step=1.0,
+                    key=f"geo_porosity_{layer_id}"
+                )
+
+            with prop_col3:
+                strength = st.number_input(
+                    "Прочность, МПа",
+                    min_value=0.0,
+                    value=float(rock_properties.get("strength_mpa", 0.0)),
+                    step=1.0,
+                    key=f"geo_strength_{layer_id}"
+                )
+
+            # -----------------------------------------
+            # Водоносность и пластовые характеристики
+            # -----------------------------------------
+
+            st.markdown("#### Водоносность и пластовые характеристики")
+
+            water_options = {
+                "unknown": "Не определена",
+                "dry": "Не водоносный",
+                "water_bearing": "Водоносный",
+                "oil_bearing": "Нефтеносный",
+                "gas_bearing": "Газоносный"
+            }
+
+            old_water = layer.get(
+                "water_bearing", "unknown"
+            )
+
+            water_keys = list(water_options.keys())
+
+            water_bearing = st.selectbox(
+                "Характеристика пласта",
+                options=water_keys,
+                format_func=lambda x: water_options[x],
+                index=(
+                    water_keys.index(old_water)
+                    if old_water in water_keys else 0
+                ),
+                key=f"geo_water_{layer_id}"
+            )
+
+            reservoir = dict(
+                layer.get("reservoir_properties", {})
+            )
+
+            res_col1, res_col2 = st.columns(2)
+
+            with res_col1:
+                pressure = st.number_input(
+                    "Пластовое давление, МПа",
+                    min_value=0.0,
+                    value=float(reservoir.get("pressure_mpa", 0.0)),
+                    step=0.1,
+                    key=f"geo_pressure_{layer_id}"
+                )
+
+            with res_col2:
+                temperature = st.number_input(
+                    "Пластовая температура, °C",
+                    value=float(reservoir.get("temperature_c", 0.0)),
+                    step=1.0,
+                    key=f"geo_temperature_{layer_id}"
+                )
+
+            # -----------------------------------------
+            # Трещиноватость и кавернозность
+            # -----------------------------------------
+
+            st.markdown("#### Трещиноватость и кавернозность")
+
+            raw_fracture = layer.get("fracture", {})
+
+            if isinstance(raw_fracture, dict):
+                fracture_data = raw_fracture.copy()
+            elif isinstance(raw_fracture, str):
+                fracture_data = {"degree": raw_fracture}
+            else:
+                fracture_data = {}
+
+            fracture_options = {
+                "unknown": "Не определена",
+                "none": "Отсутствует",
+                "weak": "Слабая",
+                "medium": "Средняя",
+                "strong": "Сильная"
+            }
+
+            old_fracture = fracture_data.get(
+                "degree", "unknown"
+            )
+
+            fracture_keys = list(fracture_options.keys())
+
+            fracture_degree = st.selectbox(
+                "Степень трещиноватости",
+                options=fracture_keys,
+                format_func=lambda x: fracture_options[x],
+                index=(
+                    fracture_keys.index(old_fracture)
+                    if old_fracture in fracture_keys else 0
+                ),
+                key=f"geo_fracture_{layer_id}"
+            )
+
+            cavernosity = st.number_input(
+                "Коэффициент кавернозности",
+                min_value=1.0,
+                max_value=3.0,
+                value=float(layer.get("cavernosity") or 1.0),
+                step=0.05,
+                key=f"geo_cavernosity_{layer_id}"
+            )
+
+            # -----------------------------------------
+            # Осложнения и примечания
+            # -----------------------------------------
+
+            st.markdown("#### Геологические осложнения")
+
+            complications = st.text_area(
+                "Описание осложнений",
+                value=", ".join(
+                    layer.get("complications", [])
+                ),
+                key=f"geo_complications_{layer_id}"
+            )
+
+            notes = st.text_area(
+                "Примечания к слою",
+                value=layer.get("notes") or "",
+                key=f"geo_notes_{layer_id}"
+            )
+
+            # -----------------------------------------
+            # Сборка изменённого слоя
+            # -----------------------------------------
+
+            edited_layers.append({
+                "id": layer_id,
+                "from_m": float(from_m),
+                "to_m": float(to_m),
+
+                "stratigraphy_id": stratigraphy_id,
+                "lithology_ids": lithology_ids,
+
+                "drillability": {
+                    "display": drillability_display,
+                    "category_ids": drillability_ids,
+                    "status": "project_input"
+                },
+
+                "rock_properties": {
+                    "density": density,
+                    "porosity": porosity,
+                    "strength_mpa": strength
+                },
+
+                "reservoir_properties": {
+                    "pressure_mpa": pressure,
+                    "temperature_c": temperature
+                },
+
+                "water_bearing": water_bearing,
+
+                "fracture": {
+                    "degree": fracture_degree
+                },
+
+                "cavernosity": cavernosity,
+
+                "complications": [
+                    x.strip()
+                    for x in complications.split(",")
+                    if x.strip()
+                ],
+
+                "notes": notes
+            })
+
+    # ---------------------------------------------
+    # Проверка и формирование геологического разреза
+    # ---------------------------------------------
+
+    if edited_layers:
+
+        try:
+            section = GeologySection(
+                layers=edited_layers,
+                total_depth=float(total_depth),
+                wellhead_elevation=wellhead_elevation,
+                elevation_system=elevation_system
+            )
+
+            section.validate(allow_gaps=False)
+
+            if abs(section.depth_coverage - float(total_depth)) > 0.1:
+                raise ValueError(
+                    "Геологический разрез не доходит "
+                    "до проектной глубины скважины."
+                )
+
+            # Проверка ссылок на справочники
+            for layer in edited_layers:
+                geo_db.validate_layer_references(layer)
+
+            geology_data = get_core_geology(
+                edited_layers
+            )
+
+            geology_valid = True
+
+            st.success(
+                f"Геологический разрез проверен: "
+                f"{len(edited_layers)} слоёв, "
+                f"глубина {section.depth_coverage:.2f} м."
+            )
+
+            # Абсолютные отметки
+            if use_absolute_marks:
+
+                st.subheader(
+                    "Абсолютные отметки геологических границ"
+                )
+
+                absolute_data = section.calculate_absolute_marks()
+
+                absolute_df = pd.DataFrame([
+                    {
+                        "Слой": item["id"],
+                        "Кровля, м": item["from_m"],
+                        "Подошва, м": item["to_m"],
+                        "Абсолютная отметка кровли, м": item["absolute_top_m"],
+                        "Абсолютная отметка подошвы, м": item["absolute_bottom_m"]
+                    }
+                    for item in absolute_data
+                ])
+
+                st.dataframe(
+                    absolute_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+        except Exception as e:
+
+            geology_valid = False
+
+            st.error(
+                f"Ошибка геологического разреза: {e}"
+            )
+
+    else:
+
+        st.warning(
+            "Добавьте геологические слои."
+        )
+
+
+# =================================================
+# ВАРИАНТ 2. ЗАГРУЗКА ГЕОЛОГИИ ИЗ CSV / EXCEL
+# =================================================
+
+elif geology_source == "Загрузить из файла":
+
+    st.subheader("Импорт геологического разреза")
+
+    uploaded_file = st.file_uploader(
+        "Выберите файл геологического разреза",
+        type=["csv", "xlsx", "xls"],
+        key="uploaded_geology_table"
+    )
+
+    if uploaded_file is not None:
+
+        try:
+            filename = uploaded_file.name.lower()
+
+            if filename.endswith(".csv"):
+                try:
+                    df = pd.read_csv(
+                        uploaded_file,
+                        sep=None,
+                        engine="python",
+                        encoding="utf-8-sig"
+                    )
+                except UnicodeDecodeError:
+                    uploaded_file.seek(0)
+                    df = pd.read_csv(
+                        uploaded_file,
+                        sep=None,
+                        engine="python",
+                        encoding="cp1251"
+                    )
+
+            else:
+                df = pd.read_excel(uploaded_file)
+
+            st.markdown("#### Предварительный просмотр")
+
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            if st.button(
+                "Проверить и загрузить разрез",
+                use_container_width=True
+            ):
+
+                validated_df = validate_uploaded_geology(
+                    df.copy(),
+                    float(total_depth)
+                )
+
+                imported_layers = []
+
+                for i, row in validated_df.iterrows():
+
+                    imported_layers.append({
+                        "id": make_layer_id(i),
+                        "from_m": float(row["from_m"]),
+                        "to_m": float(row["to_m"]),
+                        "stratigraphy_id": None,
+                        "lithology_ids": [],
+                        "drillability": {
+                            "display": str(row["category"]),
+                            "category_ids": [],
+                            "status": "imported"
+                        },
+                        "rock_properties": {},
+                        "reservoir_properties": {},
+                        "water_bearing": "unknown",
+                        "fracture": {},
+                        "cavernosity": None,
+                        "complications": [],
+                        "notes": (
+                            f"Стратиграфия: {row['formation']}; "
+                            f"Литология: {row['lithology']}"
+                        ),
+                        "source": uploaded_file.name
+                    })
+
+                section = GeologySection(
+                    layers=imported_layers,
+                    total_depth=float(total_depth),
+                    wellhead_elevation=wellhead_elevation,
+                    elevation_system=elevation_system
+                )
+
+                section.validate(allow_gaps=False)
+
+                geology_data = [
+                    {
+                        "from_m": float(row["from_m"]),
+                        "to_m": float(row["to_m"]),
+                        "formation": str(row["formation"]),
+                        "lithology": str(row["lithology"]),
+                        "category": str(row["category"])
+                    }
+                    for _, row in validated_df.iterrows()
+                ]
+
+                geology_valid = True
+
+                st.session_state["imported_geology_layers"] = (
+                    imported_layers
+                )
+
+                st.success(
+                    f"Разрез успешно загружен: "
+                    f"{len(imported_layers)} слоёв."
+                )
+
+                st.dataframe(
+                    pd.DataFrame(geology_data),
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                if use_absolute_marks:
+
+                    st.subheader("Абсолютные отметки")
+
+                    absolute_df = pd.DataFrame(
+                        section.calculate_absolute_marks()
+                    )
+
+                    st.dataframe(
+                        absolute_df[
+                            [
+                                "id",
+                                "absolute_top_m",
+                                "absolute_bottom_m"
+                            ]
+                        ],
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+        except Exception as e:
+
+            geology_valid = False
+
+            st.error(
+                f"Ошибка импорта геологического разреза: {e}"
+            )
+
+# =================================================
+# ВИЗУАЛИЗАЦИЯ ГЕОЛОГИЧЕСКОГО РАЗРЕЗА
+# =================================================
+
+if geology_valid and section is not None:
+
+    st.divider()
+    st.subheader("Графическое представление геологического разреза")
+
+    import matplotlib.pyplot as plt
+    import matplotlib.patches as patches
+
+    fig, ax = plt.subplots(figsize=(10, 9))
+
+    colors = [
+        "#E6C28B",
+        "#B8A080",
+        "#A5B8C8",
+        "#D9D0B8",
+        "#8FA6A0",
+        "#C5A3A3",
+        "#B5B5D5",
+        "#D6B87C"
+    ]
+
+    for i, layer in enumerate(section.layers):
+
+        top = layer.from_m
+        bottom = layer.to_m
+        thickness = bottom - top
+
+        color = colors[i % len(colors)]
+
+        rect = patches.Rectangle(
+            (0, top),
+            1,
+            thickness,
+            facecolor=color,
+            edgecolor="black",
+            linewidth=0.8
+        )
+
+        ax.add_patch(rect)
+
+        # Подписи слоёв
+        layer_label = (
+            f"{layer.id}\n"
+            f"{top:.0f}–{bottom:.0f} м"
+        )
+
+        ax.text(
+            0.5,
+            top + thickness / 2,
+            layer_label,
+            ha="center",
+            va="center",
+            fontsize=9
+        )
+
+    ax.set_xlim(0, 1)
+    ax.set_ylim(float(total_depth), 0)
+
+    ax.set_xticks([])
+    ax.set_ylabel("Глубина, м")
+
+    ax.set_title(
+        "Геологический разрез скважины",
+        fontsize=13
+    )
+
+    ax.grid(
+        axis="y",
+        linestyle="--",
+        alpha=0.4
+    )
+
+    ax.set_yticks(
+        range(0, int(total_depth) + 1, 100)
+    )
+
+    fig.tight_layout()
+
+    st.pyplot(fig)
+
+    plt.close(fig)
+
+    # Таблица интервалов
+    st.markdown("#### Сводная таблица геологических слоёв")
+
+    geology_summary = []
+
+    for layer in section.layers:
+
+        geology_summary.append({
+            "Слой": layer.id,
+            "Кровля, м": layer.from_m,
+            "Подошва, м": layer.to_m,
+            "Мощность, м": layer.thickness_m,
+            "Стратиграфический индекс": (
+                layer.stratigraphy_id or "Не указан"
+            ),
+            "Литология": ", ".join(
+                layer.lithology_ids
+            ) or "Не указана",
+            "Буримость": layer.drillability.get(
+                "display", "Не указана"
+            )
+        })
+
+    st.dataframe(
+        pd.DataFrame(geology_summary),
+        use_container_width=True,
+        hide_index=True
+    )
+
+# =================================================
+# ВАРИАНТ 2. ЗАГРУЗКА ГЕОЛОГИИ ИЗ EXCEL / CSV
+# =================================================
+
+elif geology_source == "Загрузить из файла":
+
+    st.subheader("Импорт геологического разреза")
+
+    uploaded_file = st.file_uploader(
+        "Выберите файл геологического разреза",
+        type=["csv", "xlsx"],
+        key="geology_file_upload"
+    )
+
+    if uploaded_file is not None:
+
+        try:
+
+            # Чтение файла
+            if uploaded_file.name.lower().endswith(".csv"):
+
+                df = pd.read_csv(uploaded_file)
+
+            else:
+
+                df = pd.read_excel(uploaded_file)
+
+            st.markdown("#### Предварительный просмотр")
+
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            if st.button(
+                "Проверить и загрузить разрез",
+                use_container_width=True
+            ):
+
+                try:
+
+                    df = validate_uploaded_geology(
+                        df,
+                        float(total_depth)
+                    )
+
+                    geology_data = df.to_dict(
+                        orient="records"
+                    )
+
+                    section = GeologySection(
+                        layers=[
+                            {
+                                "id": make_layer_id(i),
+                                "from_m": float(row["from_m"]),
+                                "to_m": float(row["to_m"]),
+                                "notes": str(row.get("formation", "")),
+                                "lithology_ids": [],
+                                "stratigraphy_id": None
+                            }
+                            for i, row in df.iterrows()
+                        ],
+                        total_depth=float(total_depth),
+                        wellhead_elevation=wellhead_elevation,
+                        elevation_system=elevation_system
+                    )
+
+                    section.validate(
+                        allow_gaps=False
+                    )
+
+                    geology_valid = True
+
+                    st.session_state["uploaded_geology_data"] = geology_data
+
+                    st.success(
+                        f"Геологический разрез успешно загружен: "
+                        f"{len(df)} слоёв."
+                    )
+
+                    st.dataframe(
+                        df,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                except Exception as e:
+
+                    geology_valid = False
+
+                    st.error(
+                        f"Ошибка проверки файла: {e}"
+                    )
+
+        except Exception as e:
+
+            st.error(
+                f"Не удалось прочитать файл: {e}"
+            )
+
+    else:
+
+        st.info(
+            "Загрузите файл CSV или Excel "
+            "с геологическим разрезом."
+        )
+
+# =================================================
+# СОХРАНЕНИЕ И ЗАГРУЗКА ГЕОЛОГИЧЕСКОГО ПРОЕКТА
+# =================================================
+
+st.divider()
+st.subheader("Управление геологическим проектом")
+
+if geology_source == "Справочники и ручной ввод":
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        project_name = st.text_input(
+            "Название геологического проекта",
+            value="Мой геологический проект",
+            key="geology_project_name"
+        )
+
+    with col2:
+
+        st.write("")
+        st.write("")
+
+        if geology_valid and section is not None:
+
+            project_json = json.dumps(
+                section.to_dict(),
+                ensure_ascii=False,
+                indent=2
+            )
+
+            st.download_button(
+                label="📥 Скачать проект JSON",
+                data=project_json,
+                file_name="geology_project.json",
+                mime="application/json",
+                use_container_width=True
+            )
+
+        else:
+
+            st.button(
+                "📥 Скачать проект JSON",
+                disabled=True,
+                use_container_width=True
+            )
+
+    # ---------------------------------------------
+    # Загрузка существующего проекта
+    # ---------------------------------------------
+
+    st.markdown("#### Загрузить геологический проект")
+
+    uploaded_project = st.file_uploader(
+        "Выберите JSON-файл геологического проекта",
+        type=["json"],
+        key="upload_geology_project"
+    )
+
+    if uploaded_project is not None:
+
+        if st.button(
+            "Загрузить проект",
+            use_container_width=True
+        ):
+
+            try:
+
+                project_data = json.load(uploaded_project)
+
+                loaded_section = GeologySection(
+                    layers=project_data["layers"],
+                    total_depth=project_data.get("total_depth_m"),
+                    wellhead_elevation=project_data.get(
+                        "wellhead_elevation_m"
+                    ),
+                    elevation_system=project_data.get(
+                        "elevation_system"
+                    )
+                )
+
+                loaded_section.validate(
+                    allow_gaps=False
+                )
+
+                if (
+                    loaded_section.total_depth is not None
+                    and abs(
+                        loaded_section.depth_coverage
+                        - loaded_section.total_depth
+                    ) > 0.1
+                ):
+                    raise ValueError(
+                        "Геологический разрез не соответствует "
+                        "проектной глубине."
+                    )
+
+                for layer in project_data["layers"]:
+                    geo_db.validate_layer_references(layer)
+
+                st.session_state["geology_layers"] = [
+                    layer.to_dict()
+                    for layer in loaded_section.layers
+                ]
+
+                st.session_state["loaded_geology_project"] = True
+
+                st.success(
+                    "Геологический проект успешно загружен!"
+                )
+
+                st.rerun()
+
+            except Exception as e:
+
+                st.error(
+                    f"Ошибка загрузки проекта: {e}"
+                )

@@ -1,0 +1,51 @@
+
+{
+  "version": "1.0",
+  "classification": {
+    "name": "Категории пород по буримости",
+    "category_type": "project_classification",
+    "source": null,
+    "verification_required": true
+  },
+  "categories": [
+    {"id": "I", "code": "I", "name": "I категория"},
+    {"id": "II", "code": "II", "name": "II категория"},
+    {"id": "III", "code": "III", "name": "III категория"},
+    {"id": "IV", "code": "IV", "name": "IV категория"},
+    {"id": "V", "code": "V", "name": "V категория"},
+    {"id": "VI", "code": "VI", "name": "VI категория"},
+    {"id": "VII", "code": "VII", "name": "VII категория"},
+    {"id": "VIII", "code": "VIII", "name": "VIII категория"},
+    {"id": "IX", "code": "IX", "name": "IX категория"},
+    {"id": "X", "code": "X", "name": "X категория"},
+    {"id": "XI", "code": "XI", "name": "XI категория"},
+    {"id": "XII", "code": "XII", "name": "XII категория"}
+  ],
+  "intervals": [
+    {
+      "id": "II",
+      "category_ids": ["II"],
+      "display": "II"
+    },
+    {
+      "id": "III-V",
+      "category_ids": ["III", "IV", "V"],
+      "display": "III-V"
+    },
+    {
+      "id": "IV-V",
+      "category_ids": ["IV", "V"],
+      "display": "IV-V"
+    },
+    {
+      "id": "V-VI",
+      "category_ids": ["V", "VI"],
+      "display": "V-VI"
+    }
+  ],
+  "notes": [
+    "Категории не назначаются автоматически по названию породы.",
+    "Классификация должна быть привязана к выбранной нормативной или проектной методике.",
+    "Интервальные обозначения сохраняют исходную неоднородность разреза."
+  ]
+}

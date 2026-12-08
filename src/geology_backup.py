@@ -1,0 +1,1402 @@
+
+"""
+geology.py
+
+Геологический модуль инженерного калькулятора ГТН.
+
+Возможности:
+- Загрузка геологических справочников JSON.
+- Работа с геологическими слоями.
+- Проверка геологического разреза.
+- Пересчёт глубин в абсолютные отметки.
+- Импорт и экспорт геологических проектов.
+- Загрузка готовых геологических проектов.
+- Проверка ссылок между справочниками.
+- Контроль качества исходных данных.
+"""
+
+import json
+import math
+import csv
+import copy
+
+from pathlib import Path
+from typing import Optional, List, Dict, Any
+
+
+# =========================================================
+# 1. ИСКЛЮЧЕНИЯ
+# =========================================================
+
+class GeologyError(Exception):
+    """Базовая ошибка геологического модуля."""
+    pass
+
+
+class GeologyValidationError(GeologyError):
+    """Ошибка проверки геологического разреза."""
+    pass
+
+
+class GeologyDatabaseError(GeologyError):
+    """Ошибка загрузки геологических справочников."""
+    pass
+
+
+class GeologyImportError(GeologyError):
+    """Ошибка импорта геологического проекта."""
+    pass
+
+
+class GeologyExportError(GeologyError):
+    """Ошибка экспорта геологического проекта."""
+    pass
+
+
+# =========================================================
+# 2. КОНСТАНТЫ МОДУЛЯ
+# =========================================================
+
+DEFAULT_CAVERNOSITY = 1.25
+
+DEFAULT_ALLOW_GAPS = False
+
+DEFAULT_ELEVATION_SYSTEM = "БСВ"
+
+DEFAULT_ENCODING = "utf-8"
+
+
+# =========================================================
+# 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# =========================================================
+
+def _finite_float(value, field_name):
+    """
+    Проверка числового значения.
+
+    Запрещает:
+    - нечисловые значения;
+    - бесконечность;
+    - NaN.
+    """
+
+    try:
+        result = float(value)
+
+    except (TypeError, ValueError):
+        raise GeologyValidationError(
+            f"Поле '{field_name}' должно быть числом."
+        )
+
+    if not math.isfinite(result):
+        raise GeologyValidationError(
+            f"Поле '{field_name}' содержит недопустимое число."
+        )
+
+    return result
+
+
+def _positive_float(value, field_name):
+    """Проверка положительного числового значения."""
+
+    result = _finite_float(value, field_name)
+
+    if result <= 0:
+        raise GeologyValidationError(
+            f"Поле '{field_name}' должно быть больше нуля."
+        )
+
+    return result
+
+
+def _non_negative_float(value, field_name):
+    """Проверка неотрицательного числового значения."""
+
+    result = _finite_float(value, field_name)
+
+    if result < 0:
+        raise GeologyValidationError(
+            f"Поле '{field_name}' не может быть отрицательным."
+        )
+
+    return result
+
+
+def _unique_ids(items, description):
+    """
+    Проверка уникальности идентификаторов
+    в геологических справочниках.
+    """
+
+    if not isinstance(items, list):
+        raise GeologyDatabaseError(
+            f"Справочник '{description}' должен быть списком."
+        )
+
+    ids = []
+
+    for item in items:
+
+        if not isinstance(item, dict):
+            raise GeologyDatabaseError(
+                f"Некорректная запись в справочнике "
+                f"'{description}'."
+            )
+
+        item_id = item.get("id")
+
+        if not isinstance(item_id, str) or not item_id.strip():
+            raise GeologyDatabaseError(
+                f"В справочнике '{description}' "
+                "найдена запись без идентификатора."
+            )
+
+        ids.append(item_id)
+
+    if len(ids) != len(set(ids)):
+        raise GeologyDatabaseError(
+            f"В справочнике '{description}' "
+            "обнаружены повторяющиеся ID."
+        )
+
+    return set(ids)
+
+
+def _deep_copy(data):
+    """Безопасное копирование исходных данных."""
+
+    return copy.deepcopy(data)
+
+
+def _load_json_file(filepath):
+    """
+    Универсальная загрузка JSON-файла.
+    """
+
+    path = Path(filepath)
+
+    if not path.is_file():
+        raise GeologyDatabaseError(
+            f"Файл не найден: {path}"
+        )
+
+    try:
+        with open(
+            path,
+            "r",
+            encoding=DEFAULT_ENCODING
+        ) as file:
+
+            data = json.load(file)
+
+    except json.JSONDecodeError as exc:
+        raise GeologyDatabaseError(
+            f"Ошибка JSON в файле {path.name}: {exc}"
+        ) from exc
+
+    except OSError as exc:
+        raise GeologyDatabaseError(
+            f"Ошибка чтения файла {path}: {exc}"
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise GeologyDatabaseError(
+            f"Корневой элемент {path.name} "
+            "должен быть JSON-объектом."
+        )
+
+    return data
+
+
+def _validate_interval(from_m, to_m):
+    """
+    Проверка интервала глубин.
+    """
+
+    start = _non_negative_float(
+        from_m,
+        "from_m"
+    )
+
+    end = _positive_float(
+        to_m,
+        "to_m"
+    )
+
+    if end <= start:
+        raise GeologyValidationError(
+            "Конечная глубина должна быть больше начальной."
+        )
+
+    return start, end
+
+
+def _round_value(value, digits=3):
+    """Округление числового результата."""
+
+    return round(
+        _finite_float(value, "calculation_result"),
+        digits
+    )
+
+
+# =========================================================
+# 4. ВСПОМОГАТЕЛЬНАЯ ПРОВЕРКА СТРУКТУРЫ
+# =========================================================
+
+def _require_dict(data, description):
+    """Проверка, что объект является словарём."""
+
+    if not isinstance(data, dict):
+        raise GeologyValidationError(
+            f"{description} должен быть словарём."
+        )
+
+    return True
+
+
+def _require_list(data, description):
+    """Проверка, что объект является списком."""
+
+    if not isinstance(data, list):
+        raise GeologyValidationError(
+            f"{description} должен быть списком."
+        )
+
+    return True
+
+
+def _optional_dict(data, default=None):
+    """Получение словаря с безопасным значением по умолчанию."""
+
+    if data is None:
+        return {} if default is None else copy.deepcopy(default)
+
+    if not isinstance(data, dict):
+        raise GeologyValidationError(
+            "Ожидается словарь геологических свойств."
+        )
+
+    return copy.deepcopy(data)
+
+
+def _optional_list(data, default=None):
+    """Получение списка с безопасным значением по умолчанию."""
+
+    if data is None:
+        return [] if default is None else copy.deepcopy(default)
+
+    if not isinstance(data, list):
+        raise GeologyValidationError(
+            "Ожидается список геологических данных."
+        )
+
+    return copy.deepcopy(data)
+
+
+# =========================================================
+# 5. ГЕОЛОГИЧЕСКАЯ БАЗА ДАННЫХ
+# =========================================================
+
+class GeologyDatabase:
+    """Загрузка и проверка геологических справочников."""
+
+    REQUIRED_FILES = [
+        "stratigraphy.json",
+        "lithology.json",
+        "drillability.json",
+        "rock_properties.json",
+        "reservoir_properties.json",
+        "fracture_cavernosity.json",
+        "formations.json",
+        "schema.json"
+    ]
+
+    def __init__(self, data_dir=None):
+        if data_dir is None:
+            self.data_dir = (
+               Path(__file__).resolve().parent.parent
+               / "data"
+               / "geology"
+            )
+        else:
+            self.data_dir = Path(data_dir)
+
+        self.data = {}
+        self.load_all()
+
+    def load_all(self):
+        """Загрузка всех обязательных справочников."""
+
+        if not self.data_dir.is_dir():
+            raise GeologyDatabaseError(
+                f"Каталог справочников не найден: {self.data_dir}"
+            )
+
+        loaded = {}
+
+        for filename in self.REQUIRED_FILES:
+            path = self.data_dir / filename
+
+            loaded[filename.removesuffix(".json")] = (
+                _load_json_file(path)
+            )
+
+        previous = self.data
+        self.data = loaded
+
+        try:
+            self.validate_references()
+        except Exception:
+            self.data = previous
+            raise
+
+        return True
+
+    def get_reference(self, name):
+        return _deep_copy(self.data.get(name, {}))
+
+    def get_stratigraphy(self):
+        return _deep_copy(
+            self.data["stratigraphy"].get(
+                "project_indices", []
+            )
+        )
+
+    def get_lithology(self):
+        result = []
+
+        for group in self.data["lithology"].get("groups", []):
+            for rock in group.get("rocks", []):
+                item = _deep_copy(rock)
+                item["group"] = group.get("name", "")
+                result.append(item)
+
+        return result
+
+    def get_drillability(self):
+        return _deep_copy(
+            self.data["drillability"].get("categories", [])
+        )
+
+    def get_rock_properties(self):
+        return _deep_copy(
+            self.data["rock_properties"].get(
+                "property_groups", []
+            )
+        )
+
+    def get_reservoir_properties(self):
+        return _deep_copy(
+            self.data["reservoir_properties"].get(
+                "properties", []
+            )
+        )
+
+    def get_fracture_reference(self):
+        return self.get_reference("fracture_cavernosity")
+
+    def get_formation_projects(self):
+        return _deep_copy(
+            self.data["formations"].get("projects", [])
+        )
+
+    def get_project(self, project_id):
+        return next(
+            (
+                project
+                for project in self.get_formation_projects()
+                if project.get("id") == project_id
+            ),
+            None
+        )
+
+    def validate_references(self):
+        """Проверка уникальности ID и ссылок между справочниками."""
+
+        required = [
+            "stratigraphy",
+            "lithology",
+            "drillability",
+            "formations"
+        ]
+
+        for name in required:
+            if name not in self.data:
+                raise GeologyDatabaseError(
+                    f"Отсутствует справочник: {name}"
+                )
+
+        strat_ids = _unique_ids(
+            self.data["stratigraphy"].get(
+                "project_indices", []
+            ),
+            "stratigraphy"
+        )
+
+        rock_ids = _unique_ids(
+            self.get_lithology(),
+            "lithology"
+        )
+
+        _unique_ids(
+            self.data["drillability"].get("categories", []),
+            "drillability"
+        )
+
+        errors = []
+        project_ids = set()
+
+        for project in self.get_formation_projects():
+            project_id = project.get("id")
+
+            if not project_id:
+                errors.append(
+                    "Проект геологии не имеет идентификатора."
+                )
+                continue
+
+            if project_id in project_ids:
+                errors.append(
+                    f"Повторяется ID проекта: {project_id}"
+                )
+
+            project_ids.add(project_id)
+
+            for layer in project.get("layers", []):
+                layer_id = layer.get("id", "без ID")
+
+                sid = layer.get("stratigraphy_id")
+
+                if sid and sid not in strat_ids:
+                    errors.append(
+                        f"{layer_id}: неизвестный "
+                        f"стратиграфический индекс {sid}"
+                    )
+
+                for rock_id in layer.get("lithology_ids", []):
+                    if rock_id not in rock_ids:
+                        errors.append(
+                            f"{layer_id}: неизвестная "
+                            f"порода {rock_id}"
+                        )
+
+        if errors:
+            raise GeologyDatabaseError(
+                "Ошибки связей справочников:\n"
+                + "\n".join(errors)
+            )
+
+        return True
+
+    def validate_layer_references(self, layer):
+        """Проверка ссылок конкретного геологического слоя."""
+
+        strat_ids = {
+            item["id"] for item in self.get_stratigraphy()
+        }
+
+        rock_ids = {
+            item["id"] for item in self.get_lithology()
+        }
+
+        sid = layer.get("stratigraphy_id")
+
+        if sid and sid not in strat_ids:
+            raise GeologyValidationError(
+                f"Неизвестный стратиграфический индекс: {sid}"
+            )
+
+        for rock_id in layer.get("lithology_ids", []):
+            if rock_id not in rock_ids:
+                raise GeologyValidationError(
+                    f"Неизвестная литологическая порода: {rock_id}"
+                )
+
+        return True
+
+
+# =========================================================
+# 4. МОДЕЛЬ ГЕОЛОГИЧЕСКОГО СЛОЯ
+# =========================================================
+
+class GeologyLayer:
+    """Модель отдельного геологического слоя."""
+
+    def __init__(
+        self,
+        layer_id,
+        from_m,
+        to_m,
+        stratigraphy_id=None,
+        lithology_ids=None,
+        drillability=None,
+        rock_properties=None,
+        reservoir_properties=None,
+        water_bearing="unknown",
+        fracture=None,
+        cavernosity=None,
+        complications=None,
+        notes=None,
+        source=None
+    ):
+
+        self.id = str(layer_id)
+
+        self.from_m = _finite_float(from_m, "from_m")
+        self.to_m = _finite_float(to_m, "to_m")
+
+        self.stratigraphy_id = stratigraphy_id
+        self.lithology_ids = list(lithology_ids or [])
+
+        self.drillability = copy.deepcopy(
+            drillability or {}
+        )
+
+        self.rock_properties = copy.deepcopy(
+            rock_properties or {}
+        )
+
+        self.reservoir_properties = copy.deepcopy(
+            reservoir_properties or {}
+        )
+
+        self.water_bearing = water_bearing
+
+        self.fracture = copy.deepcopy(
+            fracture or {}
+        )
+
+        self.cavernosity = cavernosity
+
+        self.complications = list(
+            complications or []
+        )
+
+        self.notes = notes
+        self.source = source
+
+        self.validate()
+
+    @property
+    def thickness_m(self):
+
+        return round(
+            self.to_m - self.from_m,
+            3
+        )
+
+    def validate(self):
+
+        if not self.id:
+            raise GeologyValidationError(
+                "У геологического слоя отсутствует ID."
+            )
+
+        if self.from_m < 0:
+            raise GeologyValidationError(
+                f"Отрицательная глубина слоя {self.id}."
+            )
+
+        if self.to_m <= self.from_m:
+            raise GeologyValidationError(
+                f"Некорректный интервал слоя {self.id}."
+            )
+
+        if not isinstance(self.lithology_ids, list):
+            raise GeologyValidationError(
+                "lithology_ids должен быть списком."
+            )
+
+        if self.cavernosity is not None:
+
+            value = _finite_float(
+                self.cavernosity,
+                "cavernosity"
+            )
+
+            if value < 1.0:
+                raise GeologyValidationError(
+                    "Коэффициент кавернозности "
+                    "не может быть меньше 1.0."
+                )
+
+            self.cavernosity = value
+
+        return True
+
+    @classmethod
+    def from_dict(cls, data):
+
+        if not isinstance(data, dict):
+            raise GeologyValidationError(
+                "Данные слоя должны быть словарём."
+            )
+
+        return cls(
+            layer_id=data.get("id"),
+            from_m=data.get("from_m"),
+            to_m=data.get("to_m"),
+            stratigraphy_id=data.get("stratigraphy_id"),
+            lithology_ids=data.get("lithology_ids", []),
+            drillability=data.get("drillability"),
+            rock_properties=data.get("rock_properties"),
+            reservoir_properties=data.get("reservoir_properties"),
+            water_bearing=data.get("water_bearing", "unknown"),
+            fracture=data.get("fracture"),
+            cavernosity=data.get("cavernosity"),
+            complications=data.get("complications"),
+            notes=data.get("notes"),
+            source=data.get("source")
+        )
+
+    def to_dict(self):
+
+        return {
+            "id": self.id,
+            "from_m": self.from_m,
+            "to_m": self.to_m,
+            "thickness_m": self.thickness_m,
+            "stratigraphy_id": self.stratigraphy_id,
+            "lithology_ids": copy.deepcopy(
+                self.lithology_ids
+            ),
+            "drillability": copy.deepcopy(
+                self.drillability
+            ),
+            "rock_properties": copy.deepcopy(
+                self.rock_properties
+            ),
+            "reservoir_properties": copy.deepcopy(
+                self.reservoir_properties
+            ),
+            "water_bearing": self.water_bearing,
+            "fracture": copy.deepcopy(
+                self.fracture
+            ),
+            "cavernosity": self.cavernosity,
+            "complications": copy.deepcopy(
+                self.complications
+            ),
+            "notes": self.notes,
+            "source": self.source
+        }
+
+
+# =========================================================
+# 5. ГЕОЛОГИЧЕСКИЙ РАЗРЕЗ
+# =========================================================
+
+class GeologySection:
+
+    def __init__(
+        self,
+        layers,
+        total_depth=None,
+        wellhead_elevation=None,
+        elevation_system=None
+    ):
+
+        self.layers = [
+            layer if isinstance(layer, GeologyLayer)
+            else GeologyLayer.from_dict(layer)
+            for layer in layers
+        ]
+
+        self.total_depth = (
+            _finite_float(total_depth, "total_depth")
+            if total_depth is not None
+            else None
+        )
+
+        self.wellhead_elevation = (
+            _finite_float(
+                wellhead_elevation,
+                "wellhead_elevation"
+            )
+            if wellhead_elevation is not None
+            else None
+        )
+
+        self.elevation_system = elevation_system
+
+        if (
+            self.total_depth is not None
+            and self.total_depth <= 0
+        ):
+            raise GeologyValidationError(
+                "Проектная глубина должна быть больше нуля."
+            )
+
+    @property
+    def depth_coverage(self):
+
+        if not self.layers:
+            return 0.0
+
+        sorted_layers = sorted(
+            self.layers,
+            key=lambda layer: layer.from_m
+        )
+
+        return round(
+            sorted_layers[-1].to_m
+            - sorted_layers[0].from_m,
+            3
+        )
+
+    def validate(self, allow_gaps=False):
+
+        if not self.layers:
+            raise GeologyValidationError(
+                "Геологический разрез не содержит слоёв."
+            )
+
+        ids = [
+            layer.id
+            for layer in self.layers
+        ]
+
+        if len(ids) != len(set(ids)):
+            raise GeologyValidationError(
+                "Обнаружены повторяющиеся ID "
+                "геологических слоёв."
+            )
+
+        sorted_layers = sorted(
+            self.layers,
+            key=lambda layer: layer.from_m
+        )
+
+        for layer in sorted_layers:
+
+            layer.validate()
+
+            if (
+                self.total_depth is not None
+                and layer.to_m > self.total_depth + 0.001
+            ):
+                raise GeologyValidationError(
+                    f"Слой {layer.id} "
+                    "выходит за проектную глубину."
+                )
+
+        for previous, current in zip(
+            sorted_layers,
+            sorted_layers[1:]
+        ):
+
+            if current.from_m < previous.to_m - 0.001:
+                raise GeologyValidationError(
+                    f"Перекрытие слоёв: "
+                    f"{previous.id} и {current.id}."
+                )
+
+            if (
+                not allow_gaps
+                and abs(
+                    current.from_m - previous.to_m
+                ) > 0.001
+            ):
+                raise GeologyValidationError(
+                    f"Разрыв между слоями "
+                    f"{previous.id} и {current.id}."
+                )
+
+        return True
+
+    # -----------------------------------------------------
+    # Абсолютные отметки
+    # -----------------------------------------------------
+
+    def set_wellhead_elevation(
+        self,
+        elevation,
+        elevation_system="БСВ"
+    ):
+
+        elevation = _finite_float(
+            elevation,
+            "wellhead_elevation"
+        )
+
+        if not -500.0 <= elevation <= 10000.0:
+            raise GeologyValidationError(
+                "Некорректная абсолютная отметка устья."
+            )
+
+        self.wellhead_elevation = elevation
+        self.elevation_system = elevation_system
+
+        return elevation
+
+    def depth_to_elevation(self, depth):
+
+        if self.wellhead_elevation is None:
+            raise GeologyError(
+                "Не задана абсолютная отметка устья."
+            )
+
+        depth = _finite_float(
+            depth,
+            "depth"
+        )
+
+        if depth < 0:
+            raise GeologyValidationError(
+                "Глубина не может быть отрицательной."
+            )
+
+        if (
+            self.total_depth is not None
+            and depth > self.total_depth
+        ):
+            raise GeologyValidationError(
+                "Глубина превышает проектную глубину."
+            )
+
+        return round(
+            self.wellhead_elevation - depth,
+            3
+        )
+
+    def elevation_to_depth(self, elevation):
+
+        if self.wellhead_elevation is None:
+            raise GeologyError(
+                "Не задана абсолютная отметка устья."
+            )
+
+        depth = (
+            self.wellhead_elevation
+            - _finite_float(elevation, "elevation")
+        )
+
+        if depth < 0:
+            raise GeologyValidationError(
+                "Отметка находится выше устья скважины."
+            )
+
+        if (
+            self.total_depth is not None
+            and depth > self.total_depth
+        ):
+            raise GeologyValidationError(
+                "Отметка находится ниже забоя скважины."
+            )
+
+        return round(depth, 3)
+
+    def calculate_absolute_marks(self):
+
+        if self.wellhead_elevation is None:
+            raise GeologyError(
+                "Для расчёта необходимо задать "
+                "отметку устья."
+            )
+
+        result = []
+
+        for layer in sorted(
+            self.layers,
+            key=lambda item: item.from_m
+        ):
+
+            result.append({
+                "id": layer.id,
+                "from_m": layer.from_m,
+                "to_m": layer.to_m,
+                "thickness_m": layer.thickness_m,
+                "absolute_top_m": self.depth_to_elevation(
+                    layer.from_m
+                ),
+                "absolute_bottom_m": self.depth_to_elevation(
+                    layer.to_m
+                ),
+                "elevation_system": self.elevation_system
+            })
+
+        return result
+
+    def to_dict(self):
+
+        return {
+            "total_depth_m": self.total_depth,
+            "wellhead_elevation_m": self.wellhead_elevation,
+            "elevation_system": self.elevation_system,
+            "layers": [
+                layer.to_dict()
+                for layer in self.layers
+            ]
+        }
+# =========================================================
+# 6. ЗАГРУЗКА И СОХРАНЕНИЕ ГЕОЛОГИЧЕСКИХ ПРОЕКТОВ
+# =========================================================
+
+
+def load_geology_project(
+    database,
+    project_id,
+    total_depth=None
+):
+    """
+    Загружает геологический проект из formations.json.
+    """
+
+    project = database.get_project(project_id)
+
+    if project is None:
+        raise GeologyDatabaseError(
+            f"Геологический проект не найден: {project_id}"
+        )
+
+    layers_data = project.get("layers", [])
+
+    if not layers_data:
+        raise GeologyValidationError(
+            f"Проект {project_id} не содержит геологических слоёв."
+        )
+
+    for layer in layers_data:
+        database.validate_layer_references(layer)
+
+    depth = (
+        total_depth
+        if total_depth is not None
+        else project.get("total_depth_m")
+    )
+
+    section = GeologySection(
+        layers=layers_data,
+        total_depth=depth,
+        wellhead_elevation=project.get(
+            "wellhead_elevation_m"
+        ),
+        elevation_system=project.get(
+            "elevation_system"
+        )
+    )
+
+    section.validate(allow_gaps=False)
+
+    if (
+        section.total_depth is not None
+        and abs(
+            section.depth_coverage - section.total_depth
+        ) > 0.1
+    ):
+        raise GeologyValidationError(
+            "Покрытие геологического разреза "
+            "не соответствует проектной глубине."
+        )
+
+    return section
+
+
+def save_geology_project(
+    section,
+    filepath
+):
+    """
+    Сохраняет геологический проект в JSON.
+    """
+
+    if not isinstance(section, GeologySection):
+        raise GeologyValidationError(
+            "Ожидается объект GeologySection."
+        )
+
+    section.validate(allow_gaps=False)
+
+    path = Path(filepath)
+
+    try:
+        path.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+
+        with open(
+            path,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            json.dump(
+                section.to_dict(),
+                file,
+                ensure_ascii=False,
+                indent=4
+            )
+
+    except OSError as exc:
+        raise GeologyError(
+            f"Ошибка сохранения проекта: {exc}"
+        ) from exc
+
+    return True
+
+
+def load_geology_json(filepath):
+    """
+    Загружает геологический проект из JSON-файла.
+    """
+
+    path = Path(filepath)
+
+    if not path.is_file():
+        raise GeologyError(
+            f"Файл проекта не найден: {path}"
+        )
+
+    try:
+        with open(
+            path,
+            "r",
+            encoding="utf-8"
+        ) as file:
+
+            data = json.load(file)
+
+    except json.JSONDecodeError as exc:
+        raise GeologyError(
+            f"Ошибка чтения JSON: {exc}"
+        ) from exc
+
+    except OSError as exc:
+        raise GeologyError(
+            f"Ошибка доступа к файлу: {exc}"
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise GeologyValidationError(
+            "Корневой элемент проекта "
+            "должен быть JSON-объектом."
+        )
+
+    if "layers" not in data:
+        raise GeologyValidationError(
+            "В проекте отсутствует список "
+            "геологических слоёв."
+        )
+
+    section = GeologySection(
+        layers=data["layers"],
+        total_depth=data.get("total_depth_m"),
+        wellhead_elevation=data.get(
+            "wellhead_elevation_m"
+        ),
+        elevation_system=data.get(
+            "elevation_system"
+        )
+    )
+
+    section.validate(allow_gaps=False)
+
+    return section
+
+
+# =========================================================
+# 7. ИМПОРТ ГЕОЛОГИЧЕСКОГО РАЗРЕЗА ИЗ CSV
+# =========================================================
+
+
+def import_geology_csv(
+    filepath,
+    total_depth=None
+):
+    """
+    Импорт геологического разреза из CSV.
+
+    Поддерживаемые поля:
+    id, from_m, to_m, stratigraphy_id,
+    lithology_ids, water_bearing, cavernosity.
+    """
+
+    path = Path(filepath)
+
+    if not path.is_file():
+        raise GeologyError(
+            f"CSV-файл не найден: {path}"
+        )
+
+    layers = []
+
+    try:
+        with open(
+            path,
+            "r",
+            encoding="utf-8-sig",
+            newline=""
+        ) as file:
+
+            reader = csv.DictReader(
+                file,
+                delimiter=";"
+            )
+
+            required = {
+                "from_m",
+                "to_m"
+            }
+
+            if (
+                not reader.fieldnames
+                or not required.issubset(
+                    set(reader.fieldnames)
+                )
+            ):
+                raise GeologyValidationError(
+                    "CSV должен содержать "
+                    "столбцы from_m и to_m."
+                )
+
+            for index, row in enumerate(reader):
+
+                lithology_raw = (
+                    row.get("lithology_ids") or ""
+                )
+
+                lithology_ids = [
+                    value.strip()
+                    for value in lithology_raw.split(";")
+                    if value.strip()
+                ]
+
+                cavernosity_raw = row.get("cavernosity")
+
+                layers.append({
+                    "id": (
+                        row.get("id")
+                        or f"layer_{index + 1:03d}"
+                    ),
+
+                    "from_m": _finite_float(
+                        row["from_m"],
+                        "from_m"
+                    ),
+
+                    "to_m": _finite_float(
+                        row["to_m"],
+                        "to_m"
+                    ),
+
+                    "stratigraphy_id": (
+                        row.get("stratigraphy_id") or None
+                    ),
+
+                    "lithology_ids": lithology_ids,
+
+                    "drillability": {},
+
+                    "rock_properties": {},
+
+                    "reservoir_properties": {},
+
+                    "water_bearing": (
+                        row.get("water_bearing")
+                        or "unknown"
+                    ),
+
+                    "fracture": {},
+
+                    "cavernosity": (
+                        _finite_float(
+                            cavernosity_raw,
+                            "cavernosity"
+                        )
+                        if cavernosity_raw
+                        else None
+                    ),
+
+                    "complications": [],
+
+                    "notes": None,
+
+                    "source": str(path)
+                })
+
+    except OSError as exc:
+        raise GeologyError(
+            f"Ошибка чтения CSV: {exc}"
+        ) from exc
+
+    section = GeologySection(
+        layers=layers,
+        total_depth=total_depth
+    )
+
+    section.validate(allow_gaps=False)
+
+    if (
+        total_depth is not None
+        and abs(
+            section.depth_coverage - total_depth
+        ) > 0.1
+    ):
+        raise GeologyValidationError(
+            "Импортированный разрез не соответствует "
+            "проектной глубине."
+        )
+
+    return section
+# =========================================================
+# 8. ЭКСПОРТ ГЕОЛОГИЧЕСКОГО РАЗРЕЗА В CSV
+# =========================================================
+
+
+def export_geology_csv(
+    section,
+    filepath
+):
+    """
+    Экспортирует геологический разрез в CSV.
+    """
+
+    if not isinstance(section, GeologySection):
+        raise GeologyValidationError(
+            "Ожидается объект GeologySection."
+        )
+
+    section.validate(allow_gaps=False)
+
+    path = Path(filepath)
+
+    fieldnames = [
+        "id",
+        "from_m",
+        "to_m",
+        "stratigraphy_id",
+        "lithology_ids",
+        "water_bearing",
+        "cavernosity"
+    ]
+
+    try:
+        path.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+
+        with open(
+            path,
+            "w",
+            encoding="utf-8-sig",
+            newline=""
+        ) as file:
+
+            writer = csv.DictWriter(
+                file,
+                fieldnames=fieldnames,
+                delimiter=";"
+            )
+
+            writer.writeheader()
+
+            for layer in sorted(
+                section.layers,
+                key=lambda item: item.from_m
+            ):
+
+                writer.writerow({
+                    "id": layer.id,
+                    "from_m": layer.from_m,
+                    "to_m": layer.to_m,
+                    "stratigraphy_id": (
+                        layer.stratigraphy_id or ""
+                    ),
+                    "lithology_ids": ";".join(
+                        layer.lithology_ids
+                    ),
+                    "water_bearing": layer.water_bearing,
+                    "cavernosity": (
+                        layer.cavernosity
+                        if layer.cavernosity is not None
+                        else ""
+                    )
+                })
+
+    except OSError as exc:
+        raise GeologyError(
+            f"Ошибка экспорта CSV: {exc}"
+        ) from exc
+
+    return True
+
+
+# =========================================================
+# 9. КОМПЛЕКСНАЯ ПРОВЕРКА ГЕОЛОГИЧЕСКОГО ПРОЕКТА
+# =========================================================
+
+
+def validate_geology_project(
+    database,
+    section,
+    allow_gaps=False
+):
+    """
+    Комплексная проверка геологического проекта:
+
+    1. Проверка структуры геологического разреза.
+    2. Проверка проектной глубины.
+    3. Проверка ссылок на стратиграфический справочник.
+    4. Проверка ссылок на литологический справочник.
+    """
+
+    if not isinstance(section, GeologySection):
+        raise GeologyValidationError(
+            "Передан некорректный объект "
+            "геологического разреза."
+        )
+
+    if not isinstance(database, GeologyDatabase):
+        raise GeologyDatabaseError(
+            "Передан некорректный объект "
+            "геологической базы данных."
+        )
+
+    section.validate(
+        allow_gaps=allow_gaps
+    )
+
+    if (
+        section.total_depth is not None
+        and section.depth_coverage > section.total_depth
+    ):
+        raise GeologyValidationError(
+            "Покрытие превышает проектную глубину."
+        )
+
+    for layer in section.layers:
+
+        database.validate_layer_references(
+            layer.to_dict()
+        )
+
+    return True
+
+
+# =========================================================
+# 10. ПУБЛИЧНЫЕ КЛАССЫ И ФУНКЦИИ МОДУЛЯ
+# =========================================================
+
+
+__all__ = [
+    "GeologyError",
+    "GeologyValidationError",
+    "GeologyDatabaseError",
+
+    "GeologyDatabase",
+
+    "GeologyLayer",
+    "GeologySection",
+
+    "load_geology_project",
+    "save_geology_project",
+    "load_geology_json",
+
+    "import_geology_csv",
+    "export_geology_csv",
+
+    "validate_geology_project"
+]

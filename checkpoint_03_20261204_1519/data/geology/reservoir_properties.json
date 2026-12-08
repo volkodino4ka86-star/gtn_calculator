@@ -1,0 +1,75 @@
+
+{
+  "version": "1.0",
+  "water_bearing_types": [
+    {"id": "dry", "name": "Практически сухой интервал"},
+    {"id": "water_bearing", "name": "Водоносный"},
+    {"id": "weakly_water_bearing", "name": "Слабоводоносный"},
+    {"id": "oil_bearing", "name": "Нефтенасыщенный"},
+    {"id": "gas_bearing", "name": "Газонасыщенный"},
+    {"id": "mixed", "name": "Смешанное насыщение"},
+    {"id": "unknown", "name": "Не установлено"}
+  ],
+  "properties": [
+    {
+      "id": "reservoir_pressure",
+      "name": "Пластовое давление",
+      "unit": "MPa",
+      "default": null
+    },
+    {
+      "id": "reservoir_temperature",
+      "name": "Пластовая температура",
+      "unit": "degC",
+      "default": null
+    },
+    {
+      "id": "permeability",
+      "name": "Проницаемость",
+      "unit": "mD",
+      "default": null
+    },
+    {
+      "id": "water_level",
+      "name": "Уровень подземных вод",
+      "unit": "m",
+      "default": null
+    },
+    {
+      "id": "water_inflow",
+      "name": "Интенсивность водопритока",
+      "unit": "m3/h",
+      "default": null
+    },
+    {
+      "id": "fluid_density",
+      "name": "Плотность пластового флюида",
+      "unit": "kg/m3",
+      "default": null
+    }
+  ],
+  "complications": [
+    {
+      "id": "water_influx",
+      "name": "Водопроявление"
+    },
+    {
+      "id": "lost_circulation",
+      "name": "Поглощение бурового раствора"
+    },
+    {
+      "id": "gas_show",
+      "name": "Газопроявление"
+    },
+    {
+      "id": "abnormal_pressure",
+      "name": "Аномальное пластовое давление"
+    }
+  ],
+  "value_record_schema": {
+    "value": null,
+    "unit": null,
+    "source": null,
+    "status": "unknown"
+  }
+}

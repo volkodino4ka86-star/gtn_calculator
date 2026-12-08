@@ -1,0 +1,819 @@
+
+"""
+GTN Calculator — Core
+Часть 1. Конфигурация, справочники и модели обсадных труб.
+"""
+
+import json
+import math
+
+from pathlib import Path
+from typing import List, Dict, Any, Optional
+
+
+# =========================================================
+# 1. Загрузка конфигурации
+# =========================================================
+
+def load_config(path="config.json"):
+    path = Path(path)
+
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+# =========================================================
+# 2. Справочник обсадных труб
+# =========================================================
+
+class CasingCatalog:
+
+    def __init__(self, config):
+        self.config = config
+
+        standards = config.get("casing_standards", {})
+
+        self.diameters = standards.get("diameters", {})
+        self.bit_sizes = config.get("bit_sizes", {})
+
+    def get_diameters(self):
+        return sorted(
+            [int(d) for d in self.diameters.keys()],
+            reverse=True
+        )
+
+    def get_wall_thicknesses(self, od_mm):
+        key = str(int(od_mm))
+
+        if key not in self.diameters:
+            raise ValueError(
+                f"Диаметр {od_mm} мм отсутствует в справочнике."
+            )
+
+        return [
+            float(item["wall_mm"])
+            for item in self.diameters[key]
+        ]
+
+    def get_pipe_weight(self, od_mm, wall_mm):
+        key = str(int(od_mm))
+
+        if key not in self.diameters:
+            raise ValueError(
+                f"Диаметр {od_mm} мм отсутствует в справочнике."
+            )
+
+        for item in self.diameters[key]:
+            if math.isclose(
+                float(item["wall_mm"]),
+                float(wall_mm),
+                abs_tol=0.001
+            ):
+                return float(item["weight_kg_m"])
+
+        raise ValueError(
+            f"Не найдена масса трубы {od_mm}×{wall_mm} мм."
+        )
+
+    def get_bit_sizes(self, od_mm):
+        return self.bit_sizes.get(str(int(od_mm)), [])
+
+
+# =========================================================
+# 3. Справочник соединений
+# =========================================================
+
+class ConnectionCatalog:
+
+    def __init__(self, config):
+        self.database = config.get(
+            "connection_database",
+            {}
+        )
+
+    def get_sources(self):
+        return self.database.get("sources", [])
+
+    def get_connection_types(self):
+        return self.database.get("connection_types", [])
+
+    def get_connection_type(self, connection_id):
+        for item in self.get_connection_types():
+            if item["id"] == connection_id:
+                return item
+
+        raise ValueError(
+            f"Неизвестный тип соединения: {connection_id}"
+        )
+
+    def get_couplings(self):
+        return self.database.get("couplings", [])
+
+    def find_coupling(
+        self,
+        od_mm,
+        wall_mm,
+        source_id=None
+    ):
+        for item in self.get_couplings():
+
+            if int(item.get("od_mm", 0)) != int(od_mm):
+                continue
+
+            if not math.isclose(
+                float(item.get("wall_mm", 0)),
+                float(wall_mm),
+                abs_tol=0.001
+            ):
+                continue
+
+            if (
+                source_id is not None
+                and item.get("source_id") != source_id
+            ):
+                continue
+
+            return item
+
+        return None
+
+
+# =========================================================
+# 4. Модель обсадной трубы / колонны
+# =========================================================
+
+class Casing:
+
+    def __init__(self, **kwargs):
+
+        self.type = kwargs.get(
+            "type",
+            kwargs.get("c_type", "Эксплуатационная")
+        )
+
+        self.from_m = float(kwargs["from_m"])
+        self.to_m = float(kwargs["to_m"])
+
+        self.od_mm = int(kwargs["od_mm"])
+        self.wall_mm = float(kwargs["wall_mm"])
+
+        self.cement_to = kwargs.get(
+            "cement_to",
+            "устья"
+        )
+
+    @property
+    def length(self):
+        return self.to_m - self.from_m
+
+    @property
+    def id_mm(self):
+        return self.od_mm - 2 * self.wall_mm
+
+    def to_dict(self):
+        return {
+            "type": self.type,
+            "from_m": self.from_m,
+            "to_m": self.to_m,
+            "od_mm": self.od_mm,
+            "wall_mm": self.wall_mm,
+            "cement_to": self.cement_to
+        }
+
+
+# =========================================================
+# 5. Конструктор обсадной колонны
+# =========================================================
+
+class CasingString:
+
+    def __init__(
+        self,
+        casing_type,
+        od_mm,
+        wall_mm,
+        bit_mm,
+        depth_m,
+        connection_type,
+        pipe_lengths,
+        weight_kg_m,
+        coupling_weight_kg=None,
+        coupling_data=None
+    ):
+
+        self.casing_type = str(casing_type)
+
+        self.od_mm = int(od_mm)
+        self.wall_mm = float(wall_mm)
+
+        self.bit_mm = (
+            float(bit_mm)
+            if bit_mm is not None
+            else None
+        )
+        self.depth_m = float(depth_m)
+
+        self.connection_type = str(connection_type)
+
+        self.pipe_lengths = [
+            float(x) for x in pipe_lengths
+        ]
+
+        self.weight_kg_m = float(weight_kg_m)
+
+        self.coupling_data = coupling_data
+
+        self.coupling_weight_kg = (
+            float(coupling_weight_kg)
+            if coupling_weight_kg is not None
+            else None
+        )
+
+        self._validate()
+
+    def _validate(self):
+
+        if self.depth_m <= 0:
+            raise ValueError(
+                "Глубина колонны должна быть больше нуля."
+            )
+
+        if self.od_mm <= 0:
+            raise ValueError(
+                "Диаметр трубы должен быть положительным."
+            )
+
+        if self.wall_mm <= 0:
+            raise ValueError(
+                "Толщина стенки должна быть положительной."
+            )
+
+        if self.wall_mm * 2 >= self.od_mm:
+            raise ValueError(
+                "Некорректная толщина стенки."
+            )
+
+        if (
+            self.bit_mm is not None
+            and self.bit_mm <= self.od_mm
+            ):
+            raise ValueError(
+                "Диаметр бурения должен быть больше диаметра трубы."
+        )
+
+        if self.weight_kg_m <= 0:
+            raise ValueError(
+                "Погонная масса должна быть положительной."
+            )
+
+        if not self.pipe_lengths:
+            raise ValueError(
+                "Не выбраны длины труб."
+            )
+
+        if any(x <= 0 for x in self.pipe_lengths):
+            raise ValueError(
+                "Длины труб должны быть положительными."
+            )
+
+        if self.connection_type not in (
+            "coupling",
+            "couplingless"
+        ):
+            raise ValueError(
+                "Неизвестный тип соединения."
+            )
+
+        if (
+            self.coupling_weight_kg is not None
+            and self.coupling_weight_kg <= 0
+        ):
+            raise ValueError(
+                "Масса муфты должна быть положительной."
+            )
+
+    @property
+    def id_mm(self):
+        return self.od_mm - 2 * self.wall_mm
+
+# =========================================================
+# 6. Раскладка обсадных труб
+# =========================================================
+
+class PipeLayoutCalculator:
+
+    @staticmethod
+    def calculate(
+        depth_m,
+        available_lengths,
+        distribution="both"
+    ):
+        """
+        Раскладка труб по заданным длинам.
+
+        longest  — сначала длинные трубы.
+        shortest — сначала короткие трубы.
+        both     — смешанная раскладка.
+
+        Последняя труба может быть укорочена.
+        """
+
+        depth_m = float(depth_m)
+
+        if depth_m <= 0:
+            raise ValueError("Глубина должна быть больше нуля.")
+
+        lengths = sorted(
+            set(float(x) for x in available_lengths),
+            reverse=True
+        )
+
+        if not lengths:
+            raise ValueError("Справочник длин труб пуст.")
+
+        if any(x <= 0 for x in lengths):
+            raise ValueError("Некорректная длина трубы.")
+
+        if distribution == "shortest":
+            lengths.reverse()
+
+        remaining = depth_m
+        layout = []
+
+        while remaining > 0.000001:
+
+            selected = next(
+                (
+                    length
+                    for length in lengths
+                    if length <= remaining + 0.000001
+                ),
+                None
+            )
+
+            if selected is None:
+                selected = min(lengths)
+
+            actual_length = min(selected, remaining)
+
+            layout.append(round(actual_length, 3))
+
+            remaining -= actual_length
+
+        return layout
+
+
+# =========================================================
+# 7. Расчёт массы обсадной колонны
+# =========================================================
+
+class CasingWeightCalculator:
+
+    def __init__(self, casing_string):
+        self.casing = casing_string
+
+    def calculate(self, distribution="both"):
+
+        casing = self.casing
+
+        # Раскладка труб
+        layout = PipeLayoutCalculator.calculate(
+            depth_m=casing.depth_m,
+            available_lengths=casing.pipe_lengths,
+            distribution=distribution
+        )
+
+        pipe_count = len(layout)
+
+        # Масса труб
+        pipe_mass = (
+            casing.depth_m * casing.weight_kg_m
+        )
+
+        # Количество муфт
+        if casing.connection_type == "coupling":
+            coupling_count = max(pipe_count - 1, 0)
+        else:
+            coupling_count = 0
+
+        # Масса муфт
+        if casing.connection_type == "couplingless":
+            coupling_mass = 0.0
+
+        elif casing.coupling_weight_kg is not None:
+            coupling_mass = (
+                coupling_count * casing.coupling_weight_kg
+            )
+
+        else:
+            coupling_mass = None
+
+        # Итоговая масса
+        if coupling_mass is None:
+            total_mass = None
+        else:
+            total_mass = pipe_mass + coupling_mass
+
+        return {
+            "casing_type": casing.casing_type,
+            "od_mm": casing.od_mm,
+            "wall_mm": casing.wall_mm,
+            "id_mm": round(casing.id_mm, 2),
+            "bit_mm": casing.bit_mm,
+            "depth_m": round(casing.depth_m, 2),
+
+            "connection_type": casing.connection_type,
+
+            "weight_kg_m": casing.weight_kg_m,
+
+            "pipe_count": pipe_count,
+            "pipe_layout_m": layout,
+
+            "pipe_mass_kg": round(pipe_mass, 1),
+
+            "coupling_count": coupling_count,
+            "coupling_weight_kg": casing.coupling_weight_kg,
+
+            "total_coupling_mass_kg": (
+                round(coupling_mass, 1)
+                if coupling_mass is not None
+                else None
+            ),
+
+            "total_mass_kg": (
+                round(total_mass, 1)
+                if total_mass is not None
+                else None
+            ),
+
+            "calculation_complete": (
+                total_mass is not None
+            ),
+
+            "warning": (
+                None
+                if total_mass is not None
+                else "Не задана масса муфты. Общая масса не рассчитана."
+            )
+        }
+
+    def calculate_all(self, distribution="both"):
+        return self.calculate(distribution)
+
+# =========================================================
+# 7.1. Модель фильтра скважины
+# =========================================================
+
+class WellFilter:
+
+    FILTER_TYPES = (
+        "perforated",
+        "screen",
+        "slotted",
+        "open_hole"
+    )
+
+    PERFORATION_METHODS = (
+        "cumulative",
+        "mechanical",
+        "factory",
+        "none",
+        "other"
+    )
+
+    def __init__(
+        self,
+        filter_types,
+        from_m,
+        to_m,
+        perforation_method="none",
+        installation_method="",
+        description=""
+    ):
+
+        # Поддержка одного типа и нескольких типов
+        if isinstance(filter_types, str):
+            filter_types = [filter_types]
+
+        self.filter_types = list(dict.fromkeys(
+            str(x) for x in filter_types
+        ))
+
+        self.from_m = float(from_m)
+        self.to_m = float(to_m)
+
+        self.perforation_method = str(
+            perforation_method
+        )
+
+        self.installation_method = str(
+            installation_method
+        )
+
+        self.description = str(description)
+
+        self._validate()
+
+    def _validate(self):
+
+        if not self.filter_types:
+            raise ValueError(
+                "Необходимо выбрать хотя бы один тип фильтра."
+            )
+
+        for item in self.filter_types:
+            if item not in self.FILTER_TYPES:
+                raise ValueError(
+                    f"Неизвестный тип фильтра: {item}"
+                )
+
+        if self.to_m <= self.from_m:
+            raise ValueError(
+                "Конец интервала фильтра должен "
+                "быть глубже начала."
+            )
+
+        if self.from_m < 0:
+            raise ValueError(
+                "Глубина установки фильтра "
+                "не может быть отрицательной."
+            )
+
+        if (
+            self.perforation_method
+            not in self.PERFORATION_METHODS
+        ):
+            raise ValueError(
+                "Неизвестный способ перфорации."
+            )
+
+        if (
+            "open_hole" in self.filter_types
+            and len(self.filter_types) > 1
+        ):
+            raise ValueError(
+                "Открытый ствол нельзя объединять "
+                "с конструктивными типами фильтров."
+            )
+
+    @property
+    def length(self):
+        return self.to_m - self.from_m
+
+    def to_dict(self):
+
+        return {
+            "filter_types": self.filter_types,
+            "from_m": self.from_m,
+            "to_m": self.to_m,
+            "perforation_method": (
+                self.perforation_method
+            ),
+            "installation_method": (
+                self.installation_method
+            ),
+            "description": self.description
+        }
+
+# =========================================================
+# 8. Модель скважины
+# =========================================================
+
+class Well:
+
+    def __init__(self, casings: List[dict], total_depth: float):
+
+        self.casings = [
+            c if isinstance(c, Casing) else Casing(**c)
+            for c in casings
+        ]
+
+        self.casings.sort(key=lambda c: c.from_m)
+
+        self.total_depth = float(total_depth)
+
+        self._validate()
+
+    def _validate(self):
+
+        if not self.casings:
+            raise ValueError("Не заданы обсадные колонны.")
+
+        for casing in self.casings:
+
+            if casing.to_m <= casing.from_m:
+                raise ValueError(
+                    f"Некорректный интервал колонны {casing.type}."
+                )
+
+            if casing.to_m > self.total_depth:
+                raise ValueError(
+                    f"Колонна {casing.type} выходит за глубину скважины."
+                )
+
+        max_depth = max(c.to_m for c in self.casings)
+
+        if abs(max_depth - self.total_depth) > 0.1:
+            raise ValueError(
+                f"Максимальная глубина колонн {max_depth} м "
+                f"не совпадает с глубиной скважины "
+                f"{self.total_depth} м."
+            )
+
+    def cement_intervals(self):
+
+        result = []
+
+        for i, casing in enumerate(self.casings):
+
+            if str(casing.cement_to).lower() == "устья":
+                cement_to_project = self.total_depth
+            else:
+                cement_to_project = min(
+                    float(casing.cement_to),
+                    self.total_depth
+                )
+
+            previous_shoe = 0.0
+
+            for j in range(i):
+                previous_shoe = max(
+                    previous_shoe,
+                    self.casings[j].to_m
+                )
+
+            cement_to_actual = min(
+                cement_to_project,
+                previous_shoe
+            )
+
+            if cement_to_actual > casing.from_m + 0.01:
+
+                result.append({
+                    "col": casing.type,
+                    "from_m": casing.from_m,
+                    "to_m": cement_to_actual
+                })
+
+        return result
+
+
+# =========================================================
+# 9. Геологический слой
+# =========================================================
+
+class GeologyLayer:
+
+    def __init__(self, data: Dict[str, Any]):
+
+        self.from_m = float(data["from_m"])
+        self.to_m = float(data["to_m"])
+
+        self.formation = str(
+            data.get("formation", "")
+        )
+
+        self.lithology = str(
+            data.get("lithology", "")
+        )
+
+        self.category = str(
+            data.get("category", "")
+        )
+
+        if self.to_m <= self.from_m:
+            raise ValueError(
+                "Конец геологического слоя должен быть "
+                "глубже его начала."
+            )
+
+
+# =========================================================
+# 10. Расчёт ГТН
+# =========================================================
+
+class GTNCalculator:
+
+    def __init__(
+        self,
+        well: Well,
+        geology: List[Dict],
+        bit_sizes: Dict[str, List[int]],
+        cavernosity=1.25,
+        safety_factor=1.10,
+        cement_density=1850
+    ):
+
+        self.well = well
+
+        self.geology = [
+            GeologyLayer(g) for g in geology
+        ]
+
+        self.bit_sizes = bit_sizes
+
+        self.cavernosity = float(cavernosity)
+        self.safety_factor = float(safety_factor)
+        self.cement_density = float(cement_density)
+
+        self.casings = well.casings
+
+    def _find_bit(self, od_mm):
+
+        key = str(od_mm)
+
+        if key in self.bit_sizes:
+            return self.bit_sizes[key][0]
+
+        return od_mm + 30
+
+    def build_gtn_table(self):
+
+        table = []
+
+        for casing in self.well.casings:
+
+            bit = self._find_bit(casing.od_mm)
+
+            table.append({
+
+                "interval": (
+                    f"{casing.from_m:.0f}–"
+                    f"{casing.to_m:.0f}"
+                ),
+
+                "operation": (
+                    f"Бурение под {casing.type}"
+                ),
+
+                "bit_mm": bit,
+
+                "casing_od_mm": casing.od_mm,
+
+                "casing_wall_mm": casing.wall_mm,
+
+                "note": (
+                    "Режимы бурения уточнить "
+                    "по категории пород"
+                )
+
+            })
+
+        return table
+
+    def cement_volumes(self):
+
+        result = []
+
+        for interval in self.well.cement_intervals():
+
+            length = (
+                interval["to_m"]
+                - interval["from_m"]
+            )
+
+            casing = next(
+                (
+                    c for c in self.casings
+                    if c.from_m <= interval["from_m"] <= c.to_m
+                ),
+                None
+            )
+
+            if not casing:
+                continue
+
+            bit = self._find_bit(casing.od_mm)
+
+            annulus_area = math.pi * (
+                (bit / 1000 / 2) ** 2
+                - (casing.od_mm / 1000 / 2) ** 2
+            )
+
+            volume = (
+                annulus_area
+                * length
+                * self.cavernosity
+                * self.safety_factor
+            )
+
+            mass = volume * self.cement_density
+
+            result.append({
+
+                "col": casing.type,
+
+                "interval": (
+                    f"{interval['from_m']:.0f}–"
+                    f"{interval['to_m']:.0f}"
+                ),
+
+                "bit_mm": bit,
+
+                "annulus_m3": round(volume, 3),
+
+                "cement_mass_kg": round(mass, 1)
+
+            })
+
+        return result

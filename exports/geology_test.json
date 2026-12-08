@@ -1,0 +1,224 @@
+{
+  "total_depth_m": 1500.0,
+  "wellhead_elevation_m": 185.0,
+  "elevation_system": "БСВ",
+  "layers": [
+    {
+      "id": "layer_001",
+      "from_m": 0.0,
+      "to_m": 70.0,
+      "thickness_m": 70.0,
+      "stratigraphy_id": "Q",
+      "lithology_ids": [
+        "sand",
+        "sandy_loam",
+        "loam",
+        "clay"
+      ],
+      "drillability": {
+        "display": "II",
+        "category_ids": [
+          "II"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": 185.0,
+      "absolute_bottom_m": 115.0
+    },
+    {
+      "id": "layer_002",
+      "from_m": 70.0,
+      "to_m": 400.0,
+      "thickness_m": 330.0,
+      "stratigraphy_id": "K-T-Pt",
+      "lithology_ids": [
+        "argillite",
+        "siltstone",
+        "sandstone",
+        "marl",
+        "limestone"
+      ],
+      "drillability": {
+        "display": "III-V",
+        "category_ids": [
+          "III",
+          "IV",
+          "V"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": 115.0,
+      "absolute_bottom_m": -215.0
+    },
+    {
+      "id": "layer_003",
+      "from_m": 400.0,
+      "to_m": 600.0,
+      "thickness_m": 200.0,
+      "stratigraphy_id": "P2kz-P1s-a",
+      "lithology_ids": [
+        "dolomite",
+        "limestone",
+        "gypsum",
+        "anhydrite"
+      ],
+      "drillability": {
+        "display": "V",
+        "category_ids": [
+          "V"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": -215.0,
+      "absolute_bottom_m": -415.0
+    },
+    {
+      "id": "layer_004",
+      "from_m": 600.0,
+      "to_m": 900.0,
+      "thickness_m": 300.0,
+      "stratigraphy_id": "C3",
+      "lithology_ids": [
+        "limestone",
+        "dolomite",
+        "gypsum",
+        "anhydrite"
+      ],
+      "drillability": {
+        "display": "V",
+        "category_ids": [
+          "V"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": -415.0,
+      "absolute_bottom_m": -715.0
+    },
+    {
+      "id": "layer_005",
+      "from_m": 900.0,
+      "to_m": 1200.0,
+      "thickness_m": 300.0,
+      "stratigraphy_id": "C2m-k",
+      "lithology_ids": [
+        "limestone",
+        "dolomite",
+        "clay",
+        "gypsum",
+        "anhydrite"
+      ],
+      "drillability": {
+        "display": "IV-V",
+        "category_ids": [
+          "IV",
+          "V"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": -715.0,
+      "absolute_bottom_m": -1015.0
+    },
+    {
+      "id": "layer_006",
+      "from_m": 1200.0,
+      "to_m": 1400.0,
+      "thickness_m": 200.0,
+      "stratigraphy_id": "C2vr",
+      "lithology_ids": [
+        "clay",
+        "argillite",
+        "siltstone",
+        "sandstone",
+        "limestone",
+        "dolomite"
+      ],
+      "drillability": {
+        "display": "IV-V",
+        "category_ids": [
+          "IV",
+          "V"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": -1015.0,
+      "absolute_bottom_m": -1215.0
+    },
+    {
+      "id": "layer_007",
+      "from_m": 1400.0,
+      "to_m": 1500.0,
+      "thickness_m": 100.0,
+      "stratigraphy_id": "C1t",
+      "lithology_ids": [
+        "limestone",
+        "dolomite"
+      ],
+      "drillability": {
+        "display": "V-VI",
+        "category_ids": [
+          "V",
+          "VI"
+        ],
+        "status": "project_input"
+      },
+      "rock_properties": {},
+      "reservoir_properties": {},
+      "water_bearing": "unknown",
+      "fracture": "none",
+      "cavernosity": null,
+      "complications": [],
+      "notes": null,
+      "source": null,
+      "absolute_top_m": -1215.0,
+      "absolute_bottom_m": -1315.0
+    }
+  ]
+}

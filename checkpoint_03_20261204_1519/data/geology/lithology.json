@@ -1,0 +1,68 @@
+
+{
+  "version": "1.0",
+  "groups": [
+    {
+      "id": "sedimentary_clastic",
+      "name": "Обломочные породы",
+      "rocks": [
+        {"id": "sand", "name": "Песок"},
+        {"id": "sandstone", "name": "Песчаник"},
+        {"id": "siltstone", "name": "Алевролит"},
+        {"id": "clay", "name": "Глина"},
+        {"id": "argillite", "name": "Аргиллит"},
+        {"id": "conglomerate", "name": "Конгломерат"},
+        {"id": "breccia", "name": "Брекчия"},
+        {"id": "gravel", "name": "Гравий"}
+      ]
+    },
+    {
+      "id": "carbonate",
+      "name": "Карбонатные породы",
+      "rocks": [
+        {"id": "limestone", "name": "Известняк"},
+        {"id": "dolomite", "name": "Доломит"},
+        {"id": "marl", "name": "Мергель"}
+      ]
+    },
+    {
+      "id": "evaporite",
+      "name": "Эвапоритовые породы",
+      "rocks": [
+        {"id": "gypsum", "name": "Гипс"},
+        {"id": "anhydrite", "name": "Ангидрит"},
+        {"id": "halite", "name": "Каменная соль"}
+      ]
+    },
+    {
+      "id": "unconsolidated",
+      "name": "Несцементированные отложения",
+      "rocks": [
+        {"id": "sand_loose", "name": "Несцементированный песок"},
+        {"id": "loam", "name": "Суглинок"},
+        {"id": "sandy_loam", "name": "Супесь"},
+        {"id": "clay_loose", "name": "Мягкая глина"}
+      ]
+    }
+  ],
+  "mixtures": [
+    {
+      "id": "sandy_clay",
+      "name": "Песчано-глинистые породы",
+      "components": ["sand", "clay"]
+    },
+    {
+      "id": "carbonate_evaporite",
+      "name": "Карбонатно-эвапоритовые породы",
+      "components": ["limestone", "dolomite", "gypsum", "anhydrite"]
+    }
+  ],
+  "properties": [
+    "grain_size",
+    "cementation",
+    "porosity",
+    "fracturing",
+    "weathering",
+    "water_saturation"
+  ]
+}

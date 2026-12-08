@@ -1,0 +1,66 @@
+
+{
+  "version": "1.0",
+  "fracture": {
+    "intensity_levels": [
+      {"id": "none", "name": "Не установлена"},
+      {"id": "low", "name": "Слабая"},
+      {"id": "medium", "name": "Средняя"},
+      {"id": "high", "name": "Интенсивная"}
+    ],
+    "types": [
+      {"id": "tectonic", "name": "Тектоническая"},
+      {"id": "lithological", "name": "Литологическая"},
+      {"id": "weathering", "name": "Выветривания"},
+      {"id": "open", "name": "Открытая"},
+      {"id": "filled", "name": "Заполненная"}
+    ],
+    "properties": [
+      {
+        "id": "fracture_spacing",
+        "name": "Расстояние между трещинами",
+        "unit": "m",
+        "default": null
+      },
+      {
+        "id": "fracture_aperture",
+        "name": "Раскрытие трещин",
+        "unit": "mm",
+        "default": null
+      }
+    ]
+  },
+  "cavernosity": {
+    "levels": [
+      {"id": "none", "name": "Не установлена"},
+      {"id": "low", "name": "Слабая"},
+      {"id": "medium", "name": "Средняя"},
+      {"id": "high", "name": "Высокая"}
+    ],
+    "properties": [
+      {
+        "id": "cavernosity_factor",
+        "name": "Коэффициент кавернозности",
+        "unit": "dimensionless",
+        "default": null
+      },
+      {
+        "id": "cavern_diameter",
+        "name": "Диаметр каверн",
+        "unit": "mm",
+        "default": null
+      },
+      {
+        "id": "cavern_interval",
+        "name": "Интервал кавернозности",
+        "unit": "m",
+        "default": null
+      }
+    ]
+  },
+  "value_record_schema": {
+    "value": null,
+    "source": null,
+    "status": "unknown"
+  }
+}

@@ -1,0 +1,118 @@
+
+{
+  "version": "1.0",
+  "property_groups": [
+    {
+      "id": "physical",
+      "name": "Физические свойства",
+      "properties": [
+        {
+          "id": "density",
+          "name": "Плотность породы",
+          "unit": "kg/m3",
+          "min": 500,
+          "max": 4000,
+          "default": null
+        },
+        {
+          "id": "porosity",
+          "name": "Пористость",
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "default": null
+        },
+        {
+          "id": "water_saturation",
+          "name": "Водонасыщенность",
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "mechanical",
+      "name": "Механические свойства",
+      "properties": [
+        {
+          "id": "uniaxial_compressive_strength",
+          "name": "Предел прочности при одноосном сжатии",
+          "unit": "MPa",
+          "min": 0,
+          "max": null,
+          "default": null
+        },
+        {
+          "id": "tensile_strength",
+          "name": "Предел прочности при растяжении",
+          "unit": "MPa",
+          "min": 0,
+          "max": null,
+          "default": null
+        },
+        {
+          "id": "young_modulus",
+          "name": "Модуль Юнга",
+          "unit": "GPa",
+          "min": 0,
+          "max": null,
+          "default": null
+        },
+        {
+          "id": "poisson_ratio",
+          "name": "Коэффициент Пуассона",
+          "unit": "dimensionless",
+          "min": 0,
+          "max": 0.5,
+          "default": null
+        },
+        {
+          "id": "hardness",
+          "name": "Твёрдость",
+          "unit": "MPa",
+          "min": 0,
+          "max": null,
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "drilling",
+      "name": "Свойства при бурении",
+      "properties": [
+        {
+          "id": "abrasivity",
+          "name": "Абразивность",
+          "unit": "class",
+          "allowed_values": [
+            "низкая",
+            "средняя",
+            "высокая",
+            "очень высокая"
+          ],
+          "default": null
+        },
+        {
+          "id": "stickiness",
+          "name": "Липкость",
+          "unit": "class",
+          "allowed_values": [
+            "низкая",
+            "средняя",
+            "высокая"
+          ],
+          "default": null
+        }
+      ]
+    }
+  ],
+  "value_record_schema": {
+    "value": null,
+    "source": null,
+    "measurement_method": null,
+    "depth_interval": null,
+    "status": "unknown"
+  }
+}

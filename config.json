@@ -1,0 +1,175 @@
+
+{
+  "casing_types": [
+    "Направление",
+    "Кондуктор",
+    "Промежуточная",
+    "Эксплуатационная",
+    "Хвостовик"
+  ],
+
+  "casing_standards": {
+    "standard": "ГОСТ 632-80",
+    "diameters": {
+      "245": [
+        {
+          "wall_mm": 8.7,
+          "weight_kg_m": 54.0
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 58.5
+        },
+        {
+          "wall_mm": 10.0,
+          "weight_kg_m": 61.0
+        }
+      ],
+      "178": [
+        {
+          "wall_mm": 8.1,
+          "weight_kg_m": 35.1
+        },
+        {
+          "wall_mm": 9.2,
+          "weight_kg_m": 39.7
+        },
+        {
+          "wall_mm": 10.4,
+          "weight_kg_m": 44.1
+        }
+      ],
+      "168": [
+        {
+          "wall_mm": 7.3,
+          "weight_kg_m": 30.5
+        },
+        {
+          "wall_mm": 8.0,
+          "weight_kg_m": 33.1
+        },
+        {
+          "wall_mm": 8.9,
+          "weight_kg_m": 36.5
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 39.5
+        },
+        {
+          "wall_mm": 10.6,
+          "weight_kg_m": 43.3
+        }
+      ],
+      "146": [
+        {
+          "wall_mm": 6.5,
+          "weight_kg_m": 23.4
+        },
+        {
+          "wall_mm": 7.0,
+          "weight_kg_m": 25.1
+        },
+        {
+          "wall_mm": 7.7,
+          "weight_kg_m": 27.5
+        },
+        {
+          "wall_mm": 8.5,
+          "weight_kg_m": 30.4
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 33.6
+        }
+      ],
+      "114": [
+        {
+          "wall_mm": 5.2,
+          "weight_kg_m": 14.5
+        },
+        {
+          "wall_mm": 5.7,
+          "weight_kg_m": 15.7
+        },
+        {
+          "wall_mm": 6.4,
+          "weight_kg_m": 17.5
+        },
+        {
+          "wall_mm": 7.0,
+          "weight_kg_m": 19.1
+        },
+        {
+          "wall_mm": 7.4,
+          "weight_kg_m": 20.1
+        },
+        {
+          "wall_mm": 8.6,
+          "weight_kg_m": 23.3
+        }
+      ]
+    }
+  },
+
+  "bit_sizes": {
+    "245": [295.3, 311.1],
+    "178": [215.9, 220.7],
+    "168": [190.5, 215.9],
+    "146": [176.2, 190.5],
+    "114": [139.7, 146.0, 151.0]
+  },
+
+   "pipe_lengths": {
+    "available_m": [6.0, 8.0, 9.5, 11.0, 12.0],
+    "default_distribution": "both"
+  },
+
+  "calculation": {
+    "weight_round_digits": 1,
+    "length_round_digits": 2
+  },
+
+  "default_cavernosity": 1.25,
+  "default_safety_factor": 1.10,
+  "cement_density": 1850
+  ,
+
+  "connection_database": {
+    "sources": [
+      {
+        "id": "gost_632_80",
+        "name": "ГОСТ 632-80",
+        "type": "normative"
+      },
+      {
+        "id": "manufacturer",
+        "name": "Каталог производителя",
+        "type": "manufacturer"
+      },
+      {
+        "id": "custom",
+        "name": "Пользовательские данные",
+        "type": "custom"
+      }
+    ],
+
+    "connection_types": [
+      {
+        "id": "coupling",
+        "name": "Муфтовое",
+        "coupling_required": true
+      },
+      {
+        "id": "couplingless",
+        "name": "Безмуфтовое",
+        "coupling_required": false
+      }
+    ],
+
+    "couplings": [],
+
+    "custom_entries_allowed": true
+  }
+}
+

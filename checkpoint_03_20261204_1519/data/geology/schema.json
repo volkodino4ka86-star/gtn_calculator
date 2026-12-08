@@ -1,0 +1,51 @@
+
+{
+  "version": "1.0",
+  "database_name": "GTN Geological Database",
+  "language": "ru",
+  "measurement_system": "SI",
+  "source_modes": [
+    "normative",
+    "reference",
+    "project",
+    "laboratory",
+    "field_measurement",
+    "calculated"
+  ],
+  "data_statuses": [
+    "verified",
+    "project_input",
+    "measured",
+    "estimated",
+    "unknown"
+  ],
+  "common_fields": {
+    "id": "string",
+    "name": "string",
+    "source": "string or null",
+    "source_document": "string or null",
+    "status": "data_status",
+    "notes": "string or null"
+  },
+  "geological_layer": {
+    "id": "string",
+    "from_m": "number",
+    "to_m": "number",
+    "stratigraphy_id": "string",
+    "lithology_ids": "array",
+    "drillability": "object",
+    "rock_properties": "object",
+    "reservoir_properties": "object",
+    "fracture": "object",
+    "cavernosity": "object",
+    "complications": "array"
+  },
+  "validation": {
+    "interval_start_min": 0,
+    "interval_end_greater_than_start": true,
+    "allow_overlapping_layers": false,
+    "allow_gaps": false,
+    "allow_unknown_properties": true,
+    "require_source_for_verified_values": true
+  }
+}
