@@ -296,10 +296,22 @@ if "Т" not in strength_group_options:
     strength_group_options = strength_group_options + ["Т"]
 
 # Названия соединений для интерфейса
-connection_labels = {
-    None: "Не выбрано",
-    "coupling": "Муфтовое",
-    "couplingless": "Безмуфтовое (ТБО)"
+# Типы соединений для интерфейса
+connection_type_options = [
+    "Не выбрано",
+    "Муфтовое",
+    "Замковое",
+    "Сварное",
+    "Резьбовое"
+]
+
+# Соответствие пользовательских типов
+# существующим внутренним типам расчётного ядра
+connection_type_mapping = {
+    "Муфтовое": "coupling",
+    "Замковое": "couplingless",
+    "Сварное": "couplingless",
+    "Резьбовое": "couplingless"
 }
 
 # Список типов колонн берём из config.json
@@ -388,20 +400,38 @@ for index, casing in enumerate(
                 key=f"{prefix}_wall"
             )
 
-            connection_type = st.selectbox(
+            connection_type_display = st.selectbox(
                 "Тип соединения",
-                options=[
-                    None,
-                    "coupling",
-                    "couplingless"
-                ],
-                format_func=lambda x: (
-                    "Не выбрано"
-                    if x is None
-                    else connection_labels[x]
-                ),
+                options=connection_type_options,
                 key=f"{prefix}_connection"
             )
+
+            # Внутренний тип для совместимости с core.py
+            connection_type = connection_type_mapping.get(
+                connection_type_display
+            )
+
+            # Массу муфты выбираем только для муфтового соединения
+            coupling_weight_kg = None
+
+            if connection_type_display == "Муфтовое":
+                coupling_weight_kg = st.selectbox(
+                    "Масса муфты, кг",
+                    options=[None] + COUPLING_MASS_OPTIONS,
+                    format_func=lambda x: (
+                        "Не выбрано" if x is None else str(x)
+                    ),
+                    key=f"{prefix}_coupling_weight"
+                )
+
+            elif connection_type_display in (
+                "Замковое",
+                "Резьбовое"
+            ):
+                st.warning(
+                    "Масса соединительных элементов пока "
+                    "не учитывается в расчёте."
+                )
 
             coupling_weight_kg = st.selectbox(
                 "Масса муфты, кг",
@@ -456,6 +486,7 @@ for index, casing in enumerate(
             "od_mm": od_mm if od_mm > 0 else None,
             "wall_mm": wall_mm if wall_mm > 0 else None,
             "steel_grade": steel_grade or None,
+            "connection_type_display": connection_type_display,
             "connection_type": connection_type,
             "pipe_length_m": (
                 pipe_length_m if pipe_length_m > 0 else None
