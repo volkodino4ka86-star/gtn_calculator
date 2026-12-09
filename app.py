@@ -328,6 +328,7 @@ for i, item in enumerate(
             key=f"drill_name_{drill_id}"
         )
 
+        
         col1, col2 = st.columns(2)
 
         with col1:
@@ -353,15 +354,27 @@ for i, item in enumerate(
                 key=f"drill_to_{drill_id}"
             )
 
+        # Выбор типоразмера долота
         bit_options = [
             "Выбрать типоразмер"
         ] + available_bit_sizes + [
             "Свой диаметр"
         ]
 
+        saved_bit = item.get("bit_mm")
+        bit_mm = None
+
+        if saved_bit in available_bit_sizes:
+            bit_default_index = bit_options.index(saved_bit)
+        elif saved_bit is not None:
+            bit_default_index = bit_options.index("Свой диаметр")
+        else:
+            bit_default_index = 0
+
         bit_selection = st.selectbox(
             "Типоразмер долота, мм",
             options=bit_options,
+            index=bit_default_index,
             format_func=lambda x: (
                 f"{x:g} мм"
                 if isinstance(x, (int, float))
@@ -371,21 +384,19 @@ for i, item in enumerate(
         )
 
         if bit_selection == "Свой диаметр":
-
             bit_mm = st.number_input(
                 "Свой диаметр долота, мм",
                 min_value=0.0,
-                value=0.0,
+                value=float(saved_bit or 0.0),
                 step=0.1,
                 key=f"drill_custom_bit_{drill_id}"
             )
 
         elif isinstance(bit_selection, (int, float)):
-
             bit_mm = float(bit_selection)
 
-        else:
-            bit_mm = None
+        # Проверка интервала
+
 
         # Проверка интервала
         if drill_to <= drill_from:

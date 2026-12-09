@@ -804,7 +804,182 @@ class GTNCalculator:
         self.cement_density = float(cement_density)
 
         self.casings = well.casings
+    def _build_cement_geometry(self):
 
+        result = []
+        tolerance = 0.001
+
+        cement_intervals = self.well.cement_intervals()
+
+        for casing_index, casing in enumerate(self.casings):
+
+            # Потайные колонны пока не рассчитываем
+            if casing.from_m > tolerance:
+                continue
+
+            # Находим интервал цементирования
+            interval = next(
+                (
+                    item for item in cement_intervals
+                    if (
+                        item["col"] == casing.type
+                        and abs(
+                            item["to_m"] - casing.to_m
+                        ) <= tolerance
+                    )
+                ),
+                None
+            )
+
+            if interval is None:
+                continue
+
+            cement_from = float(interval["from_m"])
+            cement_to = float(interval["to_m"])
+
+            # Предыдущие колонны
+            previous_casings = self.casings[:casing_index]
+
+            # Границы участков
+            boundaries = {
+                cement_from,
+                cement_to
+            }
+
+            # Добавляем границы фактических проходок
+            for section in casing.drilling_sections:
+                if cement_from < section["from_m"] < cement_to:
+                    boundaries.add(section["from_m"])
+
+                if cement_from < section["to_m"] < cement_to:
+                    boundaries.add(section["to_m"])
+
+            # Добавляем границы предыдущих колонн
+            for previous in previous_casings:
+                if cement_from < previous.from_m < cement_to:
+                    boundaries.add(previous.from_m)
+
+                if cement_from < previous.to_m < cement_to:
+                    boundaries.add(previous.to_m)
+
+            boundaries = sorted(boundaries)
+
+            sections_result = []
+
+            # Последовательно определяем геометрию
+            for i in range(len(boundaries) - 1):
+
+                section_from = boundaries[i]
+                section_to = boundaries[i + 1]
+
+                if section_to - section_from <= tolerance:
+                    continue
+
+                length = section_to - section_from
+
+                # Ищем ближайшую предыдущую колонну
+                surrounding = [
+                    (index, previous)
+                    for index, previous in enumerate(previous_casings)
+                    if (
+                        previous.from_m <= section_from + tolerance
+                        and previous.to_m >= section_to - tolerance
+                    )
+                ]
+
+                if surrounding:
+
+                    # Выбираем колонну с наиболее глубоким башмаком
+                    _, previous = max(
+                        surrounding,
+                        key=lambda item: (
+                            item[1].to_m,
+                            item[0]
+                        )
+                    )
+
+                    outer_diameter = previous.id_mm
+                    inner_diameter = casing.od_mm
+
+                    if outer_diameter <= inner_diameter:
+                        raise ValueError(
+                            f"Некорректная геометрия между "
+                            f"колоннами {previous.type} "
+                            f"и {casing.type} на участке "
+                            f"{section_from:g}–{section_to:g} м."
+                        )
+
+                    sections_result.append({
+                        "from_m": section_from,
+                        "to_m": section_to,
+                        "length_m": length,
+                        "space_type": "annular",
+                        "outer_diameter_mm": outer_diameter,
+                        "inner_diameter_mm": inner_diameter,
+                        "previous_casing": previous.type,
+                        "bit_mm": None,
+                        "pass_name": ""
+                    })
+
+                else:
+
+                    # Ищем фактический диаметр долота
+                    drilling_matches = [
+                        section
+                        for section in casing.drilling_sections
+                        if (
+                            section["from_m"] <= section_from + tolerance
+                            and section["to_m"] >= section_to - tolerance
+                        )
+                    ]
+
+                    if len(drilling_matches) == 0:
+                        raise ValueError(
+                            f"Нет данных о диаметре долота "
+                            f"на участке {section_from:g}–"
+                            f"{section_to:g} м "
+                            f"для колонны {casing.type}."
+                        )
+
+                    if len(drilling_matches) > 1:
+                        raise ValueError(
+                            f"Перекрытие интервалов бурения "
+                            f"на участке {section_from:g}–"
+                            f"{section_to:g} м."
+                        )
+
+                    drilling = drilling_matches[0]
+                    bit = float(drilling["bit_mm"])
+
+                    if bit <= casing.od_mm:
+                        raise ValueError(
+                            f"Диаметр долота {bit:g} мм "
+                            f"не больше наружного диаметра "
+                            f"колонны {casing.od_mm} мм."
+                        )
+
+                    sections_result.append({
+                        "from_m": section_from,
+                        "to_m": section_to,
+                        "length_m": length,
+                        "space_type": "open_hole",
+                        "outer_diameter_mm": bit,
+                        "inner_diameter_mm": casing.od_mm,
+                        "previous_casing": None,
+                        "bit_mm": bit,
+                        "pass_name": drilling["pass_name"]
+                    })
+
+            result.append({
+                "col": casing.type,
+                "interval": {
+                    "from_m": cement_from,
+                    "to_m": cement_to
+                },
+                "sections": sections_result
+            })
+
+        return result
     def _find_bit(self, od_mm):
 
         key = str(od_mm)
