@@ -1122,6 +1122,206 @@ if not casing_rows:
 
 
 # -------------------------------------------------
+# РАСЧЁТ ЦЕМЕНТИРОВАНИЯ ОБСАДНЫХ КОЛОНН
+# -------------------------------------------------
+
+st.divider()
+st.header("Расчёт цементирования обсадных колонн")
+
+st.caption(
+    "Расчёт геометрического объёма цемента "
+    "в открытом стволе и межтрубном пространстве."
+)
+
+st.info(
+    "Упрощённая геометрическая модель. "
+    "Кавернозность, коэффициент запаса "
+    "и технологические потери пока не учитываются."
+)
+
+cement_casings = [
+    row for row in casing_rows
+    if (
+        row.get("from_m") is not None
+        and float(row["from_m"]) <= 0.001
+        and row.get("od_mm") is not None
+        and row.get("wall_mm") is not None
+    )
+]
+
+if not cement_casings:
+
+    st.info(
+        "Добавьте заполненные обсадные колонны, "
+        "начинающиеся от устья."
+    )
+
+elif not all(
+    row.get("drilling_check_valid", False)
+    for row in cement_casings
+):
+
+    st.warning(
+        "Сначала устраните ошибки совместимости "
+        "обсадных колонн с интервалами бурения."
+    )
+
+else:
+
+    try:
+
+        diagnostic_depth = max(
+            float(row["to_m"])
+            for row in casing_rows
+        )
+
+        cement_well = Well(
+            casings=casing_rows,
+            total_depth=diagnostic_depth,
+            filters=[]
+        )
+
+        cement_calculator = GTNCalculator(
+            well=cement_well,
+            geology=[],
+            bit_sizes=cfg.get("bit_sizes", {}),
+            cavernosity=1.0,
+            safety_factor=1.0
+        )
+
+        cement_results = (
+            cement_calculator.calculate_cement_geometry_volumes()
+        )
+
+        if not cement_results:
+
+            st.warning(
+                "Не удалось сформировать интервалы цементирования."
+            )
+
+        else:
+
+            summary_rows = []
+            geometry_rows = []
+
+            for item in cement_results:
+
+                summary_rows.append({
+                    "Обсадная колонна": item["col"],
+                    "Интервал цементирования, м": (
+                        f'{item["from_m"]:g}–'
+                        f'{item["to_m"]:g}'
+                    ),
+                    "Открытый ствол, м³": round(
+                        item["open_hole_volume_m3"], 3
+                    ),
+                    "Межтрубное пространство, м³": round(
+                        item["annular_volume_m3"], 3
+                    ),
+                    "Общий объём, м³": round(
+                        item["total_volume_m3"], 3
+                    )
+                })
+
+                for section in item["sections"]:
+
+                    geometry_rows.append({
+                        "Колонна": item["col"],
+                        "От, м": section["from_m"],
+                        "До, м": section["to_m"],
+                        "Длина, м": section["length_m"],
+                        "Пространство": (
+                            "Открытый ствол"
+                            if section["space_type"] == "open_hole"
+                            else "Межтрубное"
+                        ),
+                        "Наружный диаметр, мм": (
+                            section["outer_diameter_mm"]
+                        ),
+                        "Внутренний диаметр, мм": (
+                            section["inner_diameter_mm"]
+                        ),
+                        "Предыдущая колонна": (
+                            section["previous_casing"] or "—"
+                        ),
+                        "Диаметр долота, мм": (
+                            section["bit_mm"]
+                            if section["bit_mm"] is not None
+                            else "—"
+                        )
+                    })
+
+            cement_summary_df = pd.DataFrame(summary_rows)
+
+            st.subheader("Сводная таблица цементирования")
+
+            st.dataframe(
+                cement_summary_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            total_cement_volume = sum(
+                item["total_volume_m3"]
+                for item in cement_results
+            )
+
+            total_open_volume = sum(
+                item["open_hole_volume_m3"]
+                for item in cement_results
+            )
+
+            total_annular_volume = sum(
+                item["annular_volume_m3"]
+                for item in cement_results
+            )
+
+            metric1, metric2, metric3 = st.columns(3)
+
+            with metric1:
+                st.metric(
+                    "Общий объём цемента",
+                    f"{total_cement_volume:.3f} м³"
+                )
+
+            with metric2:
+                st.metric(
+                    "Открытый ствол",
+                    f"{total_open_volume:.3f} м³"
+                )
+
+            with metric3:
+                st.metric(
+                    "Межтрубное пространство",
+                    f"{total_annular_volume:.3f} м³"
+                )
+
+            st.subheader("Детализация геометрических участков")
+
+            geometry_df = pd.DataFrame(geometry_rows)
+
+            st.dataframe(
+                geometry_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.caption(
+                "Внутренние диаметры обсадных колонн "
+                "определяются геометрически: OD − 2 × толщина стенки."
+            )
+
+    except Exception as e:
+
+        st.error(
+            f"Ошибка расчёта цементирования: {e}"
+        )
+
+# -------------------------------------------------
+# КОНЕЦ РАСЧЁТА ЦЕМЕНТИРОВАНИЯ
+# -------------------------------------------------
+
+# -------------------------------------------------
 # Конструктор фильтров скважины
 # -------------------------------------------------
 

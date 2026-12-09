@@ -980,6 +980,68 @@ class GTNCalculator:
             })
 
         return result
+    
+    def calculate_cement_geometry_volumes(self):
+
+        geometry = self._build_cement_geometry()
+
+        result = []
+
+        for casing_data in geometry:
+
+            open_hole_volume = 0.0
+            annular_volume = 0.0
+
+            for section in casing_data["sections"]:
+
+                diameter_outer = float(
+                    section["outer_diameter_mm"]
+                )
+
+                diameter_inner = float(
+                    section["inner_diameter_mm"]
+                )
+
+                length = float(section["length_m"])
+
+                # Проверка геометрии
+                if diameter_outer <= diameter_inner:
+                    raise ValueError(
+                        f"Неверная геометрия цементирования "
+                        f"колонны {casing_data['col']}."
+                    )
+
+                # Объём разности двух цилиндров
+                volume = (
+                    3.141592653589793 / 4
+                    * (
+                        diameter_outer ** 2
+                        - diameter_inner ** 2
+                    )
+                    / 1000000
+                    * length
+                )
+
+                if section["space_type"] == "open_hole":
+                    open_hole_volume += volume
+
+                elif section["space_type"] == "annular":
+                    annular_volume += volume
+
+            result.append({
+                "col": casing_data["col"],
+                "from_m": casing_data["interval"]["from_m"],
+                "to_m": casing_data["interval"]["to_m"],
+                "open_hole_volume_m3": open_hole_volume,
+                "annular_volume_m3": annular_volume,
+                "total_volume_m3": (
+                    open_hole_volume + annular_volume
+                ),
+                "sections": casing_data["sections"]
+            })
+
+        return result
+   
     def _find_bit(self, od_mm):
 
         key = str(od_mm)
