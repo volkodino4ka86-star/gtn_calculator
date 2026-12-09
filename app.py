@@ -472,6 +472,7 @@ for index, casing in enumerate(
                         "internal_connection_type"
                     )
 
+                    
                     if selected_design.get("coupling_required"):
 
                         execution = st.selectbox(
@@ -489,13 +490,41 @@ for index, casing in enumerate(
                         if matching_couplings:
                             coupling_data = matching_couplings[0]
 
-                            mass_key = (
-                                "mass_a_kg"
-                                if execution == "А"
-                                else "mass_b_kg"
+                            special_mass = coupling_data.get(
+                                "special_mass_a_kg"
                             )
 
-                            coupling_weight_kg = coupling_data.get(mass_key)
+                            if (
+                                execution == "А"
+                                and special_mass is not None
+                            ):
+                                coupling_variant = st.selectbox(
+                                    "Конструкция муфты",
+                                    options=[
+                                        "Обычная",
+                                        "Специальная"
+                                    ],
+                                    key=f"{prefix}_coupling_variant"
+                                )
+
+                                if coupling_variant == "Специальная":
+                                    coupling_weight_kg = float(
+                                        special_mass
+                                    )
+                                else:
+                                    coupling_weight_kg = float(
+                                        coupling_data["mass_a_kg"]
+                                    )
+                            else:
+                                mass_key = (
+                                    "mass_a_kg"
+                                    if execution == "А"
+                                    else "mass_b_kg"
+                                )
+
+                                coupling_weight_kg = coupling_data.get(
+                                    mass_key
+                                )
 
                             if coupling_weight_kg is not None:
                                 st.metric(
@@ -507,8 +536,15 @@ for index, casing in enumerate(
                                     "Масса выбранного исполнения отсутствует."
                                 )
 
+                        else:
+                            coupling_weight_kg = None
+                            st.warning(
+                                "Нет данных о массе муфты для этого диаметра."
+                            )
+
+
                     else:
-                        coupling_weight_kg = 0.0
+                        coupling_weight_kg = None
                         st.info(
                             "ТБО: обычная муфта не применяется."
                         )
@@ -519,6 +555,34 @@ for index, casing in enumerate(
                         "нет доступных резьбовых исполнений."
                     )
 
+
+            elif connection_type_display == "Муфтовое":
+
+                connection_type = "coupling"
+
+                coupling_weight_input = st.number_input(
+                    "Масса одной муфты, кг",
+                    min_value=0.0,
+                    value=0.0,
+                    step=0.1,
+                    key=f"{prefix}_manual_coupling_mass"
+                )
+
+                if coupling_weight_input > 0:
+                    coupling_weight_kg = float(
+                        coupling_weight_input
+                    )
+
+                    st.caption(
+                        "Используется введённая пользователем масса."
+                    )
+                else:
+                    coupling_weight_kg = None
+
+                    st.warning(
+                        "Введите массу муфты для расчёта "
+                        "полной массы колонны."
+                    )
 
 
             cement_to = st.number_input(
