@@ -393,6 +393,7 @@ for index, casing in enumerate(
                 key=f"{prefix}_wall"
             )
 
+            
             connection_type_display = st.selectbox(
                 "Тип соединения",
                 options=connection_type_options,
@@ -404,17 +405,15 @@ for index, casing in enumerate(
                 connection_type_display
             )
 
-            # Массу муфты выбираем только для муфтового соединения
+            # Масса муфты пока не выбрана
             coupling_weight_kg = None
 
+            # Для муфтового соединения оставляем одно поле выбора.
+            # Значения будут подключены из config.json следующим шагом.
             if connection_type_display == "Муфтовое":
-                coupling_weight_kg = st.selectbox(
-                    "Масса муфты, кг",
-                    options=[None] + COUPLING_MASS_OPTIONS,
-                    format_func=lambda x: (
-                        "Не выбрано" if x is None else str(x)
-                    ),
-                    key=f"{prefix}_coupling_weight"
+                st.info(
+                    "Справочник нормативных масс муфт "
+                    "будет подключён следующим этапом."
                 )
 
             elif connection_type_display in (
@@ -426,15 +425,6 @@ for index, casing in enumerate(
                     "не учитывается в расчёте."
                 )
 
-            coupling_weight_kg = st.selectbox(
-                "Масса муфты, кг",
-                options=[None] + COUPLING_MASS_OPTIONS,
-                format_func=lambda x: (
-                    "Не выбрано" if x is None else str(x)
-                ),
-                key=f"{prefix}_coupling"
-            )
-
             cement_to = st.number_input(
                 "Цементация до, м",
                 min_value=0.0,
@@ -443,6 +433,8 @@ for index, casing in enumerate(
                 key=f"{prefix}_cement"
             )
 
+
+          
         # Автоматически определяем массу выбранной трубы
         selected_pipe = next(
             item
