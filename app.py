@@ -283,17 +283,10 @@ diameter_options = sorted(
     reverse=True
 )
 
-# Группы прочности
+# Группы прочности получаем из config.json
 strength_group_options = cfg.get(
     "casing_catalog", {}
-).get(
-    "strength_groups",
-    ["Д", "К", "Е", "Л", "М", "Р", "Т"]
-)
-
-# Добавляем группу Т, если её ещё нет
-if "Т" not in strength_group_options:
-    strength_group_options = strength_group_options + ["Т"]
+).get("strength_groups", [])
 
 # Названия соединений для интерфейса
 # Типы соединений для интерфейса
@@ -779,7 +772,7 @@ for index, row in casings_df.iterrows():
 
         mass_results.append({
             "Колонна": str(row["type"]),
-            "Марка стали": (
+            "Группа прочности": (
                 str(row["steel_grade"])
                 if pd.notna(row["steel_grade"])
                 else "Не указана"

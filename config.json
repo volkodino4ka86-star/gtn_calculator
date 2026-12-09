@@ -196,7 +196,223 @@
       }
     ],
 
-    "connection_designs": [],
+    
+"connection_designs": [
+  {
+    "id": "short_triangle",
+    "name": "Короткая треугольная резьба",
+    "user_type_id": "threaded",
+    "internal_connection_type": "coupling",
+    "gost_table": "2",
+    "coupling_required": true
+  },
+  {
+    "id": "long_triangle",
+    "name": "Удлинённая треугольная резьба",
+    "user_type_id": "threaded",
+    "internal_connection_type": "coupling",
+    "gost_table": "3",
+    "coupling_required": true
+  },
+  {
+    "id": "ottm",
+    "name": "ОТТМ",
+    "user_type_id": "threaded",
+    "internal_connection_type": "coupling",
+    "gost_table": "4",
+    "coupling_required": true
+  },
+  {
+    "id": "ottg",
+    "name": "ОТТГ",
+    "user_type_id": "threaded",
+    "internal_connection_type": "coupling",
+    "gost_table": "5",
+    "coupling_required": true
+  },
+  {
+    "id": "tbo",
+    "name": "ТБО",
+    "user_type_id": "threaded",
+    "internal_connection_type": "couplingless",
+    "gost_table": "6",
+    "coupling_required": false
+  }
+],
+
+"couplings": [
+  {
+    "design_id": "short_triangle",
+    "od_mm": 114,
+    "mass_a_kg": 3.7,
+    "mass_b_kg": 5.2,
+    "source_table": "2",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "short_triangle",
+    "od_mm": 146,
+    "mass_a_kg": 8.0,
+    "mass_b_kg": 8.0,
+    "source_table": "2",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "short_triangle",
+    "od_mm": 168,
+    "mass_a_kg": 9.1,
+    "mass_b_kg": 9.1,
+    "source_table": "2",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "short_triangle",
+    "od_mm": 178,
+    "mass_a_kg": 8.3,
+    "mass_b_kg": 10.0,
+    "source_table": "2",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "short_triangle",
+    "od_mm": 245,
+    "mass_a_kg": 17.9,
+    "mass_b_kg": 17.9,
+    "source_table": "2",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "long_triangle",
+    "od_mm": 114,
+    "mass_a_kg": 4.1,
+    "mass_b_kg": 5.6,
+    "source_table": "3",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "long_triangle",
+    "od_mm": 146,
+    "mass_a_kg": 9.7,
+    "mass_b_kg": 9.7,
+    "source_table": "3",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "long_triangle",
+    "od_mm": 168,
+    "mass_a_kg": 11.3,
+    "mass_b_kg": 11.3,
+    "source_table": "3",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "long_triangle",
+    "od_mm": 178,
+    "mass_a_kg": 10.7,
+    "mass_b_kg": 12.4,
+    "source_table": "3",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "long_triangle",
+    "od_mm": 245,
+    "mass_a_kg": 25.3,
+    "mass_b_kg": 25.3,
+    "source_table": "3",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottm",
+    "od_mm": 114,
+    "mass_a_kg": 4.0,
+    "mass_b_kg": 5.6,
+    "special_mass_a_kg": 3.0,
+    "source_table": "4",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottm",
+    "od_mm": 146,
+    "mass_a_kg": 7.9,
+    "mass_b_kg": 7.9,
+    "special_mass_a_kg": 4.4,
+    "source_table": "4",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottm",
+    "od_mm": 168,
+    "mass_a_kg": 9.5,
+    "mass_b_kg": 9.5,
+    "special_mass_a_kg": 4.8,
+    "source_table": "4",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottm",
+    "od_mm": 178,
+    "mass_a_kg": 8.6,
+    "mass_b_kg": 10.5,
+    "special_mass_a_kg": 5.3,
+    "source_table": "4",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottm",
+    "od_mm": 245,
+    "mass_a_kg": 19.9,
+    "mass_b_kg": 19.9,
+    "special_mass_a_kg": 10.7,
+    "source_table": "4",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottg",
+    "od_mm": 114,
+    "mass_a_kg": 4.8,
+    "mass_b_kg": 6.8,
+    "special_mass_a_kg": 3.9,
+    "source_table": "5",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottg",
+    "od_mm": 146,
+    "mass_a_kg": 9.5,
+    "mass_b_kg": 9.5,
+    "special_mass_a_kg": 5.2,
+    "source_table": "5",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottg",
+    "od_mm": 168,
+    "mass_a_kg": 11.3,
+    "mass_b_kg": 11.3,
+    "special_mass_a_kg": 6.2,
+    "source_table": "5",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottg",
+    "od_mm": 178,
+    "mass_a_kg": 10.6,
+    "mass_b_kg": 13.9,
+    "special_mass_a_kg": 6.8,
+    "source_table": "5",
+    "source_id": "gost_632_80"
+  },
+  {
+    "design_id": "ottg",
+    "od_mm": 245,
+    "mass_a_kg": 23.9,
+    "mass_b_kg": 23.9,
+    "special_mass_a_kg": 13.2,
+    "source_table": "5",
+    "source_id": "gost_632_80"
+  }
+],
+
 
     "strength_groups": [
       "Д",
@@ -204,13 +420,13 @@
       "Е",
       "Л",
       "М",
-      "Р"
+      "Р",
+	  "T"
     ],
 
     "pipe_dimensions": [],
 
-    "couplings": [],
-
+    
     "length_options_m": [],
 
     "sources": [
