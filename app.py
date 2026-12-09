@@ -1022,55 +1022,197 @@ else:
 # Типоразмеры долот
 # -------------------------------------------------
 
-st.header("Типоразмеры долот")
 
-bit_results = []
+# -------------------------------------------------
+# Интервалы бурения и типоразмеры долот
+# -------------------------------------------------
 
-for _, row in casings_df.iterrows():
+st.header("Интервалы бурения")
 
-    if pd.isna(row.get("od_mm")):
-        continue
+st.caption(
+    "Каждый интервал бурения связан с обсадной колонной, "
+    "под которую выполняется бурение."
+)
 
-    od_mm = int(row["od_mm"])
+drilling_results = []
 
-    bit_options = cfg.get(
-        "bit_sizes", {}
-    ).get(str(od_mm), [])
+if not casing_rows:
 
-    if bit_options:
+    st.info("Сначала добавьте обсадные колонны.")
 
-        for bit in bit_options:
-            bit_results.append({
-                "Обсадная колонна": row.get("type", ""),
-                "Диаметр колонны, мм": od_mm,
-                "Интервал бурения, м": (
-                    f"{row['from_m']}–{row['to_m']}"
-                    if pd.notna(row.get("from_m"))
-                    and pd.notna(row.get("to_m"))
-                    else "Не указан"
-                ),
-                "Диаметр долота, мм": bit
-            })
+else:
 
-    else:
-        st.warning(
-            f"Для колонны диаметром {od_mm} мм "
-            "нет типоразмеров долот в справочнике."
+    for i, row in enumerate(casing_rows):
+
+        casing_od = int(row["od_mm"])
+
+        casing_name = row["type"]
+
+        bit_options = cfg.get(
+            "bit_sizes", {}
+        ).get(str(casing_od), [])
+
+        # Начало интервала по умолчанию —
+        # башмак предыдущей колонны
+        if i == 0:
+            default_from = 0.0
+        else:
+            default_from = float(
+                casing_rows[i - 1]["to_m"]
+            )
+
+        default_to = float(row["to_m"])
+
+        default_from = min(
+            max(default_from, 0.0),
+            float(total_depth)
         )
 
-if bit_results:
+        default_to = min(
+            max(default_to, default_from),
+            float(total_depth)
+        )
+
+        with st.expander(
+            f"Бурение под колонну №{i + 1}: "
+            f"{casing_name}, {casing_od} мм",
+            expanded=True
+        ):
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                drill_from = st.number_input(
+                    "Начало бурения, м",
+                    min_value=0.0,
+                    max_value=float(total_depth),
+                    value=default_from,
+                    step=1.0,
+                    key=f"drilling_from_{i}"
+                )
+
+            with col2:
+
+                drill_to = st.number_input(
+                    "Конец бурения, м",
+                    min_value=0.0,
+                    max_value=float(total_depth),
+                    value=default_to,
+                    step=1.0,
+                    key=f"drilling_to_{i}"
+                )
+
+            st.caption(
+                f"Обсадная колонна: {casing_name}, "
+                f"наружный диаметр {casing_od} мм"
+            )
+
+            if bit_options:
+
+                bit_selection = st.selectbox(
+                    "Типоразмер долота, мм",
+                    options=bit_options + ["Свой диаметр"],
+                    format_func=lambda x: (
+                        f"{x:g} мм"
+                        if isinstance(x, (int, float))
+                        else x
+                    ),
+                    key=f"drilling_bit_{i}"
+                )
+
+            else:
+
+                bit_selection = "Свой диаметр"
+
+                st.warning(
+                    "Для этого диаметра обсадной трубы "
+                    "нет типоразмеров долот в справочнике."
+                )
+
+            if bit_selection == "Свой диаметр":
+
+                bit_mm = st.number_input(
+                    "Диаметр долота, мм (ручной ввод)",
+                    min_value=0.0,
+                    value=0.0,
+                    step=0.1,
+                    key=f"drilling_custom_bit_{i}"
+                )
+
+            else:
+
+                bit_mm = float(bit_selection)
+
+                st.metric(
+                    "Выбранный диаметр долота",
+                    f"{bit_mm:.1f} мм"
+                )
+
+            if drill_to <= drill_from:
+
+                st.warning(
+                    "Конец интервала должен быть глубже начала."
+                )
+
+            elif bit_mm <= casing_od:
+
+                st.warning(
+                    "Диаметр долота должен быть больше "
+                    "наружного диаметра обсадной колонны."
+                )
+
+            else:
+
+                drilling_results.append({
+                    "casing_type": casing_name,
+                    "casing_od_mm": casing_od,
+                    "from_m": float(drill_from),
+                    "to_m": float(drill_to),
+                    "bit_mm": float(bit_mm)
+                })
+
+                st.success(
+                    f"Интервал бурения: "
+                    f"{drill_from:g}–{drill_to:g} м. "
+                    f"Долото: {bit_mm:g} мм."
+                )
+
+st.session_state["drilling_intervals"] = drilling_results
+
+if drilling_results:
+
+    st.subheader("Сводная таблица интервалов бурения")
+
+    drilling_df = pd.DataFrame(drilling_results)
+
+    drilling_df = drilling_df.rename(
+        columns={
+            "casing_type": "Обсадная колонна",
+            "casing_od_mm": "Диаметр колонны, мм",
+            "from_m": "Начало бурения, м",
+            "to_m": "Конец бурения, м",
+            "bit_mm": "Диаметр долота, мм"
+        }
+    )
 
     st.dataframe(
-        pd.DataFrame(bit_results),
+        drilling_df,
         use_container_width=True,
         hide_index=True
     )
 
 else:
+
     st.info(
-        "Заполните диаметры обсадных колонн "
-        "для отображения типоразмеров долот."
+        "Заполните корректные интервалы бурения "
+        "и выберите диаметры долот."
     )
+
+# -------------------------------------------------
+# Конец конструктора интервалов бурения
+# -------------------------------------------------
+
 
 # -------------------------------------------------
 # 5. Геологический разрез
