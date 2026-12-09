@@ -288,6 +288,20 @@ strength_group_options = cfg.get(
     "casing_catalog", {}
 ).get("strength_groups", [])
 
+
+# Доступные длины обсадных труб
+pipe_length_options = [
+    float(length)
+    for length in cfg.get(
+        "pipe_lengths", {}
+    ).get("available_m", [])
+]
+
+# Предпочтительный порядок раскладки
+pipe_distribution = cfg.get(
+    "pipe_lengths", {}
+).get("default_distribution", "both")
+
 # Названия соединений для интерфейса
 # Типы соединений для интерфейса
 connection_type_options = [
@@ -359,13 +373,15 @@ for index, casing in enumerate(
                 key=f"{prefix}_steel"
             )
 
-            pipe_length_m = st.number_input(
-                "Длина трубы, м",
-                min_value=0.0,
-                value=0.0,
-                step=0.5,
-                key=f"{prefix}_length"
+            
+            pipe_lengths_m = st.multiselect(
+                 "Доступные длины труб, м",
+                 options=pipe_length_options,
+                 default=pipe_length_options,
+                 format_func=lambda x: f"{x:g} м",
+                 key=f"{prefix}_lengths"
             )
+
 
         # Получаем допустимые толщины выбранного диаметра
         pipe_options = casing_standards[str(od_mm)]
@@ -580,9 +596,7 @@ for index, casing in enumerate(
             "steel_grade": steel_grade or None,
             "connection_type_display": connection_type_display,
             "connection_type": connection_type,
-            "pipe_length_m": (
-                pipe_length_m if pipe_length_m > 0 else None
-            ),
+            "pipe_lengths_m": pipe_lengths_m,
             "weight_kg_m": weight_kg_m,
             "coupling_weight_kg": coupling_weight_kg,
             "cement_to": cement_to
@@ -614,7 +628,7 @@ casings_columns = [
     "wall_mm",
     "steel_grade",
     "connection_type",
-    "pipe_length_m",
+    "pipe_lengths_m",
     "weight_kg_m",
     "coupling_weight_kg",
     "cement_to"
@@ -825,7 +839,6 @@ for index, row in casings_df.iterrows():
             "od_mm",
             "wall_mm",
             "connection_type",
-            "pipe_length_m",
             "weight_kg_m"
         ]
 
@@ -838,6 +851,13 @@ for index, row in casings_df.iterrows():
             raise ValueError(
                 "Не заполнены обязательные поля: "
                 + ", ".join(missing)
+            )
+
+        pipe_lengths = row.get("pipe_lengths_m")
+
+        if not isinstance(pipe_lengths, (list, tuple)) or not pipe_lengths:
+            raise ValueError(
+                "Не выбраны доступные длины труб."
             )
 
         depth = float(row["to_m"]) - float(row["from_m"])
@@ -856,9 +876,7 @@ for index, row in casings_df.iterrows():
             bit_mm=None,
             depth_m=depth,
             connection_type=connection,
-            pipe_lengths=[
-                float(row["pipe_length_m"])
-            ],
+            pipe_lengths=pipe_lengths,
             weight_kg_m=float(row["weight_kg_m"]),
             coupling_weight_kg=coupling_weight
         )
@@ -867,8 +885,24 @@ for index, row in casings_df.iterrows():
             casing_string
         )
 
-        result = calculator.calculate()
+        result = calculator.calculate(
+            distribution=pipe_distribution
+        )
+        # Подсчитываем количество труб каждой длины
+        layout_counts = {}
 
+        for length in result["pipe_layout_m"]:
+            layout_counts[length] = (
+                layout_counts.get(length, 0) + 1
+            )
+
+        layout_summary = ", ".join(
+            f"{length:g} м × {count} шт."
+            for length, count in sorted(
+                layout_counts.items(),
+                reverse=True
+            )
+        )
         mass_results.append({
             "Колонна": str(row["type"]),
             "Группа прочности": (
@@ -884,6 +918,7 @@ for index, row in casings_df.iterrows():
             ),
             "Длина, м": result["depth_m"],
             "Количество труб": result["pipe_count"],
+            "Раскладка труб": layout_summary,
             "Масса труб, кг": result["pipe_mass_kg"],
             "Количество муфт": result["coupling_count"],
             "Масса муфт, кг": (
