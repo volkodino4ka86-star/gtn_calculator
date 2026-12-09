@@ -232,10 +232,10 @@ st.header("1. Конструкция скважины")
 
 total_depth = st.number_input(
     "Проектная глубина скважины, м",
-    min_value=100,
+    min_value=1,
     max_value=15000,
     value=1500,
-    step=10,
+    step=1,
     key="total_depth"
 )
 
