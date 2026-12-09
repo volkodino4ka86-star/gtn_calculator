@@ -142,6 +142,7 @@ class ConnectionCatalog:
 # 4. Модель обсадной трубы / колонны
 # =========================================================
 
+
 class Casing:
 
     def __init__(self, **kwargs):
@@ -162,6 +163,17 @@ class Casing:
             "устья"
         )
 
+        # Фактические участки бурения
+        self.drilling_sections = [
+            {
+                "from_m": float(item["from_m"]),
+                "to_m": float(item["to_m"]),
+                "bit_mm": float(item["bit_mm"]),
+                "pass_name": item.get("pass_name", "")
+            }
+            for item in kwargs.get("drilling_sections", [])
+        ]
+
     @property
     def length(self):
         return self.to_m - self.from_m
@@ -177,8 +189,10 @@ class Casing:
             "to_m": self.to_m,
             "od_mm": self.od_mm,
             "wall_mm": self.wall_mm,
-            "cement_to": self.cement_to
+            "cement_to": self.cement_to,
+            "drilling_sections": self.drilling_sections
         }
+
 
 
 # =========================================================
@@ -806,59 +820,146 @@ class GTNCalculator:
 
         return table
 
+    
     def cement_volumes(self):
 
         result = []
 
         for interval in self.well.cement_intervals():
 
-            length = (
-                interval["to_m"]
-                - interval["from_m"]
-            )
-
             casing = next(
                 (
                     c for c in self.casings
-                    if c.from_m <= interval["from_m"] <= c.to_m
+                    if (
+                        c.type == interval["col"]
+                        and c.from_m <= interval["from_m"]
+                        and c.to_m >= interval["to_m"]
+                    )
                 ),
                 None
             )
 
-            if not casing:
-                continue
+            if casing is None:
+                raise ValueError(
+                    f"Не найдена обсадная колонна "
+                    f"для интервала {interval['from_m']}–"
+                    f"{interval['to_m']} м."
+                )
 
-            bit = self._find_bit(casing.od_mm)
+            if not casing.drilling_sections:
+                raise ValueError(
+                    f"Для колонны {casing.type} "
+                    "не заданы фактические участки бурения."
+                )
 
-            annulus_area = math.pi * (
-                (bit / 1000 / 2) ** 2
-                - (casing.od_mm / 1000 / 2) ** 2
+            cement_from = float(interval["from_m"])
+            cement_to = float(interval["to_m"])
+
+            sections = sorted(
+                casing.drilling_sections,
+                key=lambda x: x["from_m"]
             )
 
-            volume = (
-                annulus_area
-                * length
-                * self.cavernosity
-                * self.safety_factor
-            )
+            current_depth = cement_from
+            total_volume = 0.0
+            section_results = []
 
-            mass = volume * self.cement_density
+            for section in sections:
+
+                section_from = max(
+                    cement_from,
+                    section["from_m"]
+                )
+
+                section_to = min(
+                    cement_to,
+                    section["to_m"]
+                )
+
+                if section_to <= section_from:
+                    continue
+
+                if section_from > current_depth + 0.001:
+                    raise ValueError(
+                        f"Нет данных о диаметре ствола "
+                        f"на участке {current_depth:g}–"
+                        f"{section_from:g} м "
+                        f"для колонны {casing.type}."
+                    )
+
+                if section_from < current_depth - 0.001:
+                    raise ValueError(
+                        f"Перекрытие участков бурения "
+                        f"для колонны {casing.type}."
+                    )
+
+                bit = float(section["bit_mm"])
+
+                if bit <= casing.od_mm:
+                    raise ValueError(
+                        f"Диаметр долота {bit:g} мм "
+                        f"не больше наружного диаметра "
+                        f"колонны {casing.od_mm} мм."
+                    )
+
+                length = section_to - section_from
+
+                annulus_area = math.pi * (
+                    (bit / 1000 / 2) ** 2
+                    - (casing.od_mm / 1000 / 2) ** 2
+                )
+
+                volume = (
+                    annulus_area
+                    * length
+                    * self.cavernosity
+                    * self.safety_factor
+                )
+
+                total_volume += volume
+
+                section_results.append({
+                    "from_m": section_from,
+                    "to_m": section_to,
+                    "bit_mm": bit,
+                    "length_m": length,
+                    "annulus_m3": round(volume, 3)
+                })
+
+                current_depth = section_to
+
+            if current_depth < cement_to - 0.001:
+                raise ValueError(
+                    f"Нет данных о диаметре ствола "
+                    f"на участке {current_depth:g}–"
+                    f"{cement_to:g} м "
+                    f"для колонны {casing.type}."
+                )
+
+            mass = total_volume * self.cement_density
 
             result.append({
 
                 "col": casing.type,
 
                 "interval": (
-                    f"{interval['from_m']:.0f}–"
-                    f"{interval['to_m']:.0f}"
+                    f"{cement_from:.0f}–"
+                    f"{cement_to:.0f}"
                 ),
 
-                "bit_mm": bit,
+                "bit_mm": (
+                    section_results[0]["bit_mm"]
+                    if len(section_results) == 1
+                    else None
+                ),
 
-                "annulus_m3": round(volume, 3),
+                "drilling_sections": section_results,
+
+                "annulus_m3": round(total_volume, 3),
 
                 "cement_mass_kg": round(mass, 1)
 
             })
 
         return result
+
