@@ -394,35 +394,140 @@ for index, casing in enumerate(
             )
 
             
+            
             connection_type_display = st.selectbox(
                 "Тип соединения",
                 options=connection_type_options,
                 key=f"{prefix}_connection"
             )
 
-            # Внутренний тип для совместимости с core.py
             connection_type = connection_type_mapping.get(
                 connection_type_display
             )
 
-            # Масса муфты пока не выбрана
             coupling_weight_kg = None
 
-            # Для муфтового соединения оставляем одно поле выбора.
-            # Значения будут подключены из config.json следующим шагом.
-            if connection_type_display == "Муфтовое":
+            # Получаем справочник соединений
+            casing_catalog = cfg.get("casing_catalog", {})
+            connection_designs = casing_catalog.get(
+                "connection_designs", []
+            )
+            coupling_catalog = casing_catalog.get(
+                "couplings", []
+            )
+
+            if connection_type_display == "Резьбовое":
+
+                threaded_designs = [
+                    item for item in connection_designs
+                    if item.get("user_type_id") == "threaded"
+                ]
+
+                if threaded_designs:
+                    design_names = {
+                        item["name"]: item
+                        for item in threaded_designs
+                    }
+
+                    selected_design_name = st.selectbox(
+                        "Исполнение резьбы",
+                        options=list(design_names.keys()),
+                        key=f"{prefix}_thread_design"
+                    )
+
+                    selected_design = design_names[
+                        selected_design_name
+                    ]
+
+                    connection_type = selected_design.get(
+                        "internal_connection_type"
+                    )
+
+                    if selected_design.get("coupling_required"):
+
+                        execution = st.selectbox(
+                            "Исполнение муфты",
+                            options=["А", "Б"],
+                            key=f"{prefix}_coupling_execution"
+                        )
+
+                        special_coupling = False
+
+                        if selected_design["id"] in ("ottm", "ottg"):
+                            coupling_variant = st.selectbox(
+                                "Конструкция муфты",
+                                options=[
+                                    "Обычная",
+                                    "Специальная"
+                                ],
+                                key=f"{prefix}_coupling_variant"
+                            )
+
+                            special_coupling = (
+                                coupling_variant == "Специальная"
+                            )
+
+                        matching_couplings = [
+                            item for item in coupling_catalog
+                            if item.get("design_id") == selected_design["id"]
+                            and int(item.get("od_mm", 0)) == int(od_mm)
+                        ]
+
+                        if matching_couplings:
+                            coupling_data = matching_couplings[0]
+
+                            if special_coupling:
+                                coupling_weight_kg = coupling_data.get(
+                                    "special_mass_a_kg"
+                                )
+                            else:
+                                mass_key = (
+                                    "mass_a_kg"
+                                    if execution == "А"
+                                    else "mass_b_kg"
+                                )
+                                coupling_weight_kg = coupling_data.get(
+                                    mass_key
+                                )
+
+                            if coupling_weight_kg is not None:
+                                st.metric(
+                                    "Масса одной муфты",
+                                    f"{coupling_weight_kg:.1f} кг"
+                                )
+                            else:
+                                st.warning(
+                                    "Масса выбранного исполнения "
+                                    "отсутствует в справочнике."
+                                )
+                        else:
+                            st.warning(
+                                "Для выбранного диаметра и исполнения "
+                                "нет записи в справочнике муфт."
+                            )
+
+                    else:
+                        st.info(
+                            "Выбранное исполнение не требует "
+                            "обычной муфты."
+                        )
+
+            elif connection_type_display == "Муфтовое":
                 st.info(
-                    "Справочник нормативных масс муфт "
-                    "будет подключён следующим этапом."
+                    "Масса обычной муфты пока не внесена "
+                    "в нормативный справочник."
                 )
 
-            elif connection_type_display in (
-                "Замковое",
-                "Резьбовое"
-            ):
+            elif connection_type_display == "Замковое":
                 st.warning(
-                    "Масса соединительных элементов пока "
+                    "Масса замкового соединения пока "
                     "не учитывается в расчёте."
+                )
+
+            elif connection_type_display == "Сварное":
+                st.info(
+                    "Сварное соединение не использует "
+                    "обычную муфту."
                 )
 
             cement_to = st.number_input(
@@ -433,8 +538,6 @@ for index, casing in enumerate(
                 key=f"{prefix}_cement"
             )
 
-
-          
         # Автоматически определяем массу выбранной трубы
         selected_pipe = next(
             item
@@ -443,6 +546,10 @@ for index, casing in enumerate(
         )
 
         weight_kg_m = float(selected_pipe["weight_kg_m"])
+
+        # Геометрический внутренний диаметр
+        id_mm = float(od_mm) - 2 * float(wall_mm)
+
 
         # Геометрический внутренний диаметр
         id_mm = float(od_mm) - 2 * float(wall_mm)
