@@ -818,6 +818,7 @@ for index, casing in enumerate(
 
         drilling_check_errors = []
         valid_drilling_intervals = []
+        overlap_parts = []
         tolerance = 0.001
 
         for drill in drilling_results:
@@ -895,8 +896,7 @@ for index, casing in enumerate(
             # Проверяем диаметр ствола
             # на всей длине обсадной колонны
 
-            overlap_parts = []
-
+            
             for drill in valid_drilling_intervals:
 
                 overlap_from = max(
@@ -985,6 +985,15 @@ for index, casing in enumerate(
                 "Диаметр ствола больше наружного диаметра "
                 "колонны на всей длине установки."
             )
+        if overlap_parts:
+            st.caption("Участки бурения для этой колонны:")
+
+            for part in overlap_parts:
+                st.write(
+                    f"{part['from_m']:g}–{part['to_m']:g} м | "
+                    f"Долото: {part['bit_mm']:g} мм | "
+                    f"{part['pass_name']}"
+                )           
 
         # Автоматически определяем массу выбранной трубы
         selected_pipe = next(
@@ -1018,8 +1027,11 @@ for index, casing in enumerate(
             )
 
         # Сохраняем параметры в прежнем формате
-        casing_rows.append({
+        
+        # Сохраняем параметры колонны
+        # и фактические участки бурения
 
+        casing_rows.append({
             "type": casing_type,
             "from_m": from_m,
             "to_m": to_m,
@@ -1031,8 +1043,25 @@ for index, casing in enumerate(
             "pipe_lengths_m": pipe_lengths_m,
             "weight_kg_m": weight_kg_m,
             "coupling_weight_kg": coupling_weight_kg,
-            "cement_to": cement_to
+            "cement_to": cement_to,
+
+            # Фактические участки ствола
+            "drilling_sections": [
+                {
+                    "from_m": part["from_m"],
+                    "to_m": part["to_m"],
+                    "bit_mm": part["bit_mm"],
+                    "pass_name": part["pass_name"]
+                }
+                for part in overlap_parts
+            ],
+
+            # Результат проверки совместимости
+            "drilling_check_valid": (
+                len(drilling_check_errors) == 0
+            )
         })
+
 
         st.divider()
 
@@ -1063,7 +1092,9 @@ casings_columns = [
     "pipe_lengths_m",
     "weight_kg_m",
     "coupling_weight_kg",
-    "cement_to"
+    "cement_to",
+    "drilling_sections",
+    "drilling_check_valid"
 ]
 
 casings_df = pd.DataFrame(
