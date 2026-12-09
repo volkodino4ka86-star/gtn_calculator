@@ -476,20 +476,6 @@ if "casing_cards" not in st.session_state:
 if "next_casing_id" not in st.session_state:
     st.session_state["next_casing_id"] = 1
 
-# Добавление новой колонны
-if st.button(
-    "➕ Добавить обсадную колонну",
-    use_container_width=True
-):
-    new_id = st.session_state["next_casing_id"]
-
-    st.session_state["casing_cards"].append({
-        "id": new_id
-    })
-
-    st.session_state["next_casing_id"] += 1
-    st.rerun()
-
 
 # Список для передачи существующим расчётам
 casing_rows = []
@@ -1079,7 +1065,22 @@ for index, casing in enumerate(
 
             st.rerun()
 
+# Кнопка добавления новой обсадной колонны
+st.divider()
 
+if st.button(
+    "➕ Добавить обсадную колонну",
+    use_container_width=True
+):
+    new_id = st.session_state["next_casing_id"]
+
+    st.session_state["casing_cards"].append({
+        "id": new_id
+    })
+
+    st.session_state["next_casing_id"] += 1
+    st.rerun()
+    
 # Формируем DataFrame для старых расчётов
 casings_columns = [
     "type",

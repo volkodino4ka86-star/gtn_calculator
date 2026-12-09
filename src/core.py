@@ -681,6 +681,7 @@ class Well:
         }
 
     
+    
     def cement_intervals(self):
 
         result = []
@@ -692,13 +693,22 @@ class Well:
             if casing.from_m > tolerance:
                 continue
 
-            # Верхняя граница цементирования
-            if str(casing.cement_to).strip().lower() == "устья":
+            # Определяем верхнюю границу цементирования
+            cement_value = casing.cement_to
+
+            if str(cement_value).strip().lower() == "устья":
                 cement_from = 0.0
             else:
-                cement_from = float(casing.cement_to)
+                try:
+                    cement_from = float(cement_value)
+                except (TypeError, ValueError):
+                    raise ValueError(
+                        f"Некорректная глубина цементирования "
+                        f"для колонны {casing.type}: "
+                        f"{cement_value}"
+                    )
 
-            # Проверка верхней границы
+            # Проверка глубины цементирования
             if cement_from < 0:
                 raise ValueError(
                     f"Отрицательная глубина цементирования "
@@ -707,14 +717,16 @@ class Well:
 
             if cement_from > casing.to_m + tolerance:
                 raise ValueError(
-                    f"Глубина цементирования {cement_from:g} м "
-                    f"глубже башмака колонны {casing.type} "
+                    f"Глубина цементирования "
+                    f"{cement_from:g} м глубже башмака "
+                    f"колонны {casing.type} "
                     f"({casing.to_m:g} м)."
                 )
 
+            # Конец интервала — башмак колонны
             cement_to = casing.to_m
 
-            # Нулевой интервал не рассчитываем
+            # Пропускаем нулевые интервалы
             if cement_to - cement_from <= tolerance:
                 continue
 
@@ -730,6 +742,7 @@ class Well:
             })
 
         return result
+
 
 
 # =========================================================
