@@ -680,42 +680,39 @@ class Well:
             ]
         }
 
+    
     def cement_intervals(self):
 
         result = []
 
-        for i, casing in enumerate(self.casings):
+        for casing in self.casings:
 
             if str(casing.cement_to).lower() == "устья":
-                cement_to_project = self.total_depth
+                cement_to = self.total_depth
             else:
-                cement_to_project = min(
+                cement_to = min(
                     float(casing.cement_to),
                     self.total_depth
                 )
 
-            previous_shoe = 0.0
+            cement_from = casing.from_m
 
-            for j in range(i):
-                previous_shoe = max(
-                    previous_shoe,
-                    self.casings[j].to_m
+            if cement_to <= cement_from:
+                continue
+
+            result.append({
+                "col": casing.type,
+                "from_m": cement_from,
+                "to_m": cement_to,
+                "cement_mode": (
+                    "to_surface"
+                    if cement_from == 0
+                    else "from_shoe_to_surface"
                 )
-
-            cement_to_actual = min(
-                cement_to_project,
-                previous_shoe
-            )
-
-            if cement_to_actual > casing.from_m + 0.01:
-
-                result.append({
-                    "col": casing.type,
-                    "from_m": casing.from_m,
-                    "to_m": cement_to_actual
-                })
+            })
 
         return result
+
 
 # =========================================================
 # 9. Геологический слой
