@@ -239,6 +239,227 @@ total_depth = st.number_input(
     key="total_depth"
 )
 
+# -------------------------------------------------
+# Независимый конструктор интервалов бурения
+# -------------------------------------------------
+
+st.subheader("Интервалы бурения")
+
+st.caption(
+    "Сначала задаются интервалы бурения и типоразмеры долот. "
+    "Обсадные колонны проектируются ниже."
+)
+
+# Получаем все имеющиеся типоразмеры долот
+bit_sizes_catalog = cfg.get("bit_sizes", {})
+
+available_bit_sizes = sorted({
+    float(bit)
+    for sizes in bit_sizes_catalog.values()
+    for bit in sizes
+})
+
+# Инициализация интервалов
+if "drilling_intervals" not in st.session_state:
+    st.session_state["drilling_intervals"] = []
+
+if "next_drilling_id" not in st.session_state:
+    st.session_state["next_drilling_id"] = 1
+
+col1, col2 = st.columns(2)
+
+with col1:
+    if st.button(
+        "➕ Добавить интервал бурения",
+        use_container_width=True
+    ):
+        intervals = st.session_state["drilling_intervals"]
+
+        if intervals:
+            last_id = intervals[-1]["id"]
+            default_from = float(
+                st.session_state.get(
+                    f"drill_to_{last_id}",
+                    intervals[-1]["to_m"]
+                )
+            )
+        else:
+            default_from = 0.0
+
+        new_id = st.session_state["next_drilling_id"]
+
+        st.session_state["drilling_intervals"].append({
+            "id": new_id,
+            "pass_name": f"Проход {new_id}",
+            "from_m": default_from,
+            "to_m": min(default_from + 100.0, float(total_depth)),
+            "bit_mm": None
+        })
+
+        st.session_state["next_drilling_id"] += 1
+        st.rerun()
+
+with col2:
+    if st.button(
+        "➖ Удалить последний интервал",
+        use_container_width=True,
+        disabled=not st.session_state["drilling_intervals"]
+    ):
+        st.session_state["drilling_intervals"].pop()
+        st.rerun()
+
+# Формируем актуальные данные
+drilling_results = []
+
+for i, item in enumerate(
+    st.session_state["drilling_intervals"]
+):
+
+    drill_id = item["id"]
+
+    with st.expander(
+        f"Интервал бурения №{i + 1}",
+        expanded=True
+    ):
+
+        pass_name = st.text_input(
+            "Название прохода",
+            value=item["pass_name"],
+            key=f"drill_name_{drill_id}"
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            drill_from = st.number_input(
+                "Начало бурения, м",
+                min_value=0.0,
+                max_value=15000.0,
+                value=float(item["from_m"]),
+                step=1.0,
+                key=f"drill_from_{drill_id}"
+            )
+
+        with col2:
+            drill_to = st.number_input(
+                "Конец бурения, м",
+                min_value=0.0,
+                max_value=15000.0,
+                value=min(
+                    float(item["to_m"]),
+                    15000.0
+                ),
+                step=1.0,
+                key=f"drill_to_{drill_id}"
+            )
+
+        bit_options = [
+            "Выбрать типоразмер"
+        ] + available_bit_sizes + [
+            "Свой диаметр"
+        ]
+
+        bit_selection = st.selectbox(
+            "Типоразмер долота, мм",
+            options=bit_options,
+            format_func=lambda x: (
+                f"{x:g} мм"
+                if isinstance(x, (int, float))
+                else x
+            ),
+            key=f"drill_bit_{drill_id}"
+        )
+
+        if bit_selection == "Свой диаметр":
+
+            bit_mm = st.number_input(
+                "Свой диаметр долота, мм",
+                min_value=0.0,
+                value=0.0,
+                step=0.1,
+                key=f"drill_custom_bit_{drill_id}"
+            )
+
+        elif isinstance(bit_selection, (int, float)):
+
+            bit_mm = float(bit_selection)
+
+        else:
+            bit_mm = None
+
+        # Проверка интервала
+        if drill_to <= drill_from:
+
+            st.warning(
+                "Конец интервала должен быть больше начала."
+            )
+
+        elif drill_to > float(total_depth):
+
+            st.warning(
+                "Интервал выходит за проектную глубину скважины."
+            )
+
+        elif bit_mm is None or bit_mm <= 0:
+
+            st.warning(
+                "Выберите типоразмер долота или введите свой."
+            )
+
+        else:
+
+            st.success(
+                f"Интервал: {drill_from:g}–{drill_to:g} м. "
+                f"Долото: {bit_mm:g} мм."
+            )
+
+        drilling_results.append({
+            "id": drill_id,
+            "pass_name": pass_name,
+            "from_m": float(drill_from),
+            "to_m": float(drill_to),
+            "bit_mm": bit_mm
+        })
+
+        if st.button(
+            "🗑 Удалить этот интервал",
+            key=f"drill_delete_{drill_id}",
+            use_container_width=True
+        ):
+            st.session_state["drilling_intervals"] = [
+                x for x in st.session_state["drilling_intervals"]
+                if x["id"] != drill_id
+            ]
+            st.rerun()
+
+        st.divider()
+
+# Сохраняем актуальные данные
+st.session_state["drilling_intervals"] = drilling_results
+
+# Проверка пересечений
+for i, first in enumerate(drilling_results):
+
+    for second in drilling_results[i + 1:]:
+
+        if (
+            first["from_m"] < second["to_m"]
+            and second["from_m"] < first["to_m"]
+        ):
+            st.warning(
+                f"Пересечение интервалов "
+                f"«{first['pass_name']}» и "
+                f"«{second['pass_name']}». "
+                "Проверьте, не являются ли они "
+                "повторными проходами."
+            )
+
+st.divider()
+
+# -------------------------------------------------
+# Конец конструктора интервалов бурения
+# -------------------------------------------------
+
 st.subheader("Обсадные колонны")
 
 
@@ -1017,201 +1238,6 @@ else:
         "для расчёта их массы."
     )
 
-
-# -------------------------------------------------
-# Типоразмеры долот
-# -------------------------------------------------
-
-
-# -------------------------------------------------
-# Интервалы бурения и типоразмеры долот
-# -------------------------------------------------
-
-st.header("Интервалы бурения")
-
-st.caption(
-    "Каждый интервал бурения связан с обсадной колонной, "
-    "под которую выполняется бурение."
-)
-
-drilling_results = []
-
-if not casing_rows:
-
-    st.info("Сначала добавьте обсадные колонны.")
-
-else:
-
-    for i, row in enumerate(casing_rows):
-
-        casing_od = int(row["od_mm"])
-
-        casing_name = row["type"]
-
-        bit_options = cfg.get(
-            "bit_sizes", {}
-        ).get(str(casing_od), [])
-
-        # Начало интервала по умолчанию —
-        # башмак предыдущей колонны
-        if i == 0:
-            default_from = 0.0
-        else:
-            default_from = float(
-                casing_rows[i - 1]["to_m"]
-            )
-
-        default_to = float(row["to_m"])
-
-        default_from = min(
-            max(default_from, 0.0),
-            float(total_depth)
-        )
-
-        default_to = min(
-            max(default_to, default_from),
-            float(total_depth)
-        )
-
-        with st.expander(
-            f"Бурение под колонну №{i + 1}: "
-            f"{casing_name}, {casing_od} мм",
-            expanded=True
-        ):
-
-            col1, col2 = st.columns(2)
-
-            with col1:
-
-                drill_from = st.number_input(
-                    "Начало бурения, м",
-                    min_value=0.0,
-                    max_value=float(total_depth),
-                    value=default_from,
-                    step=1.0,
-                    key=f"drilling_from_{i}"
-                )
-
-            with col2:
-
-                drill_to = st.number_input(
-                    "Конец бурения, м",
-                    min_value=0.0,
-                    max_value=float(total_depth),
-                    value=default_to,
-                    step=1.0,
-                    key=f"drilling_to_{i}"
-                )
-
-            st.caption(
-                f"Обсадная колонна: {casing_name}, "
-                f"наружный диаметр {casing_od} мм"
-            )
-
-            if bit_options:
-
-                bit_selection = st.selectbox(
-                    "Типоразмер долота, мм",
-                    options=bit_options + ["Свой диаметр"],
-                    format_func=lambda x: (
-                        f"{x:g} мм"
-                        if isinstance(x, (int, float))
-                        else x
-                    ),
-                    key=f"drilling_bit_{i}"
-                )
-
-            else:
-
-                bit_selection = "Свой диаметр"
-
-                st.warning(
-                    "Для этого диаметра обсадной трубы "
-                    "нет типоразмеров долот в справочнике."
-                )
-
-            if bit_selection == "Свой диаметр":
-
-                bit_mm = st.number_input(
-                    "Диаметр долота, мм (ручной ввод)",
-                    min_value=0.0,
-                    value=0.0,
-                    step=0.1,
-                    key=f"drilling_custom_bit_{i}"
-                )
-
-            else:
-
-                bit_mm = float(bit_selection)
-
-                st.metric(
-                    "Выбранный диаметр долота",
-                    f"{bit_mm:.1f} мм"
-                )
-
-            if drill_to <= drill_from:
-
-                st.warning(
-                    "Конец интервала должен быть глубже начала."
-                )
-
-            elif bit_mm <= casing_od:
-
-                st.warning(
-                    "Диаметр долота должен быть больше "
-                    "наружного диаметра обсадной колонны."
-                )
-
-            else:
-
-                drilling_results.append({
-                    "casing_type": casing_name,
-                    "casing_od_mm": casing_od,
-                    "from_m": float(drill_from),
-                    "to_m": float(drill_to),
-                    "bit_mm": float(bit_mm)
-                })
-
-                st.success(
-                    f"Интервал бурения: "
-                    f"{drill_from:g}–{drill_to:g} м. "
-                    f"Долото: {bit_mm:g} мм."
-                )
-
-st.session_state["drilling_intervals"] = drilling_results
-
-if drilling_results:
-
-    st.subheader("Сводная таблица интервалов бурения")
-
-    drilling_df = pd.DataFrame(drilling_results)
-
-    drilling_df = drilling_df.rename(
-        columns={
-            "casing_type": "Обсадная колонна",
-            "casing_od_mm": "Диаметр колонны, мм",
-            "from_m": "Начало бурения, м",
-            "to_m": "Конец бурения, м",
-            "bit_mm": "Диаметр долота, мм"
-        }
-    )
-
-    st.dataframe(
-        drilling_df,
-        use_container_width=True,
-        hide_index=True
-    )
-
-else:
-
-    st.info(
-        "Заполните корректные интервалы бурения "
-        "и выберите диаметры долот."
-    )
-
-# -------------------------------------------------
-# Конец конструктора интервалов бурения
-# -------------------------------------------------
 
 
 # -------------------------------------------------
