@@ -814,6 +814,178 @@ for index, casing in enumerate(
                 key=f"{prefix}_cement"
             )
 
+        # Проверка обсадной колонны относительно интервалов бурения
+
+        drilling_check_errors = []
+        valid_drilling_intervals = []
+        tolerance = 0.001
+
+        for drill in drilling_results:
+
+            if (
+                drill["bit_mm"] is not None
+                and drill["to_m"] > drill["from_m"]
+                and drill["to_m"] <= float(total_depth) + tolerance
+            ):
+                valid_drilling_intervals.append(drill)
+
+        if to_m <= from_m:
+
+            drilling_check_errors.append(
+                "Конец интервала колонны должен быть "
+                "глубже начала."
+            )
+
+        elif to_m > float(total_depth):
+
+            drilling_check_errors.append(
+                "Колонна выходит за проектную глубину скважины."
+            )
+
+        else:
+
+            # Определяем интервал бурения,
+            # в котором находится башмак колонны
+
+            shoe_sections = [
+                drill
+                for drill in valid_drilling_intervals
+                if (
+                    drill["from_m"] < to_m - tolerance
+                    and drill["to_m"] >= to_m - tolerance
+                )
+            ]
+
+            shoe_section = None
+
+            if not shoe_sections:
+
+                drilling_check_errors.append(
+                    f"Башмак колонны на глубине {to_m:g} м "
+                    "не соответствует ни одному интервалу бурения."
+                )
+
+            elif len(shoe_sections) > 1:
+
+                drilling_check_errors.append(
+                    "Башмак колонны находится в зоне "
+                    "пересекающихся интервалов бурения. "
+                    "Необходимо уточнить конструкцию ствола."
+                )
+
+            else:
+
+                shoe_section = shoe_sections[0]
+
+                # Проверяем положение начала колонны
+
+                if (
+                    from_m >
+                    shoe_section["from_m"] + tolerance
+                ):
+
+                    drilling_check_errors.append(
+                        f"Начало колонны {from_m:g} м "
+                        f"глубже допустимой отметки "
+                        f"{shoe_section['from_m']:g} м. "
+                        "По принятому правилу колонна должна "
+                        "перекрывать предыдущий интервал бурения."
+                    )
+
+            # Проверяем диаметр ствола
+            # на всей длине обсадной колонны
+
+            overlap_parts = []
+
+            for drill in valid_drilling_intervals:
+
+                overlap_from = max(
+                    from_m,
+                    drill["from_m"]
+                )
+
+                overlap_to = min(
+                    to_m,
+                    drill["to_m"]
+                )
+
+                if overlap_to > overlap_from + tolerance:
+
+                    overlap_parts.append({
+                        "from_m": overlap_from,
+                        "to_m": overlap_to,
+                        "bit_mm": drill["bit_mm"],
+                        "pass_name": drill["pass_name"]
+                    })
+
+            overlap_parts.sort(
+                key=lambda x: x["from_m"]
+            )
+
+            current_depth = from_m
+
+            for part in overlap_parts:
+
+                if part["from_m"] > current_depth + tolerance:
+
+                    drilling_check_errors.append(
+                        f"Нет данных о бурении на участке "
+                        f"{current_depth:g}–"
+                        f"{part['from_m']:g} м."
+                    )
+
+                elif part["from_m"] < current_depth - tolerance:
+
+                    drilling_check_errors.append(
+                        f"Перекрытие интервалов бурения "
+                        f"на глубине около "
+                        f"{part['from_m']:g} м. "
+                        "Диаметр ствола неоднозначен."
+                    )
+
+                if part["bit_mm"] <= float(od_mm):
+
+                    drilling_check_errors.append(
+                        f"На участке {part['from_m']:g}–"
+                        f"{part['to_m']:g} м диаметр долота "
+                        f"{part['bit_mm']:g} мм не больше "
+                        f"наружного диаметра колонны "
+                        f"{od_mm} мм."
+                    )
+
+                current_depth = max(
+                    current_depth,
+                    part["to_m"]
+                )
+
+            if current_depth < to_m - tolerance:
+
+                drilling_check_errors.append(
+                    f"Нет данных о бурении на участке "
+                    f"{current_depth:g}–{to_m:g} м."
+                )
+
+        # Отображаем результат проверки
+
+        if drilling_check_errors:
+
+            st.error(
+                "Обсадная колонна не прошла проверку "
+                "совместимости со стволом:"
+            )
+
+            for error in drilling_check_errors:
+
+                st.warning(error)
+
+        else:
+
+            st.success(
+                "Проверка совместимости пройдена. "
+                "Диаметр ствола больше наружного диаметра "
+                "колонны на всей длине установки."
+            )
+
         # Автоматически определяем массу выбранной трубы
         selected_pipe = next(
             item
