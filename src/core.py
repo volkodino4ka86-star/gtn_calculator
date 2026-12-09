@@ -684,20 +684,38 @@ class Well:
     def cement_intervals(self):
 
         result = []
+        tolerance = 0.001
 
         for casing in self.casings:
 
-            if str(casing.cement_to).lower() == "устья":
-                cement_to = self.total_depth
+            # Потайные колонны пока не рассчитываем
+            if casing.from_m > tolerance:
+                continue
+
+            # Верхняя граница цементирования
+            if str(casing.cement_to).strip().lower() == "устья":
+                cement_from = 0.0
             else:
-                cement_to = min(
-                    float(casing.cement_to),
-                    self.total_depth
+                cement_from = float(casing.cement_to)
+
+            # Проверка верхней границы
+            if cement_from < 0:
+                raise ValueError(
+                    f"Отрицательная глубина цементирования "
+                    f"для колонны {casing.type}."
                 )
 
-            cement_from = casing.from_m
+            if cement_from > casing.to_m + tolerance:
+                raise ValueError(
+                    f"Глубина цементирования {cement_from:g} м "
+                    f"глубже башмака колонны {casing.type} "
+                    f"({casing.to_m:g} м)."
+                )
 
-            if cement_to <= cement_from:
+            cement_to = casing.to_m
+
+            # Нулевой интервал не рассчитываем
+            if cement_to - cement_from <= tolerance:
                 continue
 
             result.append({
@@ -706,8 +724,8 @@ class Well:
                 "to_m": cement_to,
                 "cement_mode": (
                     "to_surface"
-                    if cement_from == 0
-                    else "from_shoe_to_surface"
+                    if cement_from <= tolerance
+                    else "partial"
                 )
             })
 
