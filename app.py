@@ -432,23 +432,19 @@ for index, casing in enumerate(
                 "couplings", []
             )
 
+            
             if connection_type_display == "Резьбовое":
 
-                
                 threaded_designs = []
 
                 for item in connection_designs:
                     if item.get("user_type_id") != "threaded":
                         continue
 
-                    # Исполнения без обычной муфты,
-                    # например ТБО
                     if not item.get("coupling_required"):
                         threaded_designs.append(item)
                         continue
 
-                    # Проверяем наличие муфты
-                    # для выбранного диаметра
                     has_coupling = any(
                         coupling.get("design_id") == item["id"]
                         and int(coupling.get("od_mm", 0)) == int(od_mm)
@@ -457,6 +453,72 @@ for index, casing in enumerate(
 
                     if has_coupling:
                         threaded_designs.append(item)
+
+                if threaded_designs:
+                    design_names = {
+                        item["name"]: item
+                        for item in threaded_designs
+                    }
+
+                    selected_design_name = st.selectbox(
+                        "Исполнение резьбы",
+                        options=list(design_names.keys()),
+                        key=f"{prefix}_thread_design"
+                    )
+
+                    selected_design = design_names[selected_design_name]
+
+                    connection_type = selected_design.get(
+                        "internal_connection_type"
+                    )
+
+                    if selected_design.get("coupling_required"):
+
+                        execution = st.selectbox(
+                            "Исполнение муфты",
+                            options=["А", "Б"],
+                            key=f"{prefix}_coupling_execution"
+                        )
+
+                        matching_couplings = [
+                            item for item in coupling_catalog
+                            if item.get("design_id") == selected_design["id"]
+                            and int(item.get("od_mm", 0)) == int(od_mm)
+                        ]
+
+                        if matching_couplings:
+                            coupling_data = matching_couplings[0]
+
+                            mass_key = (
+                                "mass_a_kg"
+                                if execution == "А"
+                                else "mass_b_kg"
+                            )
+
+                            coupling_weight_kg = coupling_data.get(mass_key)
+
+                            if coupling_weight_kg is not None:
+                                st.metric(
+                                    "Масса одной муфты, кг",
+                                    f"{coupling_weight_kg:.1f}"
+                                )
+                            else:
+                                st.warning(
+                                    "Масса выбранного исполнения отсутствует."
+                                )
+
+                    else:
+                        coupling_weight_kg = 0.0
+                        st.info(
+                            "ТБО: обычная муфта не применяется."
+                        )
+
+                else:
+                    st.warning(
+                        f"Для диаметра {od_mm} мм "
+                        "нет доступных резьбовых исполнений."
+                    )
+
 
 
             cement_to = st.number_input(
