@@ -478,6 +478,7 @@ class CasingWeightCalculator:
 # 7.1. Модель фильтра скважины
 # =========================================================
 
+
 class WellFilter:
 
     FILTER_TYPES = (
@@ -485,6 +486,11 @@ class WellFilter:
         "screen",
         "slotted",
         "open_hole"
+    )
+
+    SECTION_TYPES = (
+        "filter",
+        "sump"
     )
 
     PERFORATION_METHODS = (
@@ -502,10 +508,10 @@ class WellFilter:
         to_m,
         perforation_method="none",
         installation_method="",
-        description=""
+        description="",
+        section_type="filter"
     ):
 
-        # Поддержка одного типа и нескольких типов
         if isinstance(filter_types, str):
             filter_types = [filter_types]
 
@@ -515,6 +521,8 @@ class WellFilter:
 
         self.from_m = float(from_m)
         self.to_m = float(to_m)
+
+        self.section_type = str(section_type)
 
         self.perforation_method = str(
             perforation_method
@@ -530,27 +538,50 @@ class WellFilter:
 
     def _validate(self):
 
-        if not self.filter_types:
+        if self.section_type not in self.SECTION_TYPES:
             raise ValueError(
-                "Необходимо выбрать хотя бы один тип фильтра."
+                "Неизвестное назначение участка."
             )
 
-        for item in self.filter_types:
-            if item not in self.FILTER_TYPES:
+        if self.section_type == "filter":
+
+            if not self.filter_types:
                 raise ValueError(
-                    f"Неизвестный тип фильтра: {item}"
+                    "Необходимо выбрать конструкцию фильтра."
+                )
+
+            for item in self.filter_types:
+                if item not in self.FILTER_TYPES:
+                    raise ValueError(
+                        f"Неизвестный тип фильтра: {item}"
+                    )
+
+            if (
+                "open_hole" in self.filter_types
+                and len(self.filter_types) > 1
+            ):
+                raise ValueError(
+                    "Открытый ствол нельзя объединять "
+                    "с конструктивными типами фильтров."
+                )
+
+        elif self.section_type == "sump":
+
+            if self.filter_types:
+                raise ValueError(
+                    "Для отстойника конструкция фильтра "
+                    "не задаётся."
                 )
 
         if self.to_m <= self.from_m:
             raise ValueError(
-                "Конец интервала фильтра должен "
-                "быть глубже начала."
+                "Конец интервала должен быть "
+                "глубже начала."
             )
 
         if self.from_m < 0:
             raise ValueError(
-                "Глубина установки фильтра "
-                "не может быть отрицательной."
+                "Глубина установки не может быть отрицательной."
             )
 
         if (
@@ -561,22 +592,13 @@ class WellFilter:
                 "Неизвестный способ перфорации."
             )
 
-        if (
-            "open_hole" in self.filter_types
-            and len(self.filter_types) > 1
-        ):
-            raise ValueError(
-                "Открытый ствол нельзя объединять "
-                "с конструктивными типами фильтров."
-            )
-
     @property
     def length(self):
         return self.to_m - self.from_m
 
     def to_dict(self):
-
         return {
+            "section_type": self.section_type,
             "filter_types": self.filter_types,
             "from_m": self.from_m,
             "to_m": self.to_m,
@@ -588,6 +610,7 @@ class WellFilter:
             ),
             "description": self.description
         }
+
 
 
 # =========================================================
