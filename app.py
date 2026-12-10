@@ -1309,6 +1309,7 @@ st.info(
     "Кавернозность, коэффициент запаса "
     "и технологические потери пока не учитываются."
 )
+cement_results = []
 
 cement_casings = [
     row for row in casing_rows
@@ -1871,6 +1872,216 @@ if filter_locations:
         )
 
 # -------------------------------------------------
+
+
+# -------------------------------------------------
+# ГРАФИЧЕСКАЯ СХЕМА КОНСТРУКЦИИ СКВАЖИНЫ
+# -------------------------------------------------
+
+if casing_rows:
+
+    import matplotlib.pyplot as plt
+    import matplotlib.patches as patches
+
+    st.divider()
+    st.subheader("Графическая схема конструкции скважины")
+
+    fig, ax = plt.subplots(figsize=(8, 10))
+
+    # Сортируем колонны от большей к меньшей
+    sorted_casings = sorted(
+        casing_rows,
+        key=lambda x: float(x["od_mm"]),
+        reverse=True
+    )
+
+    casing_positions = {}
+
+    # Рисуем обсадные колонны
+    for i, casing in enumerate(sorted_casings):
+
+        casing_width = max(
+            0.28,
+            0.78 - i * 0.12
+        )
+
+        x_left = (1 - casing_width) / 2
+
+        top = float(casing["from_m"])
+        bottom = float(casing["to_m"])
+
+        casing_rect = patches.Rectangle(
+            (x_left, top),
+            casing_width,
+            bottom - top,
+            facecolor="white",
+            edgecolor="#333333",
+            linewidth=1.8,
+            zorder=2
+        )
+
+        ax.add_patch(casing_rect)
+
+        casing_key = (
+            str(casing.get("id")),
+            float(casing["from_m"]),
+            float(casing["to_m"]),
+            float(casing["od_mm"])
+        )
+
+        casing_positions[casing_key] = (
+            x_left,
+            casing_width
+        )
+
+        ax.text(
+            1.12,
+            (top + bottom) / 2,
+            f'{casing["type"]} '
+            f'{casing["od_mm"]} мм',
+            va="center",
+            fontsize=8
+        )
+
+    # Рисуем фильтры и отстойники
+    for filter_data in filter_locations:
+
+        is_sump = (
+            filter_data["section_type"] == "sump"
+        )
+
+        if is_sump:
+            color = "#A66A3F"
+        else:
+            color = "#35A853"
+
+        for section in filter_data["sections"]:
+
+            top = float(section["from_m"])
+            bottom = float(section["to_m"])
+
+            if section["casings"]:
+
+                # Выбираем самую внутреннюю колонну
+                inner_casing = min(
+                    section["casings"],
+                    key=lambda x: float(x["od_mm"])
+                )
+
+                casing_key = (
+                    str(inner_casing.get("id")),
+                    float(inner_casing["from_m"]),
+                    float(inner_casing["to_m"]),
+                    float(inner_casing["od_mm"])
+                )
+
+                if casing_key not in casing_positions:
+                    continue
+
+                x_left, casing_width = (
+                    casing_positions[casing_key]
+                )
+
+                # Фильтр находится внутри колонны
+                filter_width = casing_width
+                filter_x = x_left
+
+            else:
+
+                # Фильтр находится в открытом стволе
+                filter_width = 0.78
+                filter_x = (1 - filter_width) / 2
+
+                ax.plot(
+                    [0.35, 0.35],
+                    [top, bottom],
+                    color="#777777",
+                    linestyle="--",
+                    linewidth=1,
+                    zorder=1
+                )
+
+                ax.plot(
+                    [0.65, 0.65],
+                    [top, bottom],
+                    color="#777777",
+                    linestyle="--",
+                    linewidth=1,
+                    zorder=1
+                )
+
+            filter_rect = patches.Rectangle(
+                (filter_x, top),
+                filter_width,
+                bottom - top,
+                facecolor=color,
+                edgecolor="black",
+                linewidth=0.7,
+                zorder=3
+            )
+
+            ax.add_patch(filter_rect)
+
+    # Шкала глубин
+    ax.set_xlim(0, 1.85)
+    ax.set_ylim(float(total_depth), 0)
+
+    ax.set_xticks([])
+    ax.set_ylabel("Глубина, м")
+
+    ax.set_title(
+        "Конструкция скважины",
+        fontsize=13
+    )
+
+    depth_step = max(
+        10,
+        int(total_depth // 10)
+    )
+
+    ax.set_yticks(
+        range(
+            0,
+            int(total_depth) + 1,
+            depth_step
+        )
+    )
+
+    ax.grid(
+        axis="y",
+        linestyle="--",
+        alpha=0.4,
+        zorder=0
+    )
+
+    # Условные обозначения
+    legend_items = [
+        patches.Patch(
+            facecolor="white",
+            edgecolor="#333333",
+            label="Обсадная колонна"
+        ),
+        patches.Patch(
+            facecolor="#35A853",
+            label="Фильтр"
+        ),
+        patches.Patch(
+            facecolor="#A66A3F",
+            label="Отстойник"
+        )
+    ]
+
+    ax.legend(
+        handles=legend_items,
+        loc="lower right",
+        fontsize=8
+    )
+
+    fig.tight_layout()
+
+    st.pyplot(fig)
+
+    plt.close(fig)
 
 
 # -------------------------------------------------
