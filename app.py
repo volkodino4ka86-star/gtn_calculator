@@ -1130,6 +1130,272 @@ if not casing_rows:
         "Добавьте обсадную колонну, "
         "чтобы начать проектирование."
     )
+    
+# -------------------------------------------------
+# Конструктор фильтров скважины
+# -------------------------------------------------
+
+st.subheader("Фильтровая часть скважины")
+
+FILTER_TYPES = {
+    "perforated": "Дырчатый",
+    "screen": "Сетчатый",
+    "slotted": "Щелевой",
+    "open_hole": "Открытый ствол"
+}
+
+SECTION_TYPES = {
+    "filter": "Фильтр",
+    "sump": "Отстойник"
+}
+
+PERFORATION_METHODS = {
+    "cumulative": "Кумулятивная перфорация в скважине",
+    "mechanical": "Механическая перфорация",
+    "factory": "Заводская перфорация",
+    "none": "Не применяется",
+    "other": "Другой способ"
+}
+
+# Инициализация списка участков
+if "well_filters" not in st.session_state:
+    st.session_state["well_filters"] = []
+
+if "next_filter_id" not in st.session_state:
+    st.session_state["next_filter_id"] = 1
+
+# Присваиваем ID существующим карточкам
+for filter_item in st.session_state["well_filters"]:
+
+    if "id" not in filter_item:
+        filter_item["id"] = (
+            st.session_state["next_filter_id"]
+        )
+
+        st.session_state["next_filter_id"] += 1
+
+    else:
+        st.session_state["next_filter_id"] = max(
+            st.session_state["next_filter_id"],
+            int(filter_item["id"]) + 1
+        )
+
+filter_data = []
+
+for i, filter_item in enumerate(
+    st.session_state["well_filters"]
+):
+
+    filter_id = filter_item["id"]
+
+    section_title = (
+        "Фильтр"
+        if filter_item.get("section_type", "filter") == "filter"
+        else "Отстойник"
+    )
+
+    with st.expander(
+        f"{section_title} №{i + 1}",
+        expanded=True
+    ):
+
+        section_type = st.selectbox(
+            "Назначение участка",
+            options=list(SECTION_TYPES.keys()),
+            format_func=lambda x: SECTION_TYPES[x],
+            index=list(SECTION_TYPES.keys()).index(
+                filter_item.get("section_type", "filter")
+            ),
+            key=f"section_type_{filter_id}"
+        )
+
+        selected_types = []
+        perforation_method = "none"
+        installation_method = ""
+
+        if section_type == "filter":
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                filter_types_key = (
+                    f"filter_types_{filter_id}"
+                )
+
+                if filter_types_key not in st.session_state:
+                    st.session_state[filter_types_key] = (
+                        filter_item.get(
+                            "filter_types",
+                            ["screen"]
+                        )
+                    )
+
+                selected_types = st.multiselect(
+                    "Конструкция фильтра",
+                    options=list(FILTER_TYPES.keys()),
+                    format_func=lambda x: FILTER_TYPES[x],
+                    key=filter_types_key
+                )
+
+            with col2:
+    
+                perforation_method = st.selectbox(
+                    "Способ перфорации",
+                    options=list(PERFORATION_METHODS.keys()),
+                    format_func=lambda x: PERFORATION_METHODS[x],
+                    index=list(PERFORATION_METHODS.keys()).index(
+                        filter_item.get(
+                            "perforation_method",
+                            "none"
+                        )
+                    ),
+                    key=f"filter_perforation_{filter_id}"
+                )
+
+            installation_method = st.text_input(
+                "Метод установки / выполнения работ",
+                value=filter_item.get(
+                    "installation_method",
+                    ""
+                ),
+                key=f"filter_installation_{filter_id}",
+                placeholder="Например: перфорация после спуска колонны"
+            )
+
+        else:
+
+            st.info(
+                "Отстойник не требует выбора конструкции фильтра."
+            )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            from_m = st.number_input(
+                "Начало участка, м",
+                min_value=0.0,
+                max_value=float(total_depth),
+                value=min(
+                    float(filter_item["from_m"]),
+                    float(total_depth)
+                ),
+                step=10.0,
+                key=f"filter_from_{filter_id}"
+            )
+
+        with col2:
+
+            to_m = st.number_input(
+                "Конец участка, м",
+                min_value=0.0,
+                max_value=float(total_depth),
+                value=min(
+                    float(filter_item["to_m"]),
+                    float(total_depth)
+                ),
+                step=10.0,
+                key=f"filter_to_{filter_id}"
+            )
+
+        description = st.text_area(
+            "Примечания",
+            value=filter_item.get("description", ""),
+            key=f"filter_description_{filter_id}"
+        )
+
+        filter_data.append({
+            "id": filter_id,
+            "section_type": section_type,
+            "filter_types": selected_types,
+            "from_m": from_m,
+            "to_m": to_m,
+            "perforation_method": perforation_method,
+            "installation_method": installation_method,
+            "description": description
+        })
+
+        if st.button(
+            "🗑 Удалить этот участок",
+            key=f"filter_delete_{filter_id}",
+            use_container_width=True
+        ):
+
+            st.session_state["well_filters"] = [
+                item
+                for item in st.session_state["well_filters"]
+                if item["id"] != filter_id
+            ]
+
+            st.rerun()
+
+        st.divider()
+
+# Сохраняем актуальные значения
+st.session_state["well_filters"] = filter_data
+
+# Кнопка добавления нового участка
+if st.button(
+    "➕ Добавить фильтровый участок",
+    use_container_width=True
+):
+
+    new_id = st.session_state["next_filter_id"]
+
+    st.session_state["well_filters"].append({
+        "id": new_id,
+        "section_type": "filter",
+        "filter_types": ["screen"],
+        "from_m": 0.0,
+        "to_m": 100.0,
+        "perforation_method": "none",
+        "installation_method": "",
+        "description": ""
+    })
+
+    st.session_state["next_filter_id"] += 1
+
+    st.rerun()
+
+# Проверка введённых участков
+valid_filters = []
+
+for i, item in enumerate(filter_data):
+
+    try:
+
+        filter_kwargs = {
+            key: value
+            for key, value in item.items()
+            if key != "id"
+        }
+
+        if (
+            item["section_type"] == "filter"
+            and not item["filter_types"]
+        ):
+            raise ValueError(
+                "Не выбран тип фильтра."
+            )
+
+        filter_object = WellFilter(**filter_kwargs)
+
+        if filter_object.to_m > float(total_depth):
+            raise ValueError(
+                "Участок выходит за проектную глубину."
+            )
+
+        valid_item = filter_object.to_dict()
+        valid_item["id"] = item["id"]
+
+        valid_filters.append(valid_item)
+
+    except Exception as e:
+
+        st.warning(
+            f"Участок №{i + 1}: {e}"
+        )
 # Расчёт массы обсадных колонн
 # -------------------------------------------------
 
@@ -1494,271 +1760,7 @@ else:
 # -------------------------------------------------
 
 
-# -------------------------------------------------
-# Конструктор фильтров скважины
-# -------------------------------------------------
 
-st.subheader("Фильтровая часть скважины")
-
-FILTER_TYPES = {
-    "perforated": "Дырчатый",
-    "screen": "Сетчатый",
-    "slotted": "Щелевой",
-    "open_hole": "Открытый ствол"
-}
-
-SECTION_TYPES = {
-    "filter": "Фильтр",
-    "sump": "Отстойник"
-}
-
-PERFORATION_METHODS = {
-    "cumulative": "Кумулятивная перфорация в скважине",
-    "mechanical": "Механическая перфорация",
-    "factory": "Заводская перфорация",
-    "none": "Не применяется",
-    "other": "Другой способ"
-}
-
-# Инициализация списка участков
-if "well_filters" not in st.session_state:
-    st.session_state["well_filters"] = []
-
-if "next_filter_id" not in st.session_state:
-    st.session_state["next_filter_id"] = 1
-
-# Присваиваем ID существующим карточкам
-for filter_item in st.session_state["well_filters"]:
-
-    if "id" not in filter_item:
-        filter_item["id"] = (
-            st.session_state["next_filter_id"]
-        )
-
-        st.session_state["next_filter_id"] += 1
-
-    else:
-        st.session_state["next_filter_id"] = max(
-            st.session_state["next_filter_id"],
-            int(filter_item["id"]) + 1
-        )
-
-filter_data = []
-
-for i, filter_item in enumerate(
-    st.session_state["well_filters"]
-):
-
-    filter_id = filter_item["id"]
-
-    section_title = (
-        "Фильтр"
-        if filter_item.get("section_type", "filter") == "filter"
-        else "Отстойник"
-    )
-
-    with st.expander(
-        f"{section_title} №{i + 1}",
-        expanded=True
-    ):
-
-        section_type = st.selectbox(
-            "Назначение участка",
-            options=list(SECTION_TYPES.keys()),
-            format_func=lambda x: SECTION_TYPES[x],
-            index=list(SECTION_TYPES.keys()).index(
-                filter_item.get("section_type", "filter")
-            ),
-            key=f"section_type_{filter_id}"
-        )
-
-        selected_types = []
-        perforation_method = "none"
-        installation_method = ""
-
-        if section_type == "filter":
-
-            col1, col2 = st.columns(2)
-
-            with col1:
-
-                filter_types_key = (
-                    f"filter_types_{filter_id}"
-                )
-
-                if filter_types_key not in st.session_state:
-                    st.session_state[filter_types_key] = (
-                        filter_item.get(
-                            "filter_types",
-                            ["screen"]
-                        )
-                    )
-
-                selected_types = st.multiselect(
-                    "Конструкция фильтра",
-                    options=list(FILTER_TYPES.keys()),
-                    format_func=lambda x: FILTER_TYPES[x],
-                    key=filter_types_key
-                )
-
-            with col2:
-    
-                perforation_method = st.selectbox(
-                    "Способ перфорации",
-                    options=list(PERFORATION_METHODS.keys()),
-                    format_func=lambda x: PERFORATION_METHODS[x],
-                    index=list(PERFORATION_METHODS.keys()).index(
-                        filter_item.get(
-                            "perforation_method",
-                            "none"
-                        )
-                    ),
-                    key=f"filter_perforation_{filter_id}"
-                )
-
-            installation_method = st.text_input(
-                "Метод установки / выполнения работ",
-                value=filter_item.get(
-                    "installation_method",
-                    ""
-                ),
-                key=f"filter_installation_{filter_id}",
-                placeholder="Например: перфорация после спуска колонны"
-            )
-
-        else:
-
-            st.info(
-                "Отстойник не требует выбора конструкции фильтра."
-            )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            from_m = st.number_input(
-                "Начало участка, м",
-                min_value=0.0,
-                max_value=float(total_depth),
-                value=min(
-                    float(filter_item["from_m"]),
-                    float(total_depth)
-                ),
-                step=10.0,
-                key=f"filter_from_{filter_id}"
-            )
-
-        with col2:
-
-            to_m = st.number_input(
-                "Конец участка, м",
-                min_value=0.0,
-                max_value=float(total_depth),
-                value=min(
-                    float(filter_item["to_m"]),
-                    float(total_depth)
-                ),
-                step=10.0,
-                key=f"filter_to_{filter_id}"
-            )
-
-        description = st.text_area(
-            "Примечания",
-            value=filter_item.get("description", ""),
-            key=f"filter_description_{filter_id}"
-        )
-
-        filter_data.append({
-            "id": filter_id,
-            "section_type": section_type,
-            "filter_types": selected_types,
-            "from_m": from_m,
-            "to_m": to_m,
-            "perforation_method": perforation_method,
-            "installation_method": installation_method,
-            "description": description
-        })
-
-        if st.button(
-            "🗑 Удалить этот участок",
-            key=f"filter_delete_{filter_id}",
-            use_container_width=True
-        ):
-
-            st.session_state["well_filters"] = [
-                item
-                for item in st.session_state["well_filters"]
-                if item["id"] != filter_id
-            ]
-
-            st.rerun()
-
-        st.divider()
-
-# Сохраняем актуальные значения
-st.session_state["well_filters"] = filter_data
-
-# Кнопка добавления нового участка
-if st.button(
-    "➕ Добавить фильтровый участок",
-    use_container_width=True
-):
-
-    new_id = st.session_state["next_filter_id"]
-
-    st.session_state["well_filters"].append({
-        "id": new_id,
-        "section_type": "filter",
-        "filter_types": ["screen"],
-        "from_m": 0.0,
-        "to_m": 100.0,
-        "perforation_method": "none",
-        "installation_method": "",
-        "description": ""
-    })
-
-    st.session_state["next_filter_id"] += 1
-
-    st.rerun()
-
-# Проверка введённых участков
-valid_filters = []
-
-for i, item in enumerate(filter_data):
-
-    try:
-
-        filter_kwargs = {
-            key: value
-            for key, value in item.items()
-            if key != "id"
-        }
-
-        if (
-            item["section_type"] == "filter"
-            and not item["filter_types"]
-        ):
-            raise ValueError(
-                "Не выбран тип фильтра."
-            )
-
-        filter_object = WellFilter(**filter_kwargs)
-
-        if filter_object.to_m > float(total_depth):
-            raise ValueError(
-                "Участок выходит за проектную глубину."
-            )
-
-        valid_item = filter_object.to_dict()
-        valid_item["id"] = item["id"]
-
-        valid_filters.append(valid_item)
-
-    except Exception as e:
-
-        st.warning(
-            f"Участок №{i + 1}: {e}"
-        )
 # -------------------------------------------------
 # Определение расположения фильтровых участков
 # -------------------------------------------------
