@@ -429,11 +429,22 @@ if st.button(
     else:
         default_from = 0.0
 
+    
     new_id = st.session_state["next_drilling_id"]
+
+    existing_names = {
+        str(item.get("pass_name", "")).strip()
+        for item in intervals
+    }
+
+    pass_number = 1
+
+    while f"Проход {pass_number}" in existing_names:
+        pass_number += 1
 
     st.session_state["drilling_intervals"].append({
         "id": new_id,
-        "pass_name": f"Проход {new_id}",
+        "pass_name": f"Проход {pass_number}",
         "from_m": default_from,
         "to_m": min(
             default_from + 100.0,
@@ -441,6 +452,7 @@ if st.button(
         ),
         "bit_mm": None
     })
+
 
     st.session_state["next_drilling_id"] += 1
 
@@ -1118,6 +1130,166 @@ if not casing_rows:
         "Добавьте обсадную колонну, "
         "чтобы начать проектирование."
     )
+# Расчёт массы обсадных колонн
+# -------------------------------------------------
+
+st.header("Расчёт массы обсадных колонн")
+
+mass_results = []
+mass_errors = []
+
+for index, row in casings_df.iterrows():
+
+    # Пропускаем полностью пустые строки
+    if row.isna().all():
+        continue
+
+    try:
+        required_fields = [
+            "type",
+            "from_m",
+            "to_m",
+            "od_mm",
+            "wall_mm",
+            "connection_type",
+            "weight_kg_m"
+        ]
+
+        missing = [
+            field for field in required_fields
+            if pd.isna(row[field])
+        ]
+
+        if missing:
+            raise ValueError(
+                "Не заполнены обязательные поля: "
+                + ", ".join(missing)
+            )
+
+        pipe_lengths = row.get("pipe_lengths_m")
+
+        if not isinstance(pipe_lengths, (list, tuple)) or not pipe_lengths:
+            raise ValueError(
+                "Не выбраны доступные длины труб."
+            )
+
+        depth = float(row["to_m"]) - float(row["from_m"])
+
+        connection = str(row["connection_type"])
+
+        coupling_weight = row.get("coupling_weight_kg")
+
+        if pd.isna(coupling_weight):
+            coupling_weight = None
+
+        casing_string = CasingString(
+            casing_type=str(row["type"]),
+            od_mm=int(row["od_mm"]),
+            wall_mm=float(row["wall_mm"]),
+            bit_mm=None,
+            depth_m=depth,
+            connection_type=connection,
+            pipe_lengths=pipe_lengths,
+            weight_kg_m=float(row["weight_kg_m"]),
+            coupling_weight_kg=coupling_weight
+        )
+
+        calculator = CasingWeightCalculator(
+            casing_string
+        )
+
+        result = calculator.calculate(
+            distribution=pipe_distribution
+        )
+        # Подсчитываем количество труб каждой длины
+        layout_counts = {}
+
+        for length in result["pipe_layout_m"]:
+            layout_counts[length] = (
+                layout_counts.get(length, 0) + 1
+            )
+
+        layout_summary = ", ".join(
+            f"{length:g} м × {count} шт."
+            for length, count in sorted(
+                layout_counts.items(),
+                reverse=True
+            )
+        )
+        mass_results.append({
+            "Колонна": str(row["type"]),
+            "Группа прочности": (
+                str(row["steel_grade"])
+                if pd.notna(row["steel_grade"])
+                else "Не указана"
+            ),
+            "Диаметр, мм": result["od_mm"],
+            "Толщина стенки, мм": result["wall_mm"],
+            "Интервал, м": (
+                f"{float(row['from_m']):.1f}–"
+                f"{float(row['to_m']):.1f}"
+            ),
+            "Длина, м": result["depth_m"],
+            "Количество труб": result["pipe_count"],
+            "Раскладка труб": layout_summary,
+            "Масса труб, кг": result["pipe_mass_kg"],
+            "Количество муфт": result["coupling_count"],
+            "Масса муфт, кг": (
+                result["total_coupling_mass_kg"]
+            ),
+            "Общая масса, кг": result["total_mass_kg"],
+            "Расчёт завершён": (
+                "Да" if result["calculation_complete"]
+                else "Нет"
+            )
+        })
+
+        if result["warning"]:
+            mass_errors.append(
+                f"{row['type']}: {result['warning']}"
+            )
+
+    except Exception as e:
+        mass_errors.append(
+            f"Строка {index + 1}: {e}"
+        )
+
+
+if mass_results:
+
+    mass_df = pd.DataFrame(mass_results)
+
+    st.dataframe(
+        mass_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    complete_results = [
+        item for item in mass_results
+        if item["Расчёт завершён"] == "Да"
+    ]
+
+    total_mass = sum(
+        item["Общая масса, кг"]
+        for item in complete_results
+    )
+
+    if complete_results:
+        st.metric(
+            "Суммарная масса обсадных колонн",
+            f"{total_mass:,.1f} кг".replace(",", " ")
+        )
+
+    if mass_errors:
+        for error in mass_errors:
+            st.warning(error)
+
+else:
+    st.info(
+        "Заполните параметры обсадных колонн "
+        "для расчёта их массы."
+    )
 
 
 # -------------------------------------------------
@@ -1378,140 +1550,149 @@ for i, filter_item in enumerate(
 
     filter_id = filter_item["id"]
 
-    st.markdown(f"#### Участок №{i + 1}")
-
-    section_type = st.selectbox(
-        "Назначение участка",
-        options=list(SECTION_TYPES.keys()),
-        format_func=lambda x: SECTION_TYPES[x],
-        index=list(SECTION_TYPES.keys()).index(
-            filter_item.get("section_type", "filter")
-        ),
-        key=f"section_type_{filter_id}"
+    section_title = (
+        "Фильтр"
+        if filter_item.get("section_type", "filter") == "filter"
+        else "Отстойник"
     )
 
-    selected_types = []
-    perforation_method = "none"
-    installation_method = ""
+    with st.expander(
+        f"{section_title} №{i + 1}",
+        expanded=True
+    ):
 
-    if section_type == "filter":
+        section_type = st.selectbox(
+            "Назначение участка",
+            options=list(SECTION_TYPES.keys()),
+            format_func=lambda x: SECTION_TYPES[x],
+            index=list(SECTION_TYPES.keys()).index(
+                filter_item.get("section_type", "filter")
+            ),
+            key=f"section_type_{filter_id}"
+        )
+
+        selected_types = []
+        perforation_method = "none"
+        installation_method = ""
+
+        if section_type == "filter":
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                filter_types_key = (
+                    f"filter_types_{filter_id}"
+                )
+
+                if filter_types_key not in st.session_state:
+                    st.session_state[filter_types_key] = (
+                        filter_item.get(
+                            "filter_types",
+                            ["screen"]
+                        )
+                    )
+
+                selected_types = st.multiselect(
+                    "Конструкция фильтра",
+                    options=list(FILTER_TYPES.keys()),
+                    format_func=lambda x: FILTER_TYPES[x],
+                    key=filter_types_key
+                )
+
+            with col2:
+    
+                perforation_method = st.selectbox(
+                    "Способ перфорации",
+                    options=list(PERFORATION_METHODS.keys()),
+                    format_func=lambda x: PERFORATION_METHODS[x],
+                    index=list(PERFORATION_METHODS.keys()).index(
+                        filter_item.get(
+                            "perforation_method",
+                            "none"
+                        )
+                    ),
+                    key=f"filter_perforation_{filter_id}"
+                )
+
+            installation_method = st.text_input(
+                "Метод установки / выполнения работ",
+                value=filter_item.get(
+                    "installation_method",
+                    ""
+                ),
+                key=f"filter_installation_{filter_id}",
+                placeholder="Например: перфорация после спуска колонны"
+            )
+
+        else:
+
+            st.info(
+                "Отстойник не требует выбора конструкции фильтра."
+            )
 
         col1, col2 = st.columns(2)
 
         with col1:
 
-            filter_types_key = (
-                f"filter_types_{filter_id}"
-            )
-
-            if filter_types_key not in st.session_state:
-                st.session_state[filter_types_key] = (
-                    filter_item.get(
-                        "filter_types",
-                        ["screen"]
-                    )
-                )
-
-            selected_types = st.multiselect(
-                "Конструкция фильтра",
-                options=list(FILTER_TYPES.keys()),
-                format_func=lambda x: FILTER_TYPES[x],
-                key=filter_types_key
+            from_m = st.number_input(
+                "Начало участка, м",
+                min_value=0.0,
+                max_value=float(total_depth),
+                value=min(
+                    float(filter_item["from_m"]),
+                    float(total_depth)
+                ),
+                step=10.0,
+                key=f"filter_from_{filter_id}"
             )
 
         with col2:
 
-            perforation_method = st.selectbox(
-                "Способ перфорации",
-                options=list(PERFORATION_METHODS.keys()),
-                format_func=lambda x: PERFORATION_METHODS[x],
-                index=list(PERFORATION_METHODS.keys()).index(
-                    filter_item.get(
-                        "perforation_method",
-                        "none"
-                    )
+            to_m = st.number_input(
+                "Конец участка, м",
+                min_value=0.0,
+                max_value=float(total_depth),
+                value=min(
+                    float(filter_item["to_m"]),
+                    float(total_depth)
                 ),
-                key=f"filter_perforation_{filter_id}"
+                step=10.0,
+                key=f"filter_to_{filter_id}"
             )
 
-        installation_method = st.text_input(
-            "Метод установки / выполнения работ",
-            value=filter_item.get(
-                "installation_method",
-                ""
-            ),
-            key=f"filter_installation_{filter_id}",
-            placeholder="Например: перфорация после спуска колонны"
+        description = st.text_area(
+            "Примечания",
+            value=filter_item.get("description", ""),
+            key=f"filter_description_{filter_id}"
         )
 
-    else:
+        filter_data.append({
+            "id": filter_id,
+            "section_type": section_type,
+            "filter_types": selected_types,
+            "from_m": from_m,
+            "to_m": to_m,
+            "perforation_method": perforation_method,
+            "installation_method": installation_method,
+            "description": description
+        })
 
-        st.info(
-            "Отстойник не требует выбора конструкции фильтра."
-        )
+        if st.button(
+            "🗑 Удалить этот участок",
+            key=f"filter_delete_{filter_id}",
+            use_container_width=True
+        ):
 
-    col1, col2 = st.columns(2)
+            st.session_state["well_filters"] = [
+                item
+                for item in st.session_state["well_filters"]
+                if item["id"] != filter_id
+            ]
 
-    with col1:
+            st.rerun()
 
-        from_m = st.number_input(
-            "Начало участка, м",
-            min_value=0.0,
-            max_value=float(total_depth),
-            value=min(
-                float(filter_item["from_m"]),
-                float(total_depth)
-            ),
-            step=10.0,
-            key=f"filter_from_{filter_id}"
-        )
-
-    with col2:
-
-        to_m = st.number_input(
-            "Конец участка, м",
-            min_value=0.0,
-            max_value=float(total_depth),
-            value=min(
-                float(filter_item["to_m"]),
-                float(total_depth)
-            ),
-            step=10.0,
-            key=f"filter_to_{filter_id}"
-        )
-
-    description = st.text_area(
-        "Примечания",
-        value=filter_item.get("description", ""),
-        key=f"filter_description_{filter_id}"
-    )
-
-    filter_data.append({
-        "id": filter_id,
-        "section_type": section_type,
-        "filter_types": selected_types,
-        "from_m": from_m,
-        "to_m": to_m,
-        "perforation_method": perforation_method,
-        "installation_method": installation_method,
-        "description": description
-    })
-
-    if st.button(
-        "🗑 Удалить этот участок",
-        key=f"filter_delete_{filter_id}",
-        use_container_width=True
-    ):
-
-        st.session_state["well_filters"] = [
-            item
-            for item in st.session_state["well_filters"]
-            if item["id"] != filter_id
-        ]
-
-        st.rerun()
-
-    st.divider()
+        st.divider()
 
 # Сохраняем актуальные значения
 st.session_state["well_filters"] = filter_data
@@ -1577,169 +1758,119 @@ for i, item in enumerate(filter_data):
         st.warning(
             f"Участок №{i + 1}: {e}"
         )
-
-
 # -------------------------------------------------
-# Расчёт массы обсадных колонн
+# Определение расположения фильтровых участков
 # -------------------------------------------------
 
-st.header("Расчёт массы обсадных колонн")
+filter_locations = []
 
-mass_results = []
-mass_errors = []
+if valid_filters:
 
-for index, row in casings_df.iterrows():
+    if not casing_rows:
 
-    # Пропускаем полностью пустые строки
-    if row.isna().all():
-        continue
-
-    try:
-        required_fields = [
-            "type",
-            "from_m",
-            "to_m",
-            "od_mm",
-            "wall_mm",
-            "connection_type",
-            "weight_kg_m"
-        ]
-
-        missing = [
-            field for field in required_fields
-            if pd.isna(row[field])
-        ]
-
-        if missing:
-            raise ValueError(
-                "Не заполнены обязательные поля: "
-                + ", ".join(missing)
-            )
-
-        pipe_lengths = row.get("pipe_lengths_m")
-
-        if not isinstance(pipe_lengths, (list, tuple)) or not pipe_lengths:
-            raise ValueError(
-                "Не выбраны доступные длины труб."
-            )
-
-        depth = float(row["to_m"]) - float(row["from_m"])
-
-        connection = str(row["connection_type"])
-
-        coupling_weight = row.get("coupling_weight_kg")
-
-        if pd.isna(coupling_weight):
-            coupling_weight = None
-
-        casing_string = CasingString(
-            casing_type=str(row["type"]),
-            od_mm=int(row["od_mm"]),
-            wall_mm=float(row["wall_mm"]),
-            bit_mm=None,
-            depth_m=depth,
-            connection_type=connection,
-            pipe_lengths=pipe_lengths,
-            weight_kg_m=float(row["weight_kg_m"]),
-            coupling_weight_kg=coupling_weight
+        st.info(
+            "Добавьте обсадные колонны "
+            "для определения расположения фильтров."
         )
 
-        calculator = CasingWeightCalculator(
-            casing_string
+    elif not all(
+        row.get("drilling_check_valid", False)
+        for row in casing_rows
+    ):
+
+        st.warning(
+            "Сначала устраните ошибки совместимости "
+            "обсадных колонн с интервалами бурения."
         )
 
-        result = calculator.calculate(
-            distribution=pipe_distribution
-        )
-        # Подсчитываем количество труб каждой длины
-        layout_counts = {}
+    else:
 
-        for length in result["pipe_layout_m"]:
-            layout_counts[length] = (
-                layout_counts.get(length, 0) + 1
+        try:
+
+            filter_well = Well(
+                casings=casing_rows,
+                total_depth=float(total_depth),
+                filters=valid_filters
             )
 
-        layout_summary = ", ".join(
-            f"{length:g} м × {count} шт."
-            for length, count in sorted(
-                layout_counts.items(),
-                reverse=True
-            )
-        )
-        mass_results.append({
-            "Колонна": str(row["type"]),
-            "Группа прочности": (
-                str(row["steel_grade"])
-                if pd.notna(row["steel_grade"])
-                else "Не указана"
-            ),
-            "Диаметр, мм": result["od_mm"],
-            "Толщина стенки, мм": result["wall_mm"],
-            "Интервал, м": (
-                f"{float(row['from_m']):.1f}–"
-                f"{float(row['to_m']):.1f}"
-            ),
-            "Длина, м": result["depth_m"],
-            "Количество труб": result["pipe_count"],
-            "Раскладка труб": layout_summary,
-            "Масса труб, кг": result["pipe_mass_kg"],
-            "Количество муфт": result["coupling_count"],
-            "Масса муфт, кг": (
-                result["total_coupling_mass_kg"]
-            ),
-            "Общая масса, кг": result["total_mass_kg"],
-            "Расчёт завершён": (
-                "Да" if result["calculation_complete"]
-                else "Нет"
-            )
-        })
-
-        if result["warning"]:
-            mass_errors.append(
-                f"{row['type']}: {result['warning']}"
+            filter_locations = (
+                filter_well.get_filter_locations()
             )
 
-    except Exception as e:
-        mass_errors.append(
-            f"Строка {index + 1}: {e}"
+        except Exception as e:
+
+            st.warning(
+                f"Ошибка определения расположения фильтров: {e}"
+            )
+
+# -------------------------------------------------
+# Таблица расположения фильтровых участков
+# -------------------------------------------------
+
+if filter_locations:
+
+    st.subheader("Расположение фильтровых участков")
+
+    location_rows = []
+
+    for filter_data in filter_locations:
+
+        filter_name = (
+            "Отстойник"
+            if filter_data["section_type"] == "sump"
+            else "Фильтр"
         )
 
+        filter_types_text = ", ".join(
+            filter_data["filter_types"]
+        ) if filter_data["filter_types"] else "—"
 
-if mass_results:
+        for section in filter_data["sections"]:
 
-    mass_df = pd.DataFrame(mass_results)
+            if section["location_type"] == "open_hole":
 
-    st.dataframe(
-        mass_df,
-        use_container_width=True,
-        hide_index=True
-    )
+                location_name = "Открытый ствол"
+                casing_id = "—"
 
-    complete_results = [
-        item for item in mass_results
-        if item["Расчёт завершён"] == "Да"
-    ]
+            else:
 
-    total_mass = sum(
-        item["Общая масса, кг"]
-        for item in complete_results
-    )
+                casing_names = []
 
-    if complete_results:
-        st.metric(
-            "Суммарная масса обсадных колонн",
-            f"{total_mass:,.1f} кг".replace(",", " ")
+                for casing in section["casings"]:
+
+                    casing_names.append(
+                        f'{casing["name"]} '
+                        f'(ID: {casing["id"]})'
+                    )
+
+                location_name = "; ".join(casing_names)
+
+                casing_id = ", ".join(
+                    str(casing["id"])
+                    for casing in section["casings"]
+                )
+
+            location_rows.append({
+                "Тип участка": filter_name,
+                "Тип фильтра": filter_types_text,
+                "Начало, м": section["from_m"],
+                "Конец, м": section["to_m"],
+                "Длина, м": section["length_m"],
+                "Расположение": location_name,
+                "ID колонн": casing_id
+            })
+
+    if location_rows:
+
+        location_df = pd.DataFrame(location_rows)
+
+        st.dataframe(
+            location_df,
+            use_container_width=True,
+            hide_index=True
         )
 
-    if mass_errors:
-        for error in mass_errors:
-            st.warning(error)
-
-else:
-    st.info(
-        "Заполните параметры обсадных колонн "
-        "для расчёта их массы."
-    )
+# -------------------------------------------------
 
 
 # -------------------------------------------------
