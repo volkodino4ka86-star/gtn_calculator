@@ -228,17 +228,138 @@ def validate_uploaded_geology(df, depth):
 # -------------------------------------------------
 # 4. Конструкция скважины
 # -------------------------------------------------
+# Восстановление параметров скважины
+# после загрузки JSON-проекта
+
+if "pending_project_parameters" in st.session_state:
+
+    pending = st.session_state.pop(
+        "pending_project_parameters"
+    )
+
+    st.session_state["total_depth"] = (
+        pending["total_depth"]
+    )
+
+    st.session_state["use_absolute_marks"] = (
+        pending["use_absolute_marks"]
+    )
+
+    if pending["wellhead_elevation"] is not None:
+        st.session_state["wellhead_elevation"] = (
+            pending["wellhead_elevation"]
+        )
+    else:
+        st.session_state.pop(
+            "wellhead_elevation",
+            None
+        )
+
+    if pending["elevation_system"] is not None:
+        st.session_state["elevation_system"] = (
+            pending["elevation_system"]
+        )
+    else:
+        st.session_state.pop(
+            "elevation_system",
+            None
+        )
+
+    st.session_state["drilling_method"] = (
+        pending["drilling_method"]
+    )
+
+    st.session_state["rig_type"] = (
+        pending["rig_type"]
+    )
 
 st.header("1. Конструкция скважины")
 
-total_depth = st.number_input(
-    "Проектная глубина скважины, м",
-    min_value=1,
-    max_value=15000,
-    value=1500,
-    step=1,
-    key="total_depth"
+# -------------------------------------------------
+# Исходные параметры скважины
+# -------------------------------------------------
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    total_depth = st.number_input(
+        "Проектная глубина скважины, м",
+        min_value=1,
+        max_value=15000,
+        value=1500,
+        step=1,
+        key="total_depth"
+    )
+
+with col2:
+
+    drilling_method = st.selectbox(
+        "Способ бурения",
+        [
+            "Вращательное бурение сплошным забоем с промывкой",
+            "Колонковое бурение",
+            "Ударно-канатное бурение",
+            "Шнековое бурение",
+            "Ударно-вращательное бурение",
+            "Комбинированное бурение",
+            "Другой способ"
+        ],
+        index=None,
+        placeholder="Выберите способ бурения",
+        key="drilling_method"
+    )
+
+rig_type = st.text_input(
+    "Тип бурового станка",
+    placeholder="Введите тип или марку бурового станка",
+    key="rig_type"
 )
+
+# -------------------------------------------------
+# Абсолютная отметка устья
+# -------------------------------------------------
+
+with st.expander(
+    "Абсолютные отметки и система высот",
+    expanded=True
+):
+
+    use_absolute_marks = st.checkbox(
+        "Использовать абсолютную отметку устья",
+        value=False,
+        key="use_absolute_marks"
+    )
+
+    wellhead_elevation = None
+    elevation_system = None
+
+    if use_absolute_marks:
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            wellhead_elevation = st.number_input(
+                "Абсолютная отметка устья, м",
+                value=185.0,
+                step=0.1,
+                format="%.2f",
+                key="wellhead_elevation"
+            )
+
+        with col2:
+
+            elevation_system = st.selectbox(
+                "Система высот",
+                [
+                    "Балтийская система высот (БСВ)",
+                    "Местная система высот",
+                    "Другая / не указана"
+                ],
+                key="elevation_system"
+            )
+
 
 # -------------------------------------------------
 # Независимый конструктор интервалов бурения
@@ -2511,48 +2632,6 @@ if casing_rows:
 
 st.header("2. Геологический разрез")
 
-# -------------------------------------------------
-# 5.1 Абсолютные отметки
-# -------------------------------------------------
-
-with st.expander(
-    "Абсолютные отметки и система высот",
-    expanded=True
-    ):
-
-    use_absolute_marks = st.checkbox(
-        "Использовать абсолютную отметку устья",
-        value=False,
-        key="use_absolute_marks"
-    )
-
-    wellhead_elevation = None
-    elevation_system = None
-
-    if use_absolute_marks:
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            wellhead_elevation = st.number_input(
-                "Абсолютная отметка устья, м",
-                value=185.0,
-                step=0.1,
-                format="%.2f",
-                key="wellhead_elevation"
-            )
-
-        with col2:
-            elevation_system = st.selectbox(
-                "Система высот",
-                [
-                    "Балтийская система высот (БСВ)",
-                    "Местная система высот",
-                    "Другая / не указана"
-                ],
-                key="elevation_system"
-            )
-
 
 # -------------------------------------------------
 # 5.2 Источник геологического разреза
@@ -3585,8 +3664,20 @@ if geology_source == "Справочники и ручной ввод":
 
         if geology_valid and section is not None:
 
+            project_data = section.to_dict()
+
+            project_data["use_absolute_marks"] = (
+                use_absolute_marks
+            )
+
+            project_data["drilling_method"] = (
+                drilling_method
+            )
+
+            project_data["rig_type"] = rig_type
+
             project_json = json.dumps(
-                section.to_dict(),
+                project_data,
                 ensure_ascii=False,
                 indent=2
             )
@@ -3659,6 +3750,58 @@ if geology_source == "Справочники и ручной ввод":
 
                 for layer in project_data["layers"]:
                     geo_db.validate_layer_references(layer)
+                
+                # Параметры скважины из загруженного проекта
+
+
+                for layer in project_data["layers"]:
+                    geo_db.validate_layer_references(layer)
+
+                # Параметры скважины из загруженного проекта
+
+                st.session_state["pending_project_parameters"] = {
+                    "total_depth": (
+                        loaded_section.total_depth
+                        if loaded_section.total_depth is not None
+                        else 1500
+                    ),
+
+                    "use_absolute_marks": project_data.get(
+                        "use_absolute_marks",
+                        loaded_section.wellhead_elevation is not None
+                    ),
+
+                    "wellhead_elevation": (
+                        loaded_section.wellhead_elevation
+                    ),
+
+                    "elevation_system": (
+                        loaded_section.elevation_system
+                    ),
+
+                    "drilling_method": project_data.get(
+                        "drilling_method"
+                    ),
+
+                    "rig_type": project_data.get(
+                        "rig_type",
+                        ""
+                    )
+                }
+
+                st.session_state["geology_layers"] = [
+                    layer.to_dict()
+                    for layer in loaded_section.layers
+                ]
+
+                st.session_state["loaded_geology_project"] = True
+
+                st.success(
+                    "Геологический проект успешно загружен!"
+                )
+
+                st.rerun()
+
 
                 st.session_state["geology_layers"] = [
                     layer.to_dict()
