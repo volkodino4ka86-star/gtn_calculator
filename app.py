@@ -1403,7 +1403,7 @@ else:
                         "До, м": section["to_m"],
                         "Длина, м": section["length_m"],
                         "Пространство": (
-                            "Открытый ствол"
+                            "Затрубное"
                             if section["space_type"] == "open_hole"
                             else "Межтрубное"
                         ),
@@ -1874,6 +1874,7 @@ if filter_locations:
 # -------------------------------------------------
 
 
+# 
 # -------------------------------------------------
 # ГРАФИЧЕСКАЯ СХЕМА КОНСТРУКЦИИ СКВАЖИНЫ
 # -------------------------------------------------
@@ -1888,6 +1889,193 @@ if casing_rows:
 
     fig, ax = plt.subplots(figsize=(8, 10))
 
+    # -------------------------------------------------
+    # ОПРЕДЕЛЕНИЕ ОТКРЫТЫХ ИНТЕРВАЛОВ
+    # -------------------------------------------------
+
+    tolerance = 0.001
+    open_hole_sections = []
+    open_hole_unresolved = []
+    open_hole_ambiguous = []
+
+    # Собираем все границы бурения и обсадки
+    boundaries = {
+        0.0,
+        float(total_depth)
+    }
+
+    for drilling in drilling_results:
+
+        drill_from = float(drilling["from_m"])
+        drill_to = float(drilling["to_m"])
+
+        if drill_to <= drill_from:
+            continue
+
+        boundaries.add(max(0.0, drill_from))
+        boundaries.add(min(float(total_depth), drill_to))
+
+    for casing in casing_rows:
+
+        if (
+            casing.get("from_m") is None
+            or casing.get("to_m") is None
+        ):
+            continue
+
+        boundaries.add(float(casing["from_m"]))
+        boundaries.add(float(casing["to_m"]))
+
+    boundaries = sorted(
+        depth for depth in boundaries
+        if 0 <= depth <= float(total_depth)
+    )
+
+    # Проверяем каждый элементарный интервал
+    for i in range(len(boundaries) - 1):
+
+        section_from = boundaries[i]
+        section_to = boundaries[i + 1]
+
+        if section_to - section_from <= tolerance:
+            continue
+
+        middle_depth = (
+            section_from + section_to
+        ) / 2
+
+        # Есть ли обсадная колонна на этом участке
+        active_casings = [
+            casing
+            for casing in casing_rows
+            if (
+                float(casing["from_m"]) <= middle_depth
+                < float(casing["to_m"])
+            )
+        ]
+
+        # Обсаженные участки не являются открытым стволом
+        if active_casings:
+            continue
+
+        # Ищем соответствующий интервал бурения
+        active_drilling = [
+            drilling
+            for drilling in drilling_results
+            if (
+                float(drilling["from_m"]) <= middle_depth
+                < float(drilling["to_m"])
+            )
+        ]
+
+        if len(active_drilling) > 1:
+
+            open_hole_ambiguous.append(
+                (section_from, section_to)
+            )
+            continue
+
+        if len(active_drilling) == 0:
+
+            open_hole_unresolved.append(
+                (section_from, section_to)
+            )
+            continue
+
+        drilling = active_drilling[0]
+        bit_mm = drilling.get("bit_mm")
+
+        if bit_mm is None or float(bit_mm) <= 0:
+
+            open_hole_unresolved.append(
+                (section_from, section_to)
+            )
+            continue
+
+        open_hole_sections.append({
+            "from_m": section_from,
+            "to_m": section_to,
+            "bit_mm": float(bit_mm),
+            "pass_name": drilling["pass_name"]
+        })
+
+    # Сообщения о проблемных интервалах
+    if open_hole_ambiguous:
+
+        st.warning(
+            "Не удалось определить диаметр открытого ствола "
+            "на некоторых участках: имеются пересекающиеся "
+            "интервалы бурения."
+        )
+
+    if open_hole_unresolved:
+
+        st.warning(
+            "На некоторых участках без обсадки отсутствуют "
+            "однозначные данные о диаметре долота."
+        )
+
+    # -------------------------------------------------
+    # ЕДИНАЯ УСЛОВНАЯ ШКАЛА ДИАМЕТРОВ
+    # -------------------------------------------------
+
+    graph_diameters = [
+        float(casing["od_mm"])
+        for casing in casing_rows
+        if casing.get("od_mm") is not None
+    ]
+
+    graph_diameters.extend(
+        section["bit_mm"]
+        for section in open_hole_sections
+    )
+
+    min_graph_diameter = min(graph_diameters)
+    max_graph_diameter = max(graph_diameters)
+
+    def get_graph_width(diameter):
+
+        if abs(
+            max_graph_diameter - min_graph_diameter
+        ) <= tolerance:
+            return 0.53
+
+        ratio = (
+            float(diameter) - min_graph_diameter
+        ) / (
+            max_graph_diameter - min_graph_diameter
+        )
+
+        return 0.28 + ratio * 0.50
+
+    # Рисуем открытый ствол по диаметру долота
+    for section in open_hole_sections:
+
+        hole_width = get_graph_width(
+            section["bit_mm"]
+        )
+
+        hole_x = (1 - hole_width) / 2
+
+        hole_rect = patches.Rectangle(
+            (hole_x, section["from_m"]),
+            hole_width,
+            section["to_m"] - section["from_m"],
+            facecolor="#F4F4F4",
+            edgecolor="#777777",
+            linestyle="--",
+            linewidth=1.4,
+            zorder=1
+        )
+
+        ax.add_patch(hole_rect)
+
+    # Получаем результаты цементирования
+    cement_results_for_plot = globals().get(
+        "cement_results",
+        []
+    )
+
     # Сортируем колонны от большей к меньшей
     sorted_casings = sorted(
         casing_rows,
@@ -1897,15 +2085,36 @@ if casing_rows:
 
     casing_positions = {}
 
-    # Рисуем обсадные колонны
+    def make_casing_key(casing):
+        return (
+            str(casing.get("id")),
+            float(casing["from_m"]),
+            float(casing["to_m"]),
+            float(casing["od_mm"])
+        )
+
+    # Сначала определяем положение колонн
     for i, casing in enumerate(sorted_casings):
 
-        casing_width = max(
-            0.28,
-            0.78 - i * 0.12
+        casing_width = get_graph_width(
+            float(casing["od_mm"])
         )
 
         x_left = (1 - casing_width) / 2
+
+        casing_key = make_casing_key(casing)
+
+        casing_positions[casing_key] = (
+            x_left,
+            casing_width
+        )
+
+    # Рисуем обсадные колонны
+    for casing in sorted_casings:
+
+        x_left, casing_width = (
+            casing_positions[make_casing_key(casing)]
+        )
 
         top = float(casing["from_m"])
         bottom = float(casing["to_m"])
@@ -1922,18 +2131,6 @@ if casing_rows:
 
         ax.add_patch(casing_rect)
 
-        casing_key = (
-            str(casing.get("id")),
-            float(casing["from_m"]),
-            float(casing["to_m"]),
-            float(casing["od_mm"])
-        )
-
-        casing_positions[casing_key] = (
-            x_left,
-            casing_width
-        )
-
         ax.text(
             1.12,
             (top + bottom) / 2,
@@ -1943,11 +2140,197 @@ if casing_rows:
             fontsize=8
         )
 
+    # -------------------------------------------------
+    # ОТОБРАЖЕНИЕ ЦЕМЕНТИРОВАНИЯ
+    # -------------------------------------------------
+
+    for cement_item in cement_results_for_plot:
+
+        # Ищем колонну, для которой рассчитан цемент
+        target_casings = [
+            casing
+            for casing in casing_rows
+            if (
+                str(casing["type"]) == str(cement_item["col"])
+                and float(casing["from_m"]) <= 0.001
+                and abs(
+                    float(casing["to_m"])
+                    - float(cement_item["to_m"])
+                ) <= 0.001
+            )
+        ]
+
+        if not target_casings:
+            continue
+
+        target_casing = target_casings[0]
+
+        target_key = make_casing_key(target_casing)
+
+        if target_key not in casing_positions:
+            continue
+
+        target_x, target_width = (
+            casing_positions[target_key]
+        )
+
+        target_right = target_x + target_width
+
+        for section in cement_item["sections"]:
+
+            top = float(section["from_m"])
+            bottom = float(section["to_m"])
+
+            if section["space_type"] == "open_hole":
+
+                # Цемент между колонной и стенкой скважины
+                cement_color = "#9DDCF5"
+
+                borehole_left = 0.04
+                borehole_right = 0.96
+
+                left_width = (
+                    target_x - borehole_left - 0.01
+                )
+
+                right_width = (
+                    borehole_right - target_right - 0.01
+                )
+
+                if left_width > 0:
+                    ax.add_patch(
+                        patches.Rectangle(
+                            (borehole_left, top),
+                            left_width,
+                            bottom - top,
+                            facecolor=cement_color,
+                            edgecolor="none",
+                            zorder=3
+                        )
+                    )
+
+                if right_width > 0:
+                    ax.add_patch(
+                        patches.Rectangle(
+                            (target_right + 0.01, top),
+                            right_width,
+                            bottom - top,
+                            facecolor=cement_color,
+                            edgecolor="none",
+                            zorder=3
+                        )
+                    )
+
+                # Условная стенка открытого ствола
+                ax.plot(
+                    [borehole_left, borehole_left],
+                    [top, bottom],
+                    color="#777777",
+                    linestyle="--",
+                    linewidth=1,
+                    zorder=4
+                )
+
+                ax.plot(
+                    [borehole_right, borehole_right],
+                    [top, bottom],
+                    color="#777777",
+                    linestyle="--",
+                    linewidth=1,
+                    zorder=4
+                )
+
+            elif section["space_type"] == "annular":
+
+                # Цемент между соседними колоннами
+                cement_color = "#438FC5"
+
+                previous_type = section.get(
+                    "previous_casing"
+                )
+
+                previous_casings = [
+                    casing
+                    for casing in casing_rows
+                    if (
+                        str(casing["type"]) == str(previous_type)
+                        and float(casing["from_m"]) <= top + 0.001
+                        and float(casing["to_m"]) >= bottom - 0.001
+                    )
+                ]
+
+                if not previous_casings:
+                    continue
+
+                # Выбираем ближайшую окружающую колонну
+                previous_casing = max(
+                    previous_casings,
+                    key=lambda x: float(x["to_m"])
+                )
+
+                previous_key = make_casing_key(
+                    previous_casing
+                )
+
+                if previous_key not in casing_positions:
+                    continue
+
+                previous_x, previous_width = (
+                    casing_positions[previous_key]
+                )
+
+                previous_right = (
+                    previous_x + previous_width
+                )
+
+                # Левая сторона межтрубного пространства
+                left_start = previous_x + 0.01
+                left_width = target_x - left_start - 0.01
+
+                if left_width > 0:
+                    ax.add_patch(
+                        patches.Rectangle(
+                            (left_start, top),
+                            left_width,
+                            bottom - top,
+                            facecolor=cement_color,
+                            edgecolor="none",
+                            zorder=3
+                        )
+                    )
+
+                # Правая сторона межтрубного пространства
+                right_start = target_right + 0.01
+                right_width = (
+                    previous_right - right_start - 0.01
+                )
+
+                if right_width > 0:
+                    ax.add_patch(
+                        patches.Rectangle(
+                            (right_start, top),
+                            right_width,
+                            bottom - top,
+                            facecolor=cement_color,
+                            edgecolor="none",
+                            zorder=3
+                        )
+                    )
+
+    # -------------------------------------------------
+    # РИСУЕМ ФИЛЬТРЫ И ОТСТОЙНИКИ
+    # -------------------------------------------------
+
+   
     # Рисуем фильтры и отстойники
     for filter_data in filter_locations:
 
         is_sump = (
             filter_data["section_type"] == "sump"
+        )
+
+        is_open_hole_filter = (
+            "open_hole" in filter_data["filter_types"]
         )
 
         if is_sump:
@@ -1961,6 +2344,11 @@ if casing_rows:
             bottom = float(section["to_m"])
 
             if section["casings"]:
+
+                # Фильтр типа открытого ствола
+                # не размещается внутри обсадной колонны
+                if not is_sump and is_open_hole_filter:
+                    continue
 
                 # Выбираем самую внутреннюю колонну
                 inner_casing = min(
@@ -1982,47 +2370,66 @@ if casing_rows:
                     casing_positions[casing_key]
                 )
 
-                # Фильтр находится внутри колонны
                 filter_width = casing_width
                 filter_x = x_left
 
+                filter_rect = patches.Rectangle(
+                    (filter_x, top),
+                    filter_width,
+                    bottom - top,
+                    facecolor=color,
+                    edgecolor="black",
+                    linewidth=0.7,
+                    zorder=5
+                )
+
+                ax.add_patch(filter_rect)
+
             else:
 
-                # Фильтр находится в открытом стволе
-                filter_width = 0.78
-                filter_x = (1 - filter_width) / 2
+                # В открытом стволе фильтр
+                # отображается по диаметру соответствующего долота
+                if not is_sump and not is_open_hole_filter:
+                    continue
 
-                ax.plot(
-                    [0.35, 0.35],
-                    [top, bottom],
-                    color="#777777",
-                    linestyle="--",
-                    linewidth=1,
-                    zorder=1
-                )
+                for hole_section in open_hole_sections:
 
-                ax.plot(
-                    [0.65, 0.65],
-                    [top, bottom],
-                    color="#777777",
-                    linestyle="--",
-                    linewidth=1,
-                    zorder=1
-                )
+                    overlap_from = max(
+                        top,
+                        hole_section["from_m"]
+                    )
 
-            filter_rect = patches.Rectangle(
-                (filter_x, top),
-                filter_width,
-                bottom - top,
-                facecolor=color,
-                edgecolor="black",
-                linewidth=0.7,
-                zorder=3
-            )
+                    overlap_to = min(
+                        bottom,
+                        hole_section["to_m"]
+                    )
 
-            ax.add_patch(filter_rect)
+                    if overlap_to - overlap_from <= tolerance:
+                        continue
 
-    # Шкала глубин
+                    filter_width = get_graph_width(
+                        hole_section["bit_mm"]
+                    )
+
+                    filter_x = (1 - filter_width) / 2
+
+                    filter_rect = patches.Rectangle(
+                        (filter_x, overlap_from),
+                        filter_width,
+                        overlap_to - overlap_from,
+                        facecolor=color,
+                        edgecolor="black",
+                        linewidth=0.7,
+                        zorder=5
+                    )
+
+                    ax.add_patch(filter_rect)
+
+
+    # -------------------------------------------------
+    # ШКАЛА ГЛУБИН
+    # -------------------------------------------------
+
     ax.set_xlim(0, 1.85)
     ax.set_ylim(float(total_depth), 0)
 
@@ -2054,7 +2461,10 @@ if casing_rows:
         zorder=0
     )
 
-    # Условные обозначения
+    # -------------------------------------------------
+    # УСЛОВНЫЕ ОБОЗНАЧЕНИЯ
+    # -------------------------------------------------
+
     legend_items = [
         patches.Patch(
             facecolor="white",
@@ -2068,6 +2478,14 @@ if casing_rows:
         patches.Patch(
             facecolor="#A66A3F",
             label="Отстойник"
+        ),
+        patches.Patch(
+            facecolor="#9DDCF5",
+            label="Цемент в открытом стволе"
+        ),
+        patches.Patch(
+            facecolor="#438FC5",
+            label="Цемент в межтрубном пространстве"
         )
     ]
 
