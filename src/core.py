@@ -182,6 +182,101 @@ class Casing:
     @property
     def id_mm(self):
         return self.od_mm - 2 * self.wall_mm
+    
+    def get_filter_locations(self):
+
+        result = []
+        tolerance = 0.001
+
+        for filter_index, filter_item in enumerate(self.filters):
+
+            boundaries = {
+                filter_item.from_m,
+                filter_item.to_m
+            }
+
+            # Добавляем границы всех колонн,
+            # попадающих внутрь фильтрового интервала
+            for casing in self.casings:
+
+                if (
+                    filter_item.from_m + tolerance
+                    < casing.from_m
+                    < filter_item.to_m - tolerance
+                ):
+                    boundaries.add(casing.from_m)
+
+                if (
+                    filter_item.from_m + tolerance
+                    < casing.to_m
+                    < filter_item.to_m - tolerance
+                ):
+                    boundaries.add(casing.to_m)
+
+            boundaries = sorted(boundaries)
+
+            sections = []
+
+            # Анализируем каждый полученный участок
+            for i in range(len(boundaries) - 1):
+
+                section_from = boundaries[i]
+                section_to = boundaries[i + 1]
+
+                if section_to - section_from <= tolerance:
+                    continue
+
+                middle_depth = (
+                    section_from + section_to
+                ) / 2
+
+                available_casings = []
+
+                for casing_index, casing in enumerate(self.casings):
+
+                    if (
+                        casing.from_m - tolerance
+                        <= middle_depth
+                        < casing.to_m - tolerance
+                    ):
+
+                        available_casings.append({
+                            "id": getattr(casing, "id", None),
+                            "casing_index": casing_index,
+                            "name": casing.type,
+                            "from_m": casing.from_m,
+                            "to_m": casing.to_m,
+                            "od_mm": casing.od_mm,
+                            "id_mm": casing.id_mm
+                        })
+
+                if not available_casings:
+                    location_type = "open_hole"
+
+                elif len(available_casings) == 1:
+                    location_type = "casing"
+
+                else:
+                    location_type = "multiple_casings"
+
+                sections.append({
+                    "from_m": section_from,
+                    "to_m": section_to,
+                    "length_m": section_to - section_from,
+                    "location_type": location_type,
+                    "casings": available_casings
+                })
+
+            result.append({
+                "filter_index": filter_index,
+                "section_type": filter_item.section_type,
+                "filter_types": filter_item.filter_types,
+                "from_m": filter_item.from_m,
+                "to_m": filter_item.to_m,
+                "sections": sections
+            })
+
+        return result
 
     def to_dict(self):
         return {
@@ -671,15 +766,7 @@ class Well:
                     f"Колонна {casing.type} выходит за глубину скважины."
                 )
 
-        max_depth = max(c.to_m for c in self.casings)
-
-        if abs(max_depth - self.total_depth) > 0.1:
-            raise ValueError(
-                f"Максимальная глубина колонн {max_depth} м "
-                f"не совпадает с глубиной скважины "
-                f"{self.total_depth} м."
-            )
-
+        
         # Проверка интервалов фильтров
         for filter_item in self.filters:
 
