@@ -151,6 +151,7 @@ class Casing:
             "type",
             kwargs.get("c_type", "Эксплуатационная")
         )
+        self.id = kwargs.get("id")
 
         self.from_m = float(kwargs["from_m"])
         self.to_m = float(kwargs["to_m"])
@@ -184,6 +185,7 @@ class Casing:
 
     def to_dict(self):
         return {
+            "id": self.id,
             "type": self.type,
             "from_m": self.from_m,
             "to_m": self.to_m,
