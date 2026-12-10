@@ -56,6 +56,7 @@ from geology import (
     GeologyDatabase,
     GeologySection,
     GeologyError,
+    HYDROGEOLOGICAL_ROLES,
     load_geology_project
 )
 
@@ -2671,6 +2672,7 @@ if geology_source == "Справочники и ручной ввод":
                 "rock_properties": {},
                 "reservoir_properties": {},
                 "water_bearing": "unknown",
+                "hydrogeological_role": "unknown",
                 "fracture": {},
                 "cavernosity": None,
                 "complications": []
@@ -2863,7 +2865,30 @@ if geology_source == "Справочники и ручной ввод":
                 ),
                 key=f"geo_water_{layer_id}"
             )
+            # -----------------------------------------
+            # Гидрогеологическая роль
+            # -----------------------------------------
 
+            old_hydro_role = layer.get(
+                "hydrogeological_role",
+                "unknown"
+            )
+
+            hydro_role_keys = list(
+                HYDROGEOLOGICAL_ROLES.keys()
+            )
+
+            hydrogeological_role = st.selectbox(
+                "Гидрогеологическая роль",
+                options=hydro_role_keys,
+                format_func=lambda x: HYDROGEOLOGICAL_ROLES[x],
+                index=(
+                    hydro_role_keys.index(old_hydro_role)
+                    if old_hydro_role in hydro_role_keys
+                    else hydro_role_keys.index("unknown")
+                ),
+                key=f"geo_hydro_role_{layer_id}"
+            )
             reservoir = dict(
                 layer.get("reservoir_properties", {})
             )
@@ -2986,6 +3011,7 @@ if geology_source == "Справочники и ручной ввод":
                 },
 
                 "water_bearing": water_bearing,
+                "hydrogeological_role": hydrogeological_role,
 
                 "fracture": {
                     "degree": fracture_degree
@@ -3156,6 +3182,7 @@ elif geology_source == "Загрузить из файла":
                         "rock_properties": {},
                         "reservoir_properties": {},
                         "water_bearing": "unknown",
+                        "hydrogeological_role": "unknown",
                         "fracture": {},
                         "cavernosity": None,
                         "complications": [],

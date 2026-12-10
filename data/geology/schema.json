@@ -36,9 +36,18 @@
     "drillability": "object",
     "rock_properties": "object",
     "reservoir_properties": "object",
+    "hydrogeological_role": "string",
     "fracture": "object",
     "cavernosity": "object",
     "complications": "array"
+  },
+  "hydrogeological_roles": {
+    "aquifer": "Водоносный горизонт",
+    "weak_aquifer": "Слабоводоносный горизонт",
+    "sporadic": "Спорадический",
+    "aquitard": "Водоупор",
+    "relative_aquitard": "Относительный водоупор",
+    "unknown": "Не определено"
   },
   "validation": {
     "interval_start_min": 0,

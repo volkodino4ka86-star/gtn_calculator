@@ -64,7 +64,15 @@ DEFAULT_ALLOW_GAPS = False
 DEFAULT_ELEVATION_SYSTEM = "БСВ"
 
 DEFAULT_ENCODING = "utf-8"
-
+# Гидрогеологические роли геологических слоёв
+HYDROGEOLOGICAL_ROLES = {
+    "aquifer": "Водоносный горизонт",
+    "weak_aquifer": "Слабоводоносный горизонт",
+    "sporadic": "Спорадический",
+    "aquitard": "Водоупор",
+    "relative_aquitard": "Относительный водоупор",
+    "unknown": "Не определено"
+}
 
 # =========================================================
 # 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -538,7 +546,8 @@ class GeologyLayer:
         cavernosity=None,
         complications=None,
         notes=None,
-        source=None
+        source=None,
+        hydrogeological_role="unknown"
     ):
 
         self.id = str(layer_id)
@@ -562,7 +571,9 @@ class GeologyLayer:
         )
 
         self.water_bearing = water_bearing
-
+        self.hydrogeological_role = (
+            hydrogeological_role or "unknown"
+        )        
         self.fracture = copy.deepcopy(
             fracture or {}
         )
@@ -607,7 +618,11 @@ class GeologyLayer:
             raise GeologyValidationError(
                 "lithology_ids должен быть списком."
             )
-
+        if self.hydrogeological_role not in HYDROGEOLOGICAL_ROLES:
+            raise GeologyValidationError(
+                f"Неизвестная гидрогеологическая роль: "
+                f"{self.hydrogeological_role}"
+            )
         if self.cavernosity is not None:
 
             value = _finite_float(
@@ -647,7 +662,11 @@ class GeologyLayer:
             cavernosity=data.get("cavernosity"),
             complications=data.get("complications"),
             notes=data.get("notes"),
-            source=data.get("source")
+            source=data.get("source"),
+            hydrogeological_role=data.get(
+                "hydrogeological_role",
+                "unknown"
+            )
         )
 
     def to_dict(self):
@@ -671,6 +690,7 @@ class GeologyLayer:
                 self.reservoir_properties
             ),
             "water_bearing": self.water_bearing,
+            "hydrogeological_role": self.hydrogeological_role,
             "fracture": copy.deepcopy(
                 self.fracture
             ),
@@ -1211,7 +1231,10 @@ def import_geology_csv(
                         row.get("water_bearing")
                         or "unknown"
                     ),
-
+                    "hydrogeological_role": (
+                        row.get("hydrogeological_role")
+                        or "unknown"
+                    ),
                     "fracture": parse_json_field(
                         row.get("fracture"),
                         {}
@@ -1295,6 +1318,7 @@ def export_geology_csv(
         "rock_properties",
         "reservoir_properties",
         "water_bearing",
+        "hydrogeological_role",
         "fracture",
         "cavernosity",
         "complications",
@@ -1364,7 +1388,9 @@ def export_geology_csv(
                     "water_bearing": (
                         layer.water_bearing
                     ),
-
+                    "hydrogeological_role": (
+                        layer.hydrogeological_role
+                    ),
                     "fracture": json_value(
                         layer.fracture
                     ),
@@ -1466,5 +1492,6 @@ __all__ = [
     "import_geology_csv",
     "export_geology_csv",
 
-    "validate_geology_project"
+    "validate_geology_project",
+    "HYDROGEOLOGICAL_ROLES"
 ]
