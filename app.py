@@ -3282,7 +3282,36 @@ if geology_valid and section is not None:
         "#B5B5D5",
         "#D6B87C"
     ]
+    # Условные обозначения гидрогеологических ролей
+    hydro_styles = {
+        "aquifer": {
+            "label": "Водоносный горизонт",
+            "color": "#1677C8",
+            "hatch": "///"
+        },
+        "weak_aquifer": {
+            "label": "Слабоводоносный горизонт",
+            "color": "#39A9DB",
+            "hatch": "..."
+        },
+        "sporadic": {
+            "label": "Спорадический",
+            "color": "#E69B35",
+            "hatch": "xx"
+        },
+        "aquitard": {
+            "label": "Водоупор",
+            "color": "#555555",
+            "hatch": "---"
+        },
+        "relative_aquitard": {
+            "label": "Относительный водоупор",
+            "color": "#987044",
+            "hatch": "\\\\"
+        }
+    }
 
+    used_hydro_roles = set()
     for i, layer in enumerate(section.layers):
 
         top = layer.from_m
@@ -3302,6 +3331,33 @@ if geology_valid and section is not None:
 
         ax.add_patch(rect)
 
+        # -----------------------------------------
+        # Гидрогеологическая роль слоя
+        # -----------------------------------------
+
+        hydro_role = layer.hydrogeological_role
+
+        hydro_style = hydro_styles.get(hydro_role)
+
+        if hydro_style:
+
+            used_hydro_roles.add(hydro_role)
+
+            hydro_rect = patches.Rectangle(
+                (0, top),
+                1,
+                thickness,
+                facecolor="none",
+                edgecolor=hydro_style["color"],
+                hatch=hydro_style["hatch"],
+                linewidth=0.0,
+                zorder=3
+            )
+
+            ax.add_patch(hydro_rect)
+
+        # Подписи слоёв
+
         # Подписи слоёв
         layer_label = (
             f"{layer.id}\n"
@@ -3316,7 +3372,27 @@ if geology_valid and section is not None:
             va="center",
             fontsize=9
         )
+    # Легенда гидрогеологических ролей
+    if used_hydro_roles:
 
+        hydro_legend_items = [
+            patches.Patch(
+                facecolor="white",
+                edgecolor=hydro_styles[key]["color"],
+                hatch=hydro_styles[key]["hatch"],
+                label=hydro_styles[key]["label"]
+            )
+            for key in hydro_styles
+            if key in used_hydro_roles
+        ]
+
+        ax.legend(
+            handles=hydro_legend_items,
+            loc="upper left",
+            bbox_to_anchor=(1.02, 1),
+            fontsize=8,
+            title="Гидрогеология"
+        )
     ax.set_xlim(0, 1)
     ax.set_ylim(float(total_depth), 0)
 
@@ -3338,7 +3414,9 @@ if geology_valid and section is not None:
         range(0, int(total_depth) + 1, 100)
     )
 
-    fig.tight_layout()
+    fig.tight_layout(
+        rect=[0, 0, 0.75, 1]
+    )
 
     st.pyplot(fig)
 
@@ -3351,7 +3429,7 @@ if geology_valid and section is not None:
 
     for layer in section.layers:
 
-        geology_summary.append({
+                geology_summary.append({
             "Слой": layer.id,
             "Кровля, м": layer.from_m,
             "Подошва, м": layer.to_m,
@@ -3364,14 +3442,14 @@ if geology_valid and section is not None:
             ) or "Не указана",
             "Буримость": layer.drillability.get(
                 "display", "Не указана"
+            ),
+            "Гидрогеологическая роль": (
+                HYDROGEOLOGICAL_ROLES.get(
+                    layer.hydrogeological_role,
+                    "Не определено"
+                )
             )
         })
-
-    st.dataframe(
-        pd.DataFrame(geology_summary),
-        use_container_width=True,
-        hide_index=True
-    )
 
 # =================================================
 # ВАРИАНТ 2. ЗАГРУЗКА ГЕОЛОГИИ ИЗ EXCEL / CSV
