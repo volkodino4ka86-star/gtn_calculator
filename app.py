@@ -2883,6 +2883,25 @@ if geology_source == "Справочники и ручной ввод":
             rock_properties = dict(
                 layer.get("rock_properties", {})
             )
+            rock_properties = dict(
+                layer.get("rock_properties", {})
+            )
+
+            # Перенос старой прочности в новый идентификатор
+
+            legacy_strength = rock_properties.pop(
+                "strength_mpa",
+                None
+            )
+
+            if (
+                "uniaxial_compressive_strength"
+                not in rock_properties
+                and legacy_strength is not None
+            ):
+                rock_properties[
+                    "uniaxial_compressive_strength"
+                ] = legacy_strength
 
             prop_col1, prop_col2, prop_col3 = st.columns(3)
 
@@ -2907,9 +2926,14 @@ if geology_source == "Справочники и ручной ввод":
 
             with prop_col3:
                 strength = st.number_input(
-                    "Прочность, МПа",
+                    "Предел прочности при одноосном сжатии, МПа",
                     min_value=0.0,
-                    value=float(rock_properties.get("strength_mpa", 0.0)),
+                    value=float(
+                        rock_properties.get(
+                            "uniaxial_compressive_strength",
+                        0.0
+                    )
+                ),
                     step=1.0,
                     key=f"geo_strength_{layer_id}"
                 )
@@ -3079,9 +3103,10 @@ if geology_source == "Справочники и ручной ввод":
                 },
 
                 "rock_properties": {
+                    **rock_properties,
                     "density": density,
                     "porosity": porosity,
-                    "strength_mpa": strength
+                    "uniaxial_compressive_strength": strength
                 },
 
                 "reservoir_properties": {
