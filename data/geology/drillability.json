@@ -8,18 +8,18 @@
     "verification_required": true
   },
   "categories": [
-    {"id": "I", "code": "I", "name": "I категория"},
-    {"id": "II", "code": "II", "name": "II категория"},
-    {"id": "III", "code": "III", "name": "III категория"},
-    {"id": "IV", "code": "IV", "name": "IV категория"},
-    {"id": "V", "code": "V", "name": "V категория"},
-    {"id": "VI", "code": "VI", "name": "VI категория"},
-    {"id": "VII", "code": "VII", "name": "VII категория"},
-    {"id": "VIII", "code": "VIII", "name": "VIII категория"},
-    {"id": "IX", "code": "IX", "name": "IX категория"},
-    {"id": "X", "code": "X", "name": "X категория"},
-    {"id": "XI", "code": "XI", "name": "XI категория"},
-    {"id": "XII", "code": "XII", "name": "XII категория"}
+    {"id": "I", "code": "I", "name": "I"},
+    {"id": "II", "code": "II", "name": "II"},
+    {"id": "III", "code": "III", "name": "III"},
+    {"id": "IV", "code": "IV", "name": "IV"},
+    {"id": "V", "code": "V", "name": "V"},
+    {"id": "VI", "code": "VI", "name": "VI"},
+    {"id": "VII", "code": "VII", "name": "VII"},
+    {"id": "VIII", "code": "VIII", "name": "VIII"},
+    {"id": "IX", "code": "IX", "name": "IX"},
+    {"id": "X", "code": "X", "name": "X"},
+    {"id": "XI", "code": "XI", "name": "XI"},
+    {"id": "XII", "code": "XII", "name": "XII"}
   ],
   "intervals": [
     {

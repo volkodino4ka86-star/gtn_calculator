@@ -2739,7 +2739,7 @@ if geology_source == "Справочники и ручной ввод":
     )
 
     drillability_options = {
-        item["id"]: item["name"]
+        item["id"]: item["id"].upper()
         for item in drillability_items
     }
 
@@ -2775,26 +2775,10 @@ if geology_source == "Справочники и ручной ввод":
             interval["category_ids"]
         )
 
-
     drillability_options = {
         item["id"]: item["name"]
         for item in drillability_items
     }
-
-
-    if drillability_intervals:
-
-        drillability_options = {
-            item["id"]: item["display"]
-            for item in drillability_intervals
-        }
-
-    else:
-
-        drillability_options = {
-            item["id"]: item["name"]
-            for item in drillability_items
-        }
 
     # ---------------------------------------------
     # Начальная загрузка проекта
@@ -3303,6 +3287,7 @@ if geology_source == "Справочники и ручной ввод":
             # -----------------------------------------
 
 
+
             old_drillability = layer.get(
                 "drillability", {}
             )
@@ -3317,6 +3302,7 @@ if geology_source == "Справочники и ручной ввод":
 
             migrated_categories = []
 
+            # Перенос старых самостоятельных категорий
             for old_category in old_categories:
 
                 if old_category in drillability_options:
@@ -3331,6 +3317,7 @@ if geology_source == "Справочники и ручной ввод":
                         drillability_legacy_map[old_category]
                     )
 
+            # Перенос старого текстового значения
             if not old_categories and old_display:
 
                 migrated_categories.extend(
@@ -3353,7 +3340,7 @@ if geology_source == "Справочники и ручной ввод":
                 options=list(drillability_options.keys()),
                 default=migrated_categories,
                 format_func=lambda x: drillability_options[x],
-                key=f"geo_drill_categories_v3_{layer_id}"
+                key=f"geo_drill_categories_v4_{layer_id}"
             )
 
             drillability_display = ", ".join(
@@ -3361,135 +3348,6 @@ if geology_source == "Справочники и ручной ввод":
                 for x in drillability_ids
             )
 
-
-            old_categories = old_drillability.get(
-                "category_ids", []
-            )
-
-            old_display = old_drillability.get(
-                "display", ""
-            )
-
-            migrated_categories = []
-
-            for old_category in old_categories:
-
-                if old_category in drillability_options:
-
-                    migrated_categories.append(
-                        old_category
-                    )
-
-                elif old_category in drillability_legacy_map:
-
-                    migrated_categories.extend(
-                        drillability_legacy_map[old_category]
-                    )
-
-            if not old_categories and old_display:
-
-                if old_display in drillability_legacy_map:
-
-                    migrated_categories.extend(
-                        drillability_legacy_map[old_display]
-                    )
-
-                elif old_display in drillability_options:
-
-                    migrated_categories.append(
-                        old_display
-                    )
-
-            migrated_categories = list(dict.fromkeys(
-                category
-                for category in migrated_categories
-                if category in drillability_options
-            ))
-
-            drillability_ids = st.multiselect(
-                "Категории пород по буримости",
-                options=list(drillability_options.keys()),
-                default=migrated_categories,
-                format_func=lambda x: drillability_options[x],
-                key=f"geo_drill_categories_v2_{layer_id}"
-            )
-
-            drillability_display = ", ".join(
-                drillability_options[x]
-                for x in drillability_ids
-            )
-
-            if not drillability_ids and old_display:
-                if not migrated_categories:
-                    drillability_display = old_display
-
-
-            old_categories = old_drillability.get(
-                "category_ids", []
-            )
-
-            old_display = old_drillability.get(
-                "display", ""
-            )
-
-            legacy_category_map = {}
-
-            for interval in drillability_intervals:
-
-                legacy_category_map[
-                    interval["id"]
-                ] = interval["category_ids"]
-
-                legacy_category_map[
-                    interval["display"]
-                ] = interval["category_ids"]
-
-            migrated_categories = []
-
-            for old_category in old_categories:
-
-                if old_category in drillability_options:
-
-                    migrated_categories.append(
-                        old_category
-                    )
-
-                elif old_category in legacy_category_map:
-
-                    migrated_categories.extend(
-                        legacy_category_map[old_category]
-                    )
-
-            if not old_categories and old_display:
-
-                if old_display in legacy_category_map:
-
-                    migrated_categories.extend(
-                        legacy_category_map[old_display]
-                    )
-
-            migrated_categories = list(dict.fromkeys(
-                category
-                for category in migrated_categories
-                if category in drillability_options
-            ))
-
-            drillability_ids = st.multiselect(
-                "Категории пород по буримости",
-                options=list(drillability_options.keys()),
-                default=migrated_categories,
-                format_func=lambda x: drillability_options[x],
-                key=f"geo_drill_{layer_id}"
-            )
-
-            drillability_display = ", ".join(
-                drillability_options[x]
-                for x in drillability_ids
-            )
-
-            if not drillability_ids and old_display:
-
-                drillability_display = old_display
 
 
             
