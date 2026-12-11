@@ -548,7 +548,8 @@ class GeologyLayer:
         notes=None,
         source=None,
         hydrogeological_role="unknown",
-        lithology_conditions=None
+        lithology_conditions=None,
+        lithology_composition=None
     ):
 
         self.id = str(layer_id)
@@ -561,7 +562,9 @@ class GeologyLayer:
         self.lithology_conditions = _optional_dict(
             lithology_conditions
         )       
-
+        self.lithology_composition = _optional_dict(
+            lithology_composition
+        )
         self.drillability = copy.deepcopy(
             drillability or {}
         )
@@ -622,6 +625,20 @@ class GeologyLayer:
             raise GeologyValidationError(
                 "lithology_ids должен быть списком."
             )
+        for rock_id, percentage in self.lithology_composition.items():
+
+            percentage = _finite_float(
+                percentage,
+                f"lithology_composition.{rock_id}"
+            )
+
+            if not 0 <= percentage <= 100:
+                raise GeologyValidationError(
+                    f"Содержание породы '{rock_id}' "
+                    "должно находиться в диапазоне 0–100%."
+                )
+
+            self.lithology_composition[rock_id] = percentage
         if self.hydrogeological_role not in HYDROGEOLOGICAL_ROLES:
             raise GeologyValidationError(
                 f"Неизвестная гидрогеологическая роль: "
@@ -674,6 +691,10 @@ class GeologyLayer:
             lithology_conditions=data.get(
                 "lithology_conditions",
                 {}
+            ),
+            lithology_composition=data.get(
+                "lithology_composition",
+                {}
             )
         )
 
@@ -690,6 +711,9 @@ class GeologyLayer:
             ),
             "lithology_conditions": copy.deepcopy(
                 self.lithology_conditions
+            ),
+            "lithology_composition": copy.deepcopy(
+                self.lithology_composition
             ),
             "drillability": copy.deepcopy(
                 self.drillability
@@ -1226,7 +1250,10 @@ def import_geology_csv(
                         row.get("lithology_conditions"),
                         {}
                     ),
-
+                    "lithology_composition": parse_json_field(
+                        row.get("lithology_composition"),
+                        {}
+                    ),
                     "drillability": parse_json_field(
                         row.get("drillability"),
                         {}
@@ -1330,6 +1357,7 @@ def export_geology_csv(
         "stratigraphy_id",
         "lithology_ids",
         "lithology_conditions",
+        "lithology_composition",
         "drillability",
         "rock_properties",
         "reservoir_properties",
@@ -1390,6 +1418,9 @@ def export_geology_csv(
                     ),
                     "lithology_conditions": json_value(
                         layer.lithology_conditions
+                    ),
+                    "lithology_composition": json_value(
+                        layer.lithology_composition
                     ),
                     "drillability": json_value(
                         layer.drillability
