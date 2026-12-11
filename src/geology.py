@@ -745,6 +745,238 @@ class GeologyDatabase:
             )
         }
 
+    def check_drillability_classification_applicability(
+        self,
+        drilling_method,
+        classification_id
+    ):
+        """Проверка применимости классификации."""
+
+        classifications = (
+            self.get_drillability_classifications()
+        )
+
+        classification = next(
+            (
+                item
+                for item in classifications
+                if item.get("id") == classification_id
+            ),
+            None
+        )
+
+        if classification is None:
+            raise GeologyDatabaseError(
+                "Запрошенная классификация "
+                "буримости отсутствует в каталоге."
+            )
+
+        method_codes = {
+            "Вращательное бурение сплошным забоем с промывкой":
+                "rotary",
+            "Колонковое бурение": "core",
+            "Ударно-канатное бурение": "cable_tool",
+            "Шнековое бурение": "auger",
+            "Ударно-вращательное бурение":
+                "percussion_rotary",
+            "Комбинированное бурение": None,
+            "Другой способ": None
+        }
+
+        classification_method = classification.get(
+            "drilling_method"
+        )
+
+        if not drilling_method:
+            status = "method_not_selected"
+            method_match = False
+            requires_confirmation = True
+
+            message = (
+                "Способ бурения не выбран."
+            )
+
+        elif drilling_method not in method_codes:
+            status = "unknown_method"
+            method_match = False
+            requires_confirmation = True
+
+            message = (
+                "Неизвестный способ бурения."
+            )
+
+        elif drilling_method in (
+            "Комбинированное бурение",
+            "Другой способ"
+        ):
+            status = "requires_review"
+            method_match = False
+            requires_confirmation = True
+
+            message = (
+                "Требуется отдельная проверка "
+                "применимости классификации."
+            )
+
+        elif (
+            method_codes[drilling_method]
+            == classification_method
+        ):
+            status = "method_match_requires_confirmation"
+            method_match = True
+            requires_confirmation = True
+
+            message = (
+                "Способ бурения соответствует области "
+                "классификации. Требуется инженерное "
+                "подтверждение применимости."
+            )
+
+        else:
+            status = "method_mismatch"
+            method_match = False
+            requires_confirmation = False
+
+            message = (
+                "Классификация не предназначена "
+                "для выбранного способа бурения."
+            )
+
+        return {
+            "classification_id": classification_id,
+            "classification_method": classification_method,
+            "drilling_method": drilling_method,
+            "status": status,
+            "method_match": method_match,
+            "requires_engineering_confirmation":
+                requires_confirmation,
+            "message": message,
+            "scope_note": classification.get(
+                "scope_note", ""
+            ),
+            "limitations": _deep_copy(
+                classification.get("limitations", [])
+            )
+        }
+
+    def get_recommended_drillability(
+        self,
+        lithology_id,
+        drilling_method,
+        classification_id
+    ):
+        """
+        Объединённое получение рекомендации
+        по категории буримости для выбранной породы.
+        """
+
+        lithology = next(
+            (
+                item
+                for item in self.get_lithology()
+                if item["id"] == lithology_id
+            ),
+            None
+        )
+
+        if lithology is None:
+            raise GeologyValidationError(
+                f"Неизвестная литология: {lithology_id}"
+            )
+
+        applicability = (
+            self.check_drillability_classification_applicability(
+                drilling_method,
+                classification_id
+            )
+        )
+
+        info = self.get_lithology_drillability_info(
+            lithology_id,
+            classification_id
+        )
+
+        mapping_status = info["mapping_status"]
+        source_entries = info["source_entries"]
+
+        categories = []
+
+        method_compatible = (
+            applicability["method_match"]
+            and applicability["status"]
+            == "method_match_requires_confirmation"
+        )
+
+        if (
+            method_compatible
+            and mapping_status in ("direct", "conditional")
+        ):
+            for entry in source_entries:
+                for category in entry.get("categories", []):
+                    if category not in categories:
+                        categories.append(category)
+
+        if applicability["status"] == "method_mismatch":
+            recommendation_status = "method_mismatch"
+
+        elif not method_compatible:
+            recommendation_status = applicability["status"]
+
+        elif mapping_status == "unmapped":
+            recommendation_status = "unmapped"
+
+        elif mapping_status == "conditional":
+            recommendation_status = "mapping_requires_review"
+
+        else:
+            recommendation_status = "preliminary"
+
+        source = info["classification"]
+
+        return {
+            "lithology_id": lithology_id,
+            "lithology_name": lithology["name"],
+
+            "drilling_method": drilling_method,
+
+            "classification_id": classification_id,
+            "classification_name": source.get("name"),
+            "classification_short_name": source.get(
+                "short_name"
+            ),
+
+            "applicability": applicability,
+
+            "mapping_status": mapping_status,
+            "mapping_notes": info["mapping_notes"],
+
+            "source_entries": source_entries,
+
+            "categories": categories,
+
+            "recommendation_status": recommendation_status,
+
+            "recommendation_available": bool(categories),
+
+            "requires_engineering_confirmation": True,
+
+            "source": {
+                "organization": source.get("organization"),
+                "author": source.get("author"),
+                "year": source.get("year"),
+                "table": source.get("table"),
+                "printed_page": source.get("printed_page"),
+                "source_url": source.get("source_url"),
+                "scope_note": source.get("scope_note"),
+                "limitations": _deep_copy(
+                    source.get("limitations", [])
+                ),
+                "transcription_status": source.get(
+                    "transcription_status"
+                )
+            }
+        }
+
     def validate_drillability_classifications(self):
         """Проверка новых классификаций буримости."""
 
