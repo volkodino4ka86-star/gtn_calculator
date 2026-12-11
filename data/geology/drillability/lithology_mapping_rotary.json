@@ -1,0 +1,175 @@
+
+{
+    "classification_id": "rotary_sof_mgri_2022",
+    "mapping_version": "1.0",
+    "description": "Сопоставление литологических разновидностей с таблицей 8 СОФ МГРИ для вращательного бурения.",
+    "mapping_rules": {
+        "direct": "Прямое соответствие названия породы исходному описанию классификации.",
+        "conditional": "Соответствие зависит от разновидности породы или дополнительных характеристик.",
+        "unmapped": "Достоверное соответствие не установлено."
+    },
+    "mappings": [
+        {
+            "lithology_id": "sand",
+            "source_entry_ids": ["r002"],
+            "mapping_status": "direct",
+            "notes": "Пески."
+        },
+        {
+            "lithology_id": "sandstone",
+            "source_entry_ids": ["r010"],
+            "mapping_status": "direct",
+            "notes": "Песчаники. Исходный диапазон категорий IV-VI."
+        },
+        {
+            "lithology_id": "siltstone",
+            "source_entry_ids": ["r007"],
+            "mapping_status": "direct",
+            "notes": "Алевролиты."
+        },
+        {
+            "lithology_id": "clay",
+            "source_entry_ids": ["r005"],
+            "mapping_status": "direct",
+            "notes": "Глины."
+        },
+        {
+            "lithology_id": "argillite",
+            "source_entry_ids": ["r011"],
+            "mapping_status": "direct",
+            "notes": "Аргиллиты."
+        },
+        {
+            "lithology_id": "conglomerate",
+            "source_entry_ids": ["r022"],
+            "mapping_status": "direct",
+            "notes": "Конгломераты."
+        },
+        {
+            "lithology_id": "breccia",
+            "source_entry_ids": [],
+            "mapping_status": "unmapped",
+            "notes": "Брекчии отдельно в таблице не указаны."
+        },
+        {
+            "lithology_id": "gravel",
+            "source_entry_ids": [],
+            "mapping_status": "unmapped",
+            "notes": "Гравий отдельно не указан. Не приравнивать автоматически к пескам."
+        },
+        {
+            "lithology_id": "limestone",
+            "source_entry_ids": ["r010"],
+            "mapping_status": "direct",
+            "notes": "Известняки. Исходный диапазон категорий IV-VI."
+        },
+        {
+            "lithology_id": "dolomite",
+            "source_entry_ids": [],
+            "mapping_status": "unmapped",
+            "notes": "Доломиты отдельно в таблице не указаны."
+        },
+        {
+            "lithology_id": "marl",
+            "source_entry_ids": ["r006"],
+            "mapping_status": "direct",
+            "notes": "Мергели."
+        },
+        {
+            "lithology_id": "gypsum",
+            "source_entry_ids": [],
+            "mapping_status": "unmapped",
+            "notes": "Гипс отдельно в таблице не указан."
+        },
+        {
+            "lithology_id": "anhydrite",
+            "source_entry_ids": [],
+            "mapping_status": "unmapped",
+            "notes": "В записи r011 указаны ангидриды. Требуется проверка исходного термина по PDF перед сопоставлением с ангидритом."
+        },
+        {
+            "lithology_id": "halite",
+            "source_entry_ids": ["r003"],
+            "mapping_status": "direct",
+            "notes": "Каменная соль."
+        },
+        {
+            "lithology_id": "sand_loose",
+            "source_entry_ids": ["r002"],
+            "mapping_status": "direct",
+            "notes": "Несцементированный песок. Соответствие по названию песков."
+        },
+        {
+            "lithology_id": "loam",
+            "source_entry_ids": ["r003"],
+            "mapping_status": "direct",
+            "notes": "Суглинки."
+        },
+        {
+            "lithology_id": "sandy_loam",
+            "source_entry_ids": ["r003"],
+            "mapping_status": "direct",
+            "notes": "Супеси."
+        },
+        {
+            "lithology_id": "clay_loose",
+            "source_entry_ids": ["r005"],
+            "mapping_status": "conditional",
+            "notes": "Мягкая глина. Таблица содержит общее обозначение глин, отдельная категория для консистенции не предусмотрена."
+        },
+        {
+            "lithology_id": "granite",
+            "source_entry_ids": ["r021"],
+            "mapping_status": "direct",
+            "notes": "Граниты."
+        },
+        {
+            "lithology_id": "basalt",
+            "source_entry_ids": ["r016"],
+            "mapping_status": "direct",
+            "notes": "Базальты."
+        },
+        {
+            "lithology_id": "diabase",
+            "source_entry_ids": [],
+            "mapping_status": "unmapped",
+            "notes": "Диабаз отдельно в таблице не указан."
+        },
+        {
+            "lithology_id": "quartzite",
+            "source_entry_ids": ["r018"],
+            "mapping_status": "conditional",
+            "notes": "В таблице указаны только магнетитовые и гематитовые кварциты. Требуется уточнение разновидности."
+        },
+        {
+            "lithology_id": "gneiss",
+            "source_entry_ids": ["r019"],
+            "mapping_status": "direct",
+            "notes": "Гнейсы."
+        },
+        {
+            "lithology_id": "crystalline_schist",
+            "source_entry_ids": ["r013"],
+            "mapping_status": "conditional",
+            "notes": "В таблице указаны сланцы без уточнения разновидности. Требуется инженерное подтверждение соответствия."
+        },
+        {
+            "lithology_id": "peat",
+            "source_entry_ids": ["r001"],
+            "mapping_status": "direct",
+            "notes": "Торф."
+        },
+        {
+            "lithology_id": "lignite",
+            "source_entry_ids": ["r006"],
+            "mapping_status": "direct",
+            "notes": "Бурые угли."
+        },
+        {
+            "lithology_id": "hard_coal",
+            "source_entry_ids": ["r007"],
+            "mapping_status": "direct",
+            "notes": "Каменные угли."
+        }
+    ]
+}
