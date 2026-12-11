@@ -615,6 +615,136 @@ class GeologyDatabase:
             "source_entries": source_entries
         }
 
+    def check_drillability_classification_applicability(
+        self,
+        drilling_method,
+        classification_id
+    ):
+        """
+        Проверка соответствия классификации
+        выбранному способу бурения.
+        """
+
+        classifications = (
+            self.get_drillability_classifications()
+        )
+
+        classification = next(
+            (
+                item
+                for item in classifications
+                if item.get("id") == classification_id
+            ),
+            None
+        )
+
+        if classification is None:
+            raise GeologyDatabaseError(
+                "Запрошенная классификация "
+                "буримости отсутствует в каталоге."
+            )
+
+        classification_method = classification.get(
+            "drilling_method"
+        )
+
+        method_codes = {
+            "Вращательное бурение сплошным забоем с промывкой":
+                "rotary",
+
+            "Колонковое бурение": "core",
+
+            "Ударно-канатное бурение": "cable_tool",
+
+            "Шнековое бурение": "auger",
+
+            "Ударно-вращательное бурение":
+                "percussion_rotary",
+
+            "Комбинированное бурение": None,
+
+            "Другой способ": None
+        }
+
+        if not drilling_method:
+            status = "method_not_selected"
+            method_match = False
+            requires_confirmation = True
+
+            message = (
+                "Способ бурения не выбран. "
+                "Применимость классификации "
+                "определить невозможно."
+            )
+
+        elif drilling_method not in method_codes:
+            status = "unknown_method"
+            method_match = False
+            requires_confirmation = True
+
+            message = (
+                "Способ бурения отсутствует "
+                "в справочнике методов."
+            )
+
+        elif drilling_method in (
+            "Комбинированное бурение",
+            "Другой способ"
+        ):
+            status = "requires_review"
+            method_match = False
+            requires_confirmation = True
+
+            message = (
+                "Для данного способа бурения "
+                "требуется отдельная проверка "
+                "применимости классификации."
+            )
+
+        elif (
+            method_codes[drilling_method]
+            == classification_method
+        ):
+            status = "method_match_requires_confirmation"
+            method_match = True
+            requires_confirmation = True
+
+            message = (
+                "Способ бурения соответствует "
+                "области классификации. "
+                "Необходимо инженерное подтверждение "
+                "применимости к конкретной технологии."
+            )
+
+        else:
+            status = "method_mismatch"
+            method_match = False
+            requires_confirmation = False
+
+            message = (
+                "Классификация не предназначена "
+                "для автоматически используемого "
+                "определения категорий при выбранном "
+                "способе бурения."
+            )
+
+        return {
+            "classification_id": classification_id,
+            "classification_method": classification_method,
+            "drilling_method": drilling_method,
+            "status": status,
+            "method_match": method_match,
+            "requires_engineering_confirmation":
+                requires_confirmation,
+            "message": message,
+            "scope_note": classification.get(
+                "scope_note", ""
+            ),
+            "limitations": _deep_copy(
+                classification.get("limitations", [])
+            )
+        }
+
     def validate_drillability_classifications(self):
         """Проверка новых классификаций буримости."""
 
