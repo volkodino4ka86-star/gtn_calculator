@@ -467,6 +467,154 @@ class GeologyDatabase:
             None
         )
 
+    def get_drillability_classifications(self):
+        """Получение списка доступных классификаций буримости."""
+
+        catalog = self.data.get(
+            "drillability_catalog", {}
+        )
+
+        return _deep_copy(
+            catalog.get("classifications", [])
+        )
+
+    def get_lithology_drillability_info(
+        self,
+        lithology_id,
+        classification_id
+    ):
+        """
+        Получение исходных категорий буримости
+        для выбранной литологии и классификации.
+
+        Категории возвращаются в исходном виде,
+        без автоматического сужения диапазона.
+        """
+
+        known_rocks = {
+            item["id"]
+            for item in self.get_lithology()
+        }
+
+        if lithology_id not in known_rocks:
+            raise GeologyValidationError(
+                f"Неизвестная литология: {lithology_id}"
+            )
+
+        classifications = (
+            self.get_drillability_classifications()
+        )
+
+        classification = next(
+            (
+                item
+                for item in classifications
+                if item.get("id") == classification_id
+            ),
+            None
+        )
+
+        if classification is None:
+            raise GeologyDatabaseError(
+                "Запрошенная классификация "
+                "буримости отсутствует в каталоге."
+            )
+
+        data_filename = classification.get("data_file")
+
+        if not data_filename:
+            raise GeologyDatabaseError(
+                "В каталоге не указан файл классификации."
+            )
+
+        data_key = (
+            "drillability_"
+            + Path(data_filename).stem
+        )
+
+        classification_data = self.data.get(
+            data_key
+        )
+
+        if classification_data is None:
+            raise GeologyDatabaseError(
+                f"Данные классификации не загружены: "
+                f"{data_filename}"
+            )
+
+        mapping_data = self.data.get(
+            "lithology_mapping_rotary"
+        )
+
+        if mapping_data is None:
+            raise GeologyDatabaseError(
+                "Не загружен справочник "
+                "сопоставления литологии."
+            )
+
+        if mapping_data.get(
+            "classification_id"
+        ) != classification_id:
+            raise GeologyDatabaseError(
+                "Справочник сопоставления относится "
+                "к другой классификации."
+            )
+
+        mapping = next(
+            (
+                item
+                for item in mapping_data.get(
+                    "mappings", []
+                )
+                if item.get("lithology_id") == lithology_id
+            ),
+            None
+        )
+
+        if mapping is None:
+            raise GeologyDatabaseError(
+                f"Не найдено сопоставление для "
+                f"литологии {lithology_id}."
+            )
+
+        entries_by_id = {
+            item["id"]: item
+            for item in classification_data.get(
+                "entries", []
+            )
+        }
+
+        source_entries = []
+
+        for source_id in mapping.get(
+            "source_entry_ids", []
+        ):
+            entry = entries_by_id.get(source_id)
+
+            if entry is None:
+                raise GeologyDatabaseError(
+                    f"Не найдена запись классификации: "
+                    f"{source_id}"
+                )
+
+            source_entries.append(
+                _deep_copy(entry)
+            )
+
+        return {
+            "lithology_id": lithology_id,
+            "classification": _deep_copy(
+                classification
+            ),
+            "mapping_status": mapping.get(
+                "mapping_status"
+            ),
+            "mapping_notes": mapping.get(
+                "notes", ""
+            ),
+            "source_entries": source_entries
+        }
+
     def validate_drillability_classifications(self):
         """Проверка новых классификаций буримости."""
 
