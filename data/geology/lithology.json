@@ -43,6 +43,33 @@
         {"id": "sandy_loam", "name": "Супесь"},
         {"id": "clay_loose", "name": "Мягкая глина"}
       ]
+    },
+    {
+      "id": "igneous",
+      "name": "Магматические породы",
+      "rocks": [
+        {"id": "granite", "name": "Гранит"},
+        {"id": "basalt", "name": "Базальт"},
+        {"id": "diabase", "name": "Диабаз (долерит)"}
+      ]
+    },
+    {
+      "id": "metamorphic",
+      "name": "Метаморфические породы",
+      "rocks": [
+        {"id": "quartzite", "name": "Кварцит"},
+        {"id": "gneiss", "name": "Гнейс"},
+        {"id": "crystalline_schist", "name": "Кристаллический сланец"}
+      ]
+    },
+    {
+      "id": "organic",
+      "name": "Органогенные породы и образования",
+      "rocks": [
+        {"id": "peat", "name": "Торф"},
+        {"id": "lignite", "name": "Бурый уголь"},
+        {"id": "hard_coal", "name": "Каменный уголь"}
+      ]
     }
   ],
   "mixtures": [
