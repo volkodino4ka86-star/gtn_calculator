@@ -4121,14 +4121,43 @@ if geology_valid and section is not None:
     import matplotlib.pyplot as plt
     import matplotlib.patches as patches
 
-    fig, (ax_index, ax) = plt.subplots(
+
+    # ---------------------------------------------
+    # Определение режима отображения отметок
+    # ---------------------------------------------
+
+    show_absolute_marks = (
+        use_absolute_marks
+        and section.wellhead_elevation is not None
+    )
+
+    # ---------------------------------------------
+    # Создание пяти колонок
+    # ---------------------------------------------
+
+    
+    # ---------------------------------------------
+    # Режим отображения отметок
+    # ---------------------------------------------
+
+    show_absolute_marks = (
+        use_absolute_marks
+        and section.wellhead_elevation is not None
+    )
+
+    # ---------------------------------------------
+    # Создание двух основных областей:
+    # единая таблица и литологическая колонка
+    # ---------------------------------------------
+
+    fig, (ax_table, ax) = plt.subplots(
         1,
         2,
-        figsize=(10, 9),
+        figsize=(15, 9),
         sharey=True,
         gridspec_kw={
-            "width_ratios": [0.8, 2.5],
-            "wspace": 0.08
+            "width_ratios": [3.9, 2.4],
+            "wspace": 0.04
         }
     )
 
@@ -4142,7 +4171,11 @@ if geology_valid and section is not None:
         "#B5B5D5",
         "#D6B87C"
     ]
-    # Условные обозначения гидрогеологических ролей
+
+    # ---------------------------------------------
+    # Гидрогеологические обозначения
+    # ---------------------------------------------
+
     hydro_styles = {
         "aquifer": {
             "label": "Водоносный горизонт",
@@ -4172,6 +4205,116 @@ if geology_valid and section is not None:
     }
 
     used_hydro_roles = set()
+
+    # ---------------------------------------------
+    # Настройки единой таблицы
+    # ---------------------------------------------
+
+    column_titles = [
+        "Индекс",
+        "Кровля, м",
+        "Подошва, м",
+        "Мощность, м"
+    ]
+
+    ax_table.set_xlim(0, 4)
+    ax_table.set_ylim(float(total_depth), 0)
+
+    ax_table.set_xticks([
+        0.5,
+        1.5,
+        2.5,
+        3.5
+    ])
+
+    ax_table.set_xticklabels(
+        column_titles,
+        fontsize=9
+    )
+
+    ax_table.tick_params(
+        axis="x",
+        top=True,
+        bottom=False,
+        labeltop=True,
+        labelbottom=False,
+        length=0,
+        pad=10
+    )
+
+    ax_table.set_ylabel(
+        "Глубина, м"
+    )
+
+    # ---------------------------------------------
+    # Формирование строк единой таблицы
+    # ---------------------------------------------
+
+    for layer in section.layers:
+
+        top = layer.from_m
+        bottom = layer.to_m
+        thickness = bottom - top
+
+        # Стратиграфический индекс
+
+        stratigraphic_index = (
+            layer.stratigraphic_index or ""
+        )
+
+        # Кровля
+
+        if show_absolute_marks:
+            roof_value = section.depth_to_elevation(top)
+        else:
+            roof_value = top
+
+        # Подошва
+
+        if show_absolute_marks:
+            bottom_value = section.depth_to_elevation(bottom)
+        else:
+            bottom_value = bottom
+
+        # Значения всех четырёх столбцов
+
+        row_values = [
+            stratigraphic_index,
+            f"{roof_value:.2f}",
+            f"{bottom_value:.2f}",
+            f"{thickness:.2f}"
+        ]
+
+        # Рисование ячеек таблицы
+
+        for column_index, value in enumerate(row_values):
+
+            cell = patches.Rectangle(
+                (column_index, top),
+                1,
+                thickness,
+                facecolor="white",
+                edgecolor="black",
+                linewidth=0.8,
+                zorder=2
+            )
+
+            ax_table.add_patch(cell)
+
+            ax_table.text(
+                column_index + 0.5,
+                top + thickness / 2,
+                value,
+                ha="center",
+                va="center",
+                fontsize=9,
+                zorder=3
+            )
+
+    # ---------------------------------------------
+    # Литологическая колонка
+    # ---------------------------------------------
+
     for i, layer in enumerate(section.layers):
 
         top = layer.from_m
@@ -4190,37 +4333,9 @@ if geology_valid and section is not None:
         )
 
         ax.add_patch(rect)
+
         # -----------------------------------------
-        # Стратиграфический индекс слева от разреза
-        # -----------------------------------------
-
-        index_rect = patches.Rectangle(
-            (0, top),
-            1,
-            thickness,
-            facecolor="white",
-            edgecolor="black",
-            linewidth=0.8
-        )
-
-        ax_index.add_patch(index_rect)
-
-        stratigraphic_index = (
-            layer.stratigraphic_index or ""
-        )
-
-        if stratigraphic_index:
-
-            ax_index.text(
-                0.5,
-                top + thickness / 2,
-                stratigraphic_index,
-                ha="center",
-                va="center",
-                fontsize=10
-            )
-        # -----------------------------------------
-        # Гидрогеологическая роль слоя
+        # Гидрогеологическая роль
         # -----------------------------------------
 
         hydro_role = layer.hydrogeological_role
@@ -4244,23 +4359,69 @@ if geology_valid and section is not None:
 
             ax.add_patch(hydro_rect)
 
-        # Подписи слоёв
+    # ---------------------------------------------
+    # Настройки литологической колонки
+    # ---------------------------------------------
 
-        # Подписи слоёв
-        layer_label = (
-            f"{layer.id}\n"
-            f"{top:.0f}–{bottom:.0f} м"
+    ax.set_xlim(0, 1)
+    ax.set_ylim(float(total_depth), 0)
+
+    ax.set_xticks([])
+
+    ax.tick_params(
+        axis="y",
+        labelleft=False
+    )
+
+    ax.set_title(
+        "Литологический разрез",
+        fontsize=10,
+        pad=10
+    )
+
+    # ---------------------------------------------
+    # Общая шкала глубин
+    # ---------------------------------------------
+
+    depth_ticks = list(
+        range(
+            0,
+            int(total_depth) + 1,
+            100
+        )
+    )
+
+    if (
+        not depth_ticks
+        or abs(depth_ticks[-1] - total_depth) > 0.001
+    ):
+        depth_ticks.append(float(total_depth))
+
+    ax_table.set_yticks(depth_ticks)
+
+    if show_absolute_marks:
+
+        elevation_labels = [
+            f"{section.depth_to_elevation(float(depth)):.2f}"
+            for depth in depth_ticks
+        ]
+
+        ax_table.set_yticklabels(elevation_labels)
+
+        ax_table.set_ylabel(
+            "Абсолютная отметка, м"
         )
 
-        ax.text(
-            0.5,
-            top + thickness / 2,
-            layer_label,
-            ha="center",
-            va="center",
-            fontsize=9
+    else:
+
+        ax_table.set_ylabel(
+            "Глубина, м"
         )
+
+    # ---------------------------------------------
     # Легенда гидрогеологических ролей
+    # ---------------------------------------------
+
     if used_hydro_roles:
 
         hydro_legend_items = [
@@ -4281,59 +4442,20 @@ if geology_valid and section is not None:
             fontsize=8,
             title="Гидрогеология"
         )
-    # -----------------------------------------
-    # Настройки стратиграфической колонки
-    # -----------------------------------------
 
-    ax_index.set_xlim(0, 1)
-    ax_index.set_ylim(float(total_depth), 0)
-    ax_index.set_xticks([])
-    ax_index.set_ylabel("Глубина, м")
-
-    ax_index.set_title(
-        "Стратиграфический индекс",
-        fontsize=10
-    )
-
-    # -----------------------------------------
-    # Настройки литологической колонки
-    # -----------------------------------------
-
-    ax.set_xlim(0, 1)
-    ax.set_ylim(float(total_depth), 0)
-
-    ax.set_xticks([])
-    ax.tick_params(
-        axis="y",
-        labelleft=False
-    )
-
-    ax.set_title(
-        "Литологический разрез",
-        fontsize=10
-    )
-
-    depth_ticks = range(
-        0,
-        int(total_depth) + 1,
-        100
-    )
-
-    ax_index.set_yticks(depth_ticks)
-
-    ax.grid(
-        axis="y",
-        linestyle="--",
-        alpha=0.4
-    )
+    # ---------------------------------------------
+    # Финальное оформление
+    # ---------------------------------------------
 
     fig.tight_layout(
-        rect=[0, 0, 0.88, 1]
+        rect=[0.02, 0, 0.88, 0.94]
     )
 
     st.pyplot(fig)
 
     plt.close(fig)
+
+
 
     # Таблица интервалов
     st.markdown("#### Сводная таблица геологических слоёв")
