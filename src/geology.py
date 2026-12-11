@@ -320,6 +320,20 @@ class GeologyDatabase:
         "schema.json"
     ]
 
+    DRILLABILITY_FILES = {
+        "drillability_catalog": (
+            Path("drillability") / "catalog.json"
+        ),
+        "drillability_rotary_sof_mgri_2022": (
+            Path("drillability")
+            / "rotary_sof_mgri_2022.json"
+        ),
+        "lithology_mapping_rotary": (
+            Path("drillability")
+            / "lithology_mapping_rotary.json"
+        )
+    }
+
     def __init__(self, data_dir=None):
         if data_dir is None:
             self.data_dir = (
@@ -349,6 +363,40 @@ class GeologyDatabase:
             loaded[filename.removesuffix(".json")] = (
                 _load_json_file(path)
             )
+
+        drillability_paths = {
+            name: self.data_dir / relative_path
+            for name, relative_path
+            in self.DRILLABILITY_FILES.items()
+        }
+
+        existing_files = {
+            name: path
+            for name, path in drillability_paths.items()
+            if path.is_file()
+        }
+
+        if existing_files and (
+            len(existing_files)
+            != len(self.DRILLABILITY_FILES)
+        ):
+            missing_files = [
+                str(path)
+                for name, path in drillability_paths.items()
+                if name not in existing_files
+            ]
+
+            raise GeologyDatabaseError(
+                "Не найдены файлы классификации "
+                "буримости:\n"
+                + "\n".join(missing_files)
+            )
+
+        if len(existing_files) == len(
+            self.DRILLABILITY_FILES
+        ):
+            for name, path in existing_files.items():
+                loaded[name] = _load_json_file(path)
 
         previous = self.data
         self.data = loaded
@@ -418,6 +466,152 @@ class GeologyDatabase:
             ),
             None
         )
+
+    def validate_drillability_classifications(self):
+        """Проверка новых классификаций буримости."""
+
+        required_names = [
+            "drillability_catalog",
+            "drillability_rotary_sof_mgri_2022",
+            "lithology_mapping_rotary"
+        ]
+
+        if not all(
+            name in self.data
+            for name in required_names
+        ):
+            return True
+
+        catalog = self.data["drillability_catalog"]
+
+        classification = self.data[
+            "drillability_rotary_sof_mgri_2022"
+        ]
+
+        mapping = self.data[
+            "lithology_mapping_rotary"
+        ]
+
+        catalog_items = catalog.get(
+            "classifications", []
+        )
+
+        catalog_ids = _unique_ids(
+            catalog_items,
+            "drillability catalog"
+        )
+
+        classification_id = classification.get(
+            "classification_id"
+        )
+
+        if classification_id not in catalog_ids:
+            raise GeologyDatabaseError(
+                "Классификация буримости отсутствует "
+                "в каталоге."
+            )
+
+        catalog_item = next(
+            item
+            for item in catalog_items
+            if item["id"] == classification_id
+        )
+
+        if catalog_item.get(
+            "data_file"
+        ) != "rotary_sof_mgri_2022.json":
+            raise GeologyDatabaseError(
+                "Неверный файл классификации "
+                "в каталоге буримости."
+            )
+
+        entry_ids = _unique_ids(
+            classification.get("entries", []),
+            "rotary drillability"
+        )
+
+        if mapping.get(
+            "classification_id"
+        ) != classification_id:
+            raise GeologyDatabaseError(
+                "ID классификации в файле "
+                "сопоставлений не совпадает."
+            )
+
+        mappings = mapping.get("mappings", [])
+
+        mapping_ids = _unique_ids(
+            [
+                {
+                    "id": item.get("lithology_id")
+                }
+                for item in mappings
+            ],
+            "lithology mapping"
+        )
+
+        rock_ids = {
+            item["id"]
+            for item in self.get_lithology()
+        }
+
+        if mapping_ids != rock_ids:
+            missing = rock_ids - mapping_ids
+            unknown = mapping_ids - rock_ids
+
+            raise GeologyDatabaseError(
+                "Несоответствие литологических ID "
+                "в сопоставлении.\n"
+                f"Не сопоставлены: {sorted(missing)}\n"
+                f"Неизвестные ID: {sorted(unknown)}"
+            )
+
+        allowed_statuses = {
+            "direct",
+            "conditional",
+            "unmapped"
+        }
+
+        for item in mappings:
+
+            status = item.get("mapping_status")
+
+            if status not in allowed_statuses:
+                raise GeologyDatabaseError(
+                    "Неизвестный статус сопоставления: "
+                    f"{status}"
+                )
+
+            source_ids = item.get(
+                "source_entry_ids", []
+            )
+
+            if not isinstance(source_ids, list):
+                raise GeologyDatabaseError(
+                    "source_entry_ids должен быть списком."
+                )
+
+            if status == "unmapped" and source_ids:
+                raise GeologyDatabaseError(
+                    "Для unmapped не должны быть "
+                    "указаны исходные записи."
+                )
+
+            if status != "unmapped" and not source_ids:
+                raise GeologyDatabaseError(
+                    "Для сопоставленной породы "
+                    "не указаны исходные записи."
+                )
+
+            for source_id in source_ids:
+
+                if source_id not in entry_ids:
+                    raise GeologyDatabaseError(
+                        f"Неизвестная запись классификации: "
+                        f"{source_id}"
+                    )
+
+        return True
 
     def validate_references(self):
         """Проверка уникальности ID и ссылок между справочниками."""
@@ -489,13 +683,17 @@ class GeologyDatabase:
                             f"порода {rock_id}"
                         )
 
+
         if errors:
             raise GeologyDatabaseError(
                 "Ошибки связей справочников:\n"
                 + "\n".join(errors)
             )
 
+        self.validate_drillability_classifications()
+
         return True
+
 
     def validate_layer_references(self, layer):
         """Проверка ссылок конкретного геологического слоя."""
