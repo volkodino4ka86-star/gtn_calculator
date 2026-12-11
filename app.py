@@ -273,6 +273,19 @@ if "pending_project_parameters" in st.session_state:
         pending["rig_type"]
     )
 
+    st.session_state["well_address"] = (
+        pending.get("well_address", "")
+    )
+    st.session_state["wellhead_x"] = (
+        pending.get("wellhead_x", "")
+    )
+    st.session_state["wellhead_y"] = (
+        pending.get("wellhead_y", "")
+    )
+    st.session_state["coordinate_system"] = (
+        pending.get("coordinate_system", "")
+    )
+
 st.header("1. Конструкция скважины")
 
 # -------------------------------------------------
@@ -315,6 +328,41 @@ rig_type = st.text_input(
     placeholder="Введите тип или марку бурового станка",
     key="rig_type"
 )
+
+# -------------------------------------------------
+# Адрес и координаты скважины
+# -------------------------------------------------
+
+well_address = st.text_input(
+    "Адрес скважины",
+    placeholder="Введите адрес или местоположение скважины",
+    key="well_address"
+)
+
+st.markdown("**Координаты устья скважины**")
+
+coord_col1, coord_col2, coord_col3 = st.columns(3)
+
+with coord_col1:
+    wellhead_x = st.text_input(
+        "X",
+        placeholder="Координата X",
+        key="wellhead_x"
+    )
+
+with coord_col2:
+    wellhead_y = st.text_input(
+        "Y",
+        placeholder="Координата Y",
+        key="wellhead_y"
+    )
+
+with coord_col3:
+    coordinate_system = st.text_input(
+        "Система координат",
+        placeholder="Например, МСК или WGS 84",
+        key="coordinate_system"
+    )
 
 # -------------------------------------------------
 # Абсолютная отметка устья
@@ -2849,6 +2897,139 @@ if geology_source == "Справочники и ручной ввод":
             )
 
             # -----------------------------------------
+            # Предварительные рекомендации по буримости
+            # -----------------------------------------
+
+            drillability_classifications = (
+                geo_db.get_drillability_classifications()
+            )
+
+            if lithology_ids:
+
+                st.markdown(
+                    "#### Предварительные рекомендации "
+                    "по категориям буримости"
+                )
+
+                for rock_id in lithology_ids:
+
+                    for classification in drillability_classifications:
+
+                        recommendation = (
+                            geo_db.get_recommended_drillability(
+                                rock_id,
+                                drilling_method,
+                                classification["id"]
+                            )
+                        )
+
+                        with st.container(border=True):
+
+                            st.markdown(
+                                f'**{lithology_options[rock_id]}**'
+                            )
+
+                            st.caption(
+                                recommendation[
+                                    "classification_name"
+                                ]
+                            )
+
+                            if recommendation[
+                                "recommendation_available"
+                            ]:
+
+                                categories_text = ", ".join(
+                                    recommendation["categories"]
+                                )
+
+                                if recommendation[
+                                    "recommendation_status"
+                                ] == "mapping_requires_review":
+
+                                    st.warning(
+                                        "Предварительные категории: "
+                                        f"{categories_text}. "
+                                        "Сопоставление требует проверки."
+                                    )
+
+                                else:
+
+                                    st.info(
+                                        "Предварительные категории: "
+                                        f"{categories_text}"
+                                    )
+
+                            else:
+
+                                status = recommendation[
+                                    "recommendation_status"
+                                ]
+
+                                if status == "unmapped":
+
+                                    st.warning(
+                                        "Рекомендация отсутствует: "
+                                        "порода не сопоставлена "
+                                        "с исходной классификацией."
+                                    )
+
+                                elif status == "method_mismatch":
+
+                                    st.warning(
+                                        "Рекомендация отсутствует: "
+                                        "классификация не соответствует "
+                                        "выбранному способу бурения."
+                                    )
+
+                                else:
+
+                                    st.info(
+                                        recommendation[
+                                            "applicability"
+                                        ]["message"]
+                                    )
+
+                            for entry in recommendation[
+                                "source_entries"
+                            ]:
+
+                                st.caption(
+                                    "Исходная запись: "
+                                    + entry["source_description"]
+                                    + " — "
+                                    + ", ".join(
+                                        entry["categories"]
+                                    )
+                                )
+
+                            source = recommendation["source"]
+
+                            st.caption(
+                                f'Источник: {source["organization"]}, '
+                                f'{source["author"]}, '
+                                f'{source["year"]}. '
+                                f'{source["table"]}, '
+                                f'печатная страница '
+                                f'{source["printed_page"]}.'
+                            )
+
+                            if source.get("scope_note"):
+
+                                st.caption(
+                                    source["scope_note"]
+                                )
+
+                            for limitation in source.get(
+                                "limitations",
+                                []
+                            ):
+
+                                st.caption(
+                                    "• " + limitation
+                                )
+
+            # -----------------------------------------
             # Процентный состав пород
             # -----------------------------------------
 
@@ -4131,6 +4312,11 @@ if geology_source == "Справочники и ручной ввод":
 
             project_data["rig_type"] = rig_type
 
+            project_data["well_address"] = well_address
+            project_data["wellhead_x"] = wellhead_x
+            project_data["wellhead_y"] = wellhead_y
+            project_data["coordinate_system"] = coordinate_system
+
             project_json = json.dumps(
                 project_data,
                 ensure_ascii=False,
@@ -4238,10 +4424,32 @@ if geology_source == "Справочники и ручной ввод":
                         "drilling_method"
                     ),
 
+
                     "rig_type": project_data.get(
                         "rig_type",
                         ""
+                    ),
+
+                    "well_address": project_data.get(
+                        "well_address",
+                        ""
+                    ),
+
+                    "wellhead_x": project_data.get(
+                        "wellhead_x",
+                        ""
+                    ),
+
+                    "wellhead_y": project_data.get(
+                        "wellhead_y",
+                        ""
+                    ),
+
+                    "coordinate_system": project_data.get(
+                        "coordinate_system",
+                        ""
                     )
+
                 }
 
                 st.session_state["geology_layers"] = [
