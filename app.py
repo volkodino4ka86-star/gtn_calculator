@@ -2874,15 +2874,13 @@ if geology_source == "Справочники и ручной ввод":
                 for x in drillability_ids
             )
 
+            
             # -----------------------------------------
             # Физико-механические свойства
             # -----------------------------------------
 
             st.markdown("#### Физико-механические свойства")
 
-            rock_properties = dict(
-                layer.get("rock_properties", {})
-            )
             rock_properties = dict(
                 layer.get("rock_properties", {})
             )
@@ -2903,40 +2901,259 @@ if geology_source == "Справочники и ручной ввод":
                     "uniaxial_compressive_strength"
                 ] = legacy_strength
 
-            prop_col1, prop_col2, prop_col3 = st.columns(3)
+            # Загружаем справочник свойств
 
-            with prop_col1:
-                density = st.number_input(
-                    "Плотность, кг/м³",
-                    min_value=0.0,
-                    value=float(rock_properties.get("density", 0.0)),
-                    step=50.0,
-                    key=f"geo_density_{layer_id}"
+            rock_property_groups = geo_db.get_rock_properties()
+
+            rock_property_catalog = [
+                prop
+                for group in rock_property_groups
+                for prop in group.get("properties", [])
+            ]
+
+            unit_labels = {
+                "kg/m3": "кг/м³",
+                "%": "%",
+                "MPa": "МПа",
+                "GPa": "ГПа",
+                "dimensionless": "безразмерный",
+                "class": ""
+            }
+
+            active_properties = [
+                prop
+                for prop in rock_property_catalog
+                if prop["id"] in rock_properties
+            ]
+
+            edited_rock_properties = dict(rock_properties)
+
+            remove_property_id = None
+
+            # Отображение добавленных свойств
+
+            if not active_properties:
+                st.caption(
+                    "Физико-механические свойства пока не добавлены."
                 )
 
-            with prop_col2:
-                porosity = st.number_input(
-                    "Пористость, %",
-                    min_value=0.0,
-                    max_value=100.0,
-                    value=float(rock_properties.get("porosity", 0.0)),
-                    step=1.0,
-                    key=f"geo_porosity_{layer_id}"
+            for prop in active_properties:
+
+                property_id = prop["id"]
+                property_name = prop.get("name", property_id)
+                property_unit = prop.get("unit", "")
+
+                unit_label = unit_labels.get(
+                    property_unit,
+                    property_unit
                 )
 
-            with prop_col3:
-                strength = st.number_input(
-                    "Предел прочности при одноосном сжатии, МПа",
-                    min_value=0.0,
-                    value=float(
-                        rock_properties.get(
-                            "uniaxial_compressive_strength",
-                        0.0
+                field_label = (
+                    f"{property_name}, {unit_label}"
+                    if unit_label
+                    else property_name
+                )
+
+                version_key = (
+                    f"geo_rock_prop_version_{layer_id}_{property_id}"
+                )
+
+                if version_key not in st.session_state:
+                    st.session_state[version_key] = 0
+
+                widget_key = (
+                    f"geo_rock_prop_{layer_id}_{property_id}_"
+                    f"{st.session_state[version_key]}"
+                )
+
+                prop_col, remove_col = st.columns([5, 1])
+
+                with prop_col:
+
+                    if property_unit == "class":
+
+                        class_options = (
+                            ["Не задано"]
+                            + prop.get("allowed_values", [])
+                        )
+
+                        stored_value = rock_properties.get(
+                            property_id
+                        )
+
+                        class_index = (
+                            class_options.index(stored_value)
+                            if stored_value in class_options
+                            else 0
+                        )
+
+                        selected_value = st.selectbox(
+                            field_label,
+                            options=class_options,
+                            index=class_index,
+                            key=widget_key
+                        )
+
+                        edited_rock_properties[property_id] = (
+                            None
+                            if selected_value == "Не задано"
+                            else selected_value
+                        )
+
+                    else:
+
+                        
+                        stored_value = rock_properties.get(
+                            property_id
+                        )
+
+                        if stored_value is None:
+                            stored_value = prop.get("default")
+
+                        if stored_value is None:
+                            min_value = prop.get("min")
+
+                            stored_value = (
+                                float(min_value)
+                                if min_value is not None
+                                else 0.0
+                            )
+
+
+                        if property_id == "density":
+                            step_value = 50.0
+                        elif property_unit == "GPa":
+                            step_value = 0.1
+                        elif property_id == "poisson_ratio":
+                            step_value = 0.01
+                        else:
+                            step_value = 1.0
+
+                        number_kwargs = {
+                            "label": field_label,
+                            "value": float(stored_value),
+                            "step": step_value,
+                            "key": widget_key
+                        }
+
+                        if prop.get("min") is not None:
+                            number_kwargs["min_value"] = float(
+                                prop["min"]
+                            )
+
+                        if prop.get("max") is not None:
+                            number_kwargs["max_value"] = float(
+                                prop["max"]
+                            )
+
+                        edited_rock_properties[property_id] = (
+                            st.number_input(**number_kwargs)
+                        )
+
+                with remove_col:
+
+                    if st.button(
+                        "Удалить",
+                        key=f"geo_remove_prop_{layer_id}_{property_id}"
+                    ):
+                        remove_property_id = property_id
+
+            # Удаление выбранного свойства
+
+            if remove_property_id is not None:
+
+                edited_rock_properties.pop(
+                    remove_property_id,
+                    None
+                )
+
+                version_key = (
+                    f"geo_rock_prop_version_"
+                    f"{layer_id}_{remove_property_id}"
+                )
+
+                st.session_state[version_key] = (
+                    int(st.session_state[version_key]) + 1
+                )
+
+                st.session_state["geology_layers"][i][
+                    "rock_properties"
+                ] = edited_rock_properties
+
+                st.rerun()
+
+            # Формирование списка доступных свойств
+
+            available_properties = [
+                prop
+                for prop in rock_property_catalog
+                if prop["id"] not in edited_rock_properties
+            ]
+
+            if available_properties:
+
+                available_ids = [
+                    prop["id"]
+                    for prop in available_properties
+                ]
+
+                available_names = {
+                    prop["id"]: prop.get("name", prop["id"])
+                    for prop in available_properties
+                }
+
+                add_version_key = (
+                    f"geo_add_prop_version_{layer_id}"
+                )
+
+                if add_version_key not in st.session_state:
+                    st.session_state[add_version_key] = 0
+
+                add_widget_key = (
+                    f"geo_add_prop_select_{layer_id}_"
+                    f"{st.session_state[add_version_key]}"
+                )
+
+                add_col, add_button_col = st.columns([4, 1])
+
+                with add_col:
+
+                    selected_property_id = st.selectbox(
+                        "Выберите свойство",
+                        options=available_ids,
+                        format_func=lambda x: available_names[x],
+                        key=add_widget_key
                     )
-                ),
-                    step=1.0,
-                    key=f"geo_strength_{layer_id}"
+
+                with add_button_col:
+
+                    if st.button(
+                        "Добавить свойство",
+                        key=(
+                            f"geo_add_prop_button_{layer_id}_"
+                            f"{st.session_state[add_version_key]}"
+                        ),
+                        use_container_width=True
+                    ):
+
+                        edited_rock_properties[
+                            selected_property_id
+                        ] = None
+
+                        st.session_state["geology_layers"][i][
+                            "rock_properties"
+                        ] = edited_rock_properties
+
+                        st.session_state[add_version_key] += 1
+
+                        st.rerun()
+
+            else:
+
+                st.caption(
+                    "Все свойства из справочника добавлены."
                 )
+
 
             # -----------------------------------------
             # Водоносность и пластовые характеристики
@@ -3102,12 +3319,7 @@ if geology_source == "Справочники и ручной ввод":
                     "status": "project_input"
                 },
 
-                "rock_properties": {
-                    **rock_properties,
-                    "density": density,
-                    "porosity": porosity,
-                    "uniaxial_compressive_strength": strength
-                },
+                "rock_properties": edited_rock_properties,
 
                 "reservoir_properties": {
                     "pressure_mpa": pressure,
