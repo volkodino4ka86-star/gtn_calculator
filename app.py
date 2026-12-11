@@ -2727,9 +2727,16 @@ if geology_source == "Справочники и ручной ввод":
         for item in lithology_items
     }
 
+
     drillability_intervals = geo_db.get_reference(
         "drillability"
     ).get("intervals", [])
+
+    drillability_options = {
+        item["id"]: item["name"]
+        for item in drillability_items
+    }
+
 
     if drillability_intervals:
 
@@ -3246,6 +3253,7 @@ if geology_source == "Справочники и ручной ввод":
                             None
                         )
 
+
             # -----------------------------------------
             # Категории пород по буримости
             # -----------------------------------------
@@ -3258,13 +3266,56 @@ if geology_source == "Справочники и ручной ввод":
                 "category_ids", []
             )
 
+            old_display = old_drillability.get(
+                "display", ""
+            )
+
+            legacy_category_map = {}
+
+            for interval in drillability_intervals:
+
+                legacy_category_map[
+                    interval["id"]
+                ] = interval["category_ids"]
+
+                legacy_category_map[
+                    interval["display"]
+                ] = interval["category_ids"]
+
+            migrated_categories = []
+
+            for old_category in old_categories:
+
+                if old_category in drillability_options:
+
+                    migrated_categories.append(
+                        old_category
+                    )
+
+                elif old_category in legacy_category_map:
+
+                    migrated_categories.extend(
+                        legacy_category_map[old_category]
+                    )
+
+            if not old_categories and old_display:
+
+                if old_display in legacy_category_map:
+
+                    migrated_categories.extend(
+                        legacy_category_map[old_display]
+                    )
+
+            migrated_categories = list(dict.fromkeys(
+                category
+                for category in migrated_categories
+                if category in drillability_options
+            ))
+
             drillability_ids = st.multiselect(
                 "Категории пород по буримости",
                 options=list(drillability_options.keys()),
-                default=[
-                    x for x in old_categories
-                    if x in drillability_options
-                ],
+                default=migrated_categories,
                 format_func=lambda x: drillability_options[x],
                 key=f"geo_drill_{layer_id}"
             )
@@ -3273,6 +3324,11 @@ if geology_source == "Справочники и ручной ввод":
                 drillability_options[x]
                 for x in drillability_ids
             )
+
+            if not drillability_ids and old_display:
+
+                drillability_display = old_display
+
 
             
             # -----------------------------------------
