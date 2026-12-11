@@ -1,0 +1,135 @@
+
+{
+    "classification_id": "rotary_sof_mgri_2022",
+    "source_table": "Таблица 8",
+    "source_page": 31,
+    "title": "Категории пород по буримости для вращательного бурения",
+    "category_system": "I-XII",
+    "entries": [
+        {
+            "id": "r001",
+            "source_description": "Торф и растительный слой",
+            "categories": ["I", "II"]
+        },
+        {
+            "id": "r002",
+            "source_description": "Лёсс, пески, ил, трепел, мел",
+            "categories": ["I", "II"]
+        },
+        {
+            "id": "r003",
+            "source_description": "Супеси, суглинки, каменная соль",
+            "categories": ["I", "II", "III"]
+        },
+        {
+            "id": "r004",
+            "source_description": "Сильно выветренные изверженные и метаморфические породы",
+            "categories": ["II"]
+        },
+        {
+            "id": "r005",
+            "source_description": "Глины",
+            "categories": ["II", "III"]
+        },
+        {
+            "id": "r006",
+            "source_description": "Мергели, бурые угли, опоки",
+            "categories": ["II", "III", "IV"]
+        },
+        {
+            "id": "r007",
+            "source_description": "Алевролиты, каменные угли",
+            "categories": ["III", "IV", "V", "VI"]
+        },
+        {
+            "id": "r008",
+            "source_description": "Марганцевые и окисленные железные руды",
+            "categories": ["III", "IV"]
+        },
+        {
+            "id": "r009",
+            "source_description": "Каолин первичный, бокситы",
+            "categories": ["IV"]
+        },
+        {
+            "id": "r010",
+            "source_description": "Песчаники, известняки",
+            "categories": ["IV", "V", "VI"]
+        },
+        {
+            "id": "r011",
+            "source_description": "Аргиллиты, мраморы, ангидриды",
+            "categories": ["V", "VI"]
+        },
+        {
+            "id": "r012",
+            "source_description": "Выветренные изверженные и метаморфические породы",
+            "categories": ["IV", "V", "VI", "VII", "VIII", "IX"]
+        },
+        {
+            "id": "r013",
+            "source_description": "Сланцы",
+            "categories": ["V", "VI", "VII"]
+        },
+        {
+            "id": "r014",
+            "source_description": "Порфириты, кератофиры, габбро",
+            "categories": ["VI", "VII"]
+        },
+        {
+            "id": "r015",
+            "source_description": "Амфиболиты, пироксениты",
+            "categories": ["VI", "VII"]
+        },
+        {
+            "id": "r016",
+            "source_description": "Кимберлиты, базальты",
+            "categories": ["VII", "VIII"]
+        },
+        {
+            "id": "r017",
+            "source_description": "Андезиты, диориты",
+            "categories": ["VII", "VIII"]
+        },
+        {
+            "id": "r018",
+            "source_description": "Кварциты магнетитовые, гематитовые, скарны",
+            "categories": ["VIII", "IX"]
+        },
+        {
+            "id": "r019",
+            "source_description": "Гнейсы",
+            "categories": ["VIII", "IX"]
+        },
+        {
+            "id": "r020",
+            "source_description": "Гранитогнейсы, песчаники сливные кварцевые",
+            "categories": ["IX", "X"]
+        },
+        {
+            "id": "r021",
+            "source_description": "Граниты, пегматиты, гранодиориты",
+            "categories": ["IX", "X"]
+        },
+        {
+            "id": "r022",
+            "source_description": "Конгломераты",
+            "categories": ["IX", "X"]
+        },
+        {
+            "id": "r023",
+            "source_description": "Альбитофиры, роговики",
+            "categories": ["X", "XI"]
+        },
+        {
+            "id": "r024",
+            "source_description": "Джеспилиты, яшмовые и корундовые породы",
+            "categories": ["XI", "XII"]
+        },
+        {
+            "id": "r025",
+            "source_description": "Кремень",
+            "categories": ["XII"]
+        }
+    ]
+}

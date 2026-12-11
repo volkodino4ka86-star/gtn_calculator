@@ -1,0 +1,30 @@
+
+{
+    "classifications": [
+        {
+            "id": "rotary_sof_mgri_2022",
+            "name": "Категории пород по буримости для вращательного бурения",
+            "short_name": "СОФ МГРИ 2022",
+            "source_type": "methodical_guidelines",
+            "organization": "Старооскольский филиал МГРИ",
+            "author": "С. В. Мироненко",
+            "year": 2022,
+            "table": "Таблица 8",
+            "printed_page": 31,
+            "drilling_method": "rotary",
+            "category_min": 1,
+            "category_max": 12,
+            "category_format": "roman",
+            "data_file": "rotary_sof_mgri_2022.json",
+            "source_url": "https://sofmgri.ru/ru/sveden/files/vim/metodicheskie_ukazaniya_KP_proektirovanie_burovogo_oborudovaniya.pdf",
+            "scope_note": "Классификация для вращательного бурения согласно формулировке таблицы 8. Конкретная разновидность вращательного бурения в таблице отдельно не уточняется.",
+            "limitations": [
+                "Методические указания учебного назначения, не универсальный нормативный документ.",
+                "Категории нельзя автоматически переносить на другие способы бурения.",
+                "Диапазон категорий сохраняется без выбора единственной категории.",
+                "Применимость к конкретной технологии бурения требует инженерной проверки."
+            ],
+            "transcription_status": "draft_transcribed_not_independently_verified"
+        }
+    ]
+}
