@@ -558,9 +558,9 @@ class GeologyLayer:
 
         self.stratigraphy_id = stratigraphy_id
         self.lithology_ids = list(lithology_ids or [])
-        self.lithology_conditions = copy.deepcopy(
+        self.lithology_conditions = _optional_dict(
             lithology_conditions
-        )        
+        )       
 
         self.drillability = copy.deepcopy(
             drillability or {}

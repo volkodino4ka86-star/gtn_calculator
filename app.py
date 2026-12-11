@@ -2743,6 +2743,7 @@ if geology_source == "Справочники и ручной ввод":
                 "to_m": min(last_depth + 100, float(total_depth)),
                 "stratigraphy_id": None,
                 "lithology_ids": [],
+                "lithology_conditions": {},
                 "drillability": {
                     "display": "",
                     "category_ids": [],
@@ -2845,6 +2846,133 @@ if geology_source == "Справочники и ручной ввод":
                 format_func=lambda x: lithology_options[x],
                 key=f"geo_lith_{layer_id}"
             )
+
+            # -----------------------------------------
+            # Характеристики состояния отдельных пород
+            # -----------------------------------------
+
+            condition_catalog = geo_db.get_reference(
+                "lithology"
+            ).get("condition_properties", {})
+
+            old_lithology_conditions = layer.get(
+                "lithology_conditions",
+                {}
+            )
+
+            if not isinstance(old_lithology_conditions, dict):
+                old_lithology_conditions = {}
+
+            # Оставляем характеристики только выбранных пород
+
+            edited_lithology_conditions = {
+                rock_id: dict(
+                    old_lithology_conditions.get(rock_id, {})
+                )
+                for rock_id in lithology_ids
+                if isinstance(
+                    old_lithology_conditions.get(rock_id, {}),
+                    dict
+                )
+            }
+
+            # Формируем отдельную карточку каждой породы
+
+            for rock_id in lithology_ids:
+
+                applicable_properties = [
+                    (property_id, property_data)
+                    for property_id, property_data
+                    in condition_catalog.items()
+                    if rock_id in property_data.get(
+                        "applicable_rocks",
+                        []
+                    )
+                ]
+
+                if not applicable_properties:
+                    continue
+
+                with st.container(border=True):
+
+                    st.markdown(
+                        f"**Характеристики: {lithology_options[rock_id]}**"
+                    )
+
+                    rock_condition_values = dict(
+                        edited_lithology_conditions.get(
+                            rock_id,
+                            {}
+                        )
+                    )
+
+                    for property_id, property_data in applicable_properties:
+
+                        property_name = property_data.get(
+                            "name",
+                            property_id
+                        )
+
+                        property_values = property_data.get(
+                            "values",
+                            []
+                        )
+
+                        if property_data.get("type") != "select":
+                            continue
+
+                        if not property_values:
+                            continue
+
+                        stored_value = rock_condition_values.get(
+                            property_id
+                        )
+
+                        options = [
+                            "Не задано"
+                        ] + property_values
+
+                        selected_index = (
+                            options.index(stored_value)
+                            if stored_value in property_values
+                            else 0
+                        )
+
+                        selected_value = st.selectbox(
+                            property_name,
+                            options=options,
+                            index=selected_index,
+                            key=(
+                                f"geo_condition_{layer_id}_"
+                                f"{rock_id}_{property_id}"
+                            )
+                        )
+
+                        if selected_value == "Не задано":
+
+                            rock_condition_values.pop(
+                                property_id,
+                                None
+                            )
+
+                        else:
+
+                            rock_condition_values[property_id] = (
+                                selected_value
+                            )
+
+                    if rock_condition_values:
+
+                        edited_lithology_conditions[rock_id] = (
+                            rock_condition_values
+                        )
+
+                    else:
+
+                        edited_lithology_conditions.pop(
+                            rock_id,
+                            None
+                        )
 
             # -----------------------------------------
             # Категории пород по буримости
@@ -3312,7 +3440,7 @@ if geology_source == "Справочники и ручной ввод":
 
                 "stratigraphy_id": stratigraphy_id,
                 "lithology_ids": lithology_ids,
-
+                "lithology_conditions": edited_lithology_conditions,
                 "drillability": {
                     "display": drillability_display,
                     "category_ids": drillability_ids,
