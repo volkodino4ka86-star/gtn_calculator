@@ -130,7 +130,8 @@ def get_core_geology(layers):
         strat_item = stratigraphy.get(strat_id, {})
 
         formation = (
-            strat_item.get("code")
+            layer.get("stratigraphic_index")
+            or strat_item.get("code")
             or strat_item.get("name")
             or ""
         )
@@ -2736,7 +2737,10 @@ if geology_source == "Справочники и ручной ввод":
         ).strip(" —")
         for item in stratigraphy_items
     }
-
+    stratigraphy_code_by_id = {
+        item["id"]: item.get("code") or item["id"]
+        for item in stratigraphy_items
+    }
     lithology_options = {
         item["id"]: item["name"]
         for item in lithology_items
@@ -2842,6 +2846,7 @@ if geology_source == "Справочники и ручной ввод":
                 "from_m": last_depth,
                 "to_m": min(last_depth + 100, float(total_depth)),
                 "stratigraphy_id": None,
+                "stratigraphic_index": None,
                 "lithology_ids": [],
                 "lithology_conditions": {},
                 "lithology_composition": {},
@@ -2887,8 +2892,38 @@ if geology_source == "Справочники и ручной ввод":
             make_layer_id(i)
         )
 
+        stratigraphy_widget_key = (
+            f"geo_strat_index_{layer_id}"
+        )
+
+        if stratigraphy_widget_key in st.session_state:
+
+            current_layer_name = (
+                st.session_state[stratigraphy_widget_key]
+            )
+
+        else:
+
+            current_layer_name = (
+                layer.get("stratigraphic_index")
+                or stratigraphy_code_by_id.get(
+                    layer.get("stratigraphy_id"),
+                    ""
+                )
+            )
+
+        current_layer_name = (
+            str(current_layer_name).strip()
+        )
+
+        layer_title = (
+            current_layer_name
+            if current_layer_name
+            else f"Слой {i + 1}"
+        )
+
         with st.expander(
-            f'Слой {i + 1}: '
+            f'{layer_title}: '
             f'{layer["from_m"]:.0f}–{layer["to_m"]:.0f} м',
             expanded=False
         ):
@@ -2915,22 +2950,26 @@ if geology_source == "Справочники и ручной ввод":
                     key=f"geo_to_{layer_id}"
                 )
 
-            # Стратиграфия
+            # Стратиграфический индекс
 
-            strat_keys = list(stratigraphy_options.keys())
+            old_stratigraphic_index = (
+                layer.get("stratigraphic_index")
+            )
 
-            old_strat = layer.get("stratigraphy_id")
+            if not old_stratigraphic_index:
 
-            stratigraphy_id = st.selectbox(
+                old_stratigraphic_index = (
+                    stratigraphy_code_by_id.get(
+                        layer.get("stratigraphy_id"),
+                        ""
+                    )
+                )
+
+            stratigraphic_index = st.text_input(
                 "Стратиграфический индекс",
-                options=strat_keys,
-                format_func=lambda x: stratigraphy_options[x],
-                index=(
-                    strat_keys.index(old_strat)
-                    if old_strat in strat_keys else None
-                ),
-                placeholder="Выберите индекс",
-                key=f"geo_strat_{layer_id}"
+                value=old_stratigraphic_index or "",
+                placeholder="Например, Q₄, N₁, K₂",
+                key=f"geo_strat_index_{layer_id}"
             )
 
             # Литология
@@ -3800,8 +3839,12 @@ if geology_source == "Справочники и ручной ввод":
                 "id": layer_id,
                 "from_m": float(from_m),
                 "to_m": float(to_m),
-
-                "stratigraphy_id": stratigraphy_id,
+                "stratigraphy_id": layer.get(
+                    "stratigraphy_id"
+                ),
+                "stratigraphic_index": (
+                    stratigraphic_index.strip() or None
+                ),
                 "lithology_ids": lithology_ids,
                 "lithology_conditions": edited_lithology_conditions,
                 "lithology_composition": edited_lithology_composition,

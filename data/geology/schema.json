@@ -32,6 +32,7 @@
     "from_m": "number",
     "to_m": "number",
     "stratigraphy_id": "string",
+	"stratigraphic_index": "string or null",
     "lithology_ids": "array",
     "drillability": "object",
     "rock_properties": "object",

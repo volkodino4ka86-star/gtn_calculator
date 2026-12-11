@@ -1257,7 +1257,8 @@ class GeologyLayer:
         source=None,
         hydrogeological_role="unknown",
         lithology_conditions=None,
-        lithology_composition=None
+        lithology_composition=None,
+        stratigraphic_index=None
     ):
 
         self.id = str(layer_id)
@@ -1266,6 +1267,12 @@ class GeologyLayer:
         self.to_m = _finite_float(to_m, "to_m")
 
         self.stratigraphy_id = stratigraphy_id
+        self.stratigraphic_index = (
+            str(stratigraphic_index).strip()
+            if stratigraphic_index is not None
+            and str(stratigraphic_index).strip()
+            else None
+        )
         self.lithology_ids = list(lithology_ids or [])
         self.lithology_conditions = _optional_dict(
             lithology_conditions
@@ -1382,6 +1389,9 @@ class GeologyLayer:
             from_m=data.get("from_m"),
             to_m=data.get("to_m"),
             stratigraphy_id=data.get("stratigraphy_id"),
+            stratigraphic_index=data.get(
+                "stratigraphic_index"
+            ),
             lithology_ids=data.get("lithology_ids", []),
             drillability=data.get("drillability"),
             rock_properties=data.get("rock_properties"),
@@ -1414,6 +1424,7 @@ class GeologyLayer:
             "to_m": self.to_m,
             "thickness_m": self.thickness_m,
             "stratigraphy_id": self.stratigraphy_id,
+            "stratigraphic_index": self.stratigraphic_index,
             "lithology_ids": copy.deepcopy(
                 self.lithology_ids
             ),
