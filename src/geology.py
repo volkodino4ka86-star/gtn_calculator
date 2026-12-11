@@ -547,7 +547,8 @@ class GeologyLayer:
         complications=None,
         notes=None,
         source=None,
-        hydrogeological_role="unknown"
+        hydrogeological_role="unknown",
+        lithology_conditions=None
     ):
 
         self.id = str(layer_id)
@@ -557,6 +558,9 @@ class GeologyLayer:
 
         self.stratigraphy_id = stratigraphy_id
         self.lithology_ids = list(lithology_ids or [])
+        self.lithology_conditions = copy.deepcopy(
+            lithology_conditions
+        )        
 
         self.drillability = copy.deepcopy(
             drillability or {}
@@ -666,6 +670,10 @@ class GeologyLayer:
             hydrogeological_role=data.get(
                 "hydrogeological_role",
                 "unknown"
+            ),
+            lithology_conditions=data.get(
+                "lithology_conditions",
+                {}
             )
         )
 
@@ -679,6 +687,9 @@ class GeologyLayer:
             "stratigraphy_id": self.stratigraphy_id,
             "lithology_ids": copy.deepcopy(
                 self.lithology_ids
+            ),
+            "lithology_conditions": copy.deepcopy(
+                self.lithology_conditions
             ),
             "drillability": copy.deepcopy(
                 self.drillability
@@ -1211,6 +1222,10 @@ def import_geology_csv(
                     ),
 
                     "lithology_ids": lithology_ids,
+                    "lithology_conditions": parse_json_field(
+                        row.get("lithology_conditions"),
+                        {}
+                    ),
 
                     "drillability": parse_json_field(
                         row.get("drillability"),
@@ -1314,6 +1329,7 @@ def export_geology_csv(
         "to_m",
         "stratigraphy_id",
         "lithology_ids",
+        "lithology_conditions",
         "drillability",
         "rock_properties",
         "reservoir_properties",
@@ -1372,7 +1388,9 @@ def export_geology_csv(
                     "lithology_ids": "|".join(
                         layer.lithology_ids
                     ),
-
+                    "lithology_conditions": json_value(
+                        layer.lithology_conditions
+                    ),
                     "drillability": json_value(
                         layer.drillability
                     ),

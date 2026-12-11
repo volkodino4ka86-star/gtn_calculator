@@ -84,6 +84,7 @@
       "components": ["limestone", "dolomite", "gypsum", "anhydrite"]
     }
   ],
+  
   "properties": [
     "grain_size",
     "cementation",
@@ -91,5 +92,103 @@
     "fracturing",
     "weathering",
     "water_saturation"
-  ]
+  ],
+  "condition_properties": {
+    "grain_size": {
+      "name": "Гранулометрический состав",
+      "type": "select",
+      "values": [
+        "Грубозернистый",
+        "Крупнозернистый",
+        "Среднезернистый",
+        "Мелкозернистый",
+        "Тонкозернистый"
+      ],
+      "applicable_rocks": [
+        "sand",
+        "sand_loose",
+        "gravel"
+      ],
+      "note": "Предварительная описательная характеристика. Не заменяет результаты гранулометрического анализа."
+    },
+    "cementation": {
+      "name": "Степень цементации",
+      "type": "select",
+      "values": [
+        "Несцементированная",
+        "Слабая",
+        "Средняя",
+        "Сильная"
+      ],
+      "applicable_rocks": [
+        "sandstone",
+        "siltstone",
+        "conglomerate",
+        "breccia"
+      ]
+    },
+    "weathering": {
+      "name": "Степень выветрелости",
+      "type": "select",
+      "values": [
+        "Свежая",
+        "Слабовыветрелая",
+        "Умеренно выветрелая",
+        "Сильно выветрелая",
+        "Полностью выветрелая"
+      ],
+      "applicable_rocks": [
+        "sandstone",
+        "siltstone",
+        "argillite",
+        "conglomerate",
+        "breccia",
+        "limestone",
+        "dolomite",
+        "marl",
+        "gypsum",
+        "anhydrite",
+        "halite",
+        "granite",
+        "basalt",
+        "diabase",
+        "quartzite",
+        "gneiss",
+        "crystalline_schist"
+      ]
+    },
+    "density_state": {
+      "name": "Плотность сложения",
+      "type": "select",
+      "values": [
+        "Рыхлое",
+        "Средней плотности",
+        "Плотное"
+      ],
+      "applicable_rocks": [
+        "sand",
+        "sand_loose",
+        "gravel"
+      ]
+    },
+    "consistency": {
+      "name": "Консистенция",
+      "type": "select",
+      "values": [
+        "Твёрдая",
+        "Полутвёрдая",
+        "Тугопластичная",
+        "Мягкопластичная",
+        "Текучепластичная",
+        "Текучая"
+      ],
+      "applicable_rocks": [
+        "clay",
+        "clay_loose",
+        "loam",
+        "sandy_loam"
+      ]
+    }
+  }
 }
+
