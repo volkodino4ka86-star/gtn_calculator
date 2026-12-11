@@ -2744,6 +2744,7 @@ if geology_source == "Справочники и ручной ввод":
                 "stratigraphy_id": None,
                 "lithology_ids": [],
                 "lithology_conditions": {},
+                "lithology_composition": {},
                 "drillability": {
                     "display": "",
                     "category_ids": [],
@@ -2845,6 +2846,94 @@ if geology_source == "Справочники и ручной ввод":
                 ],
                 format_func=lambda x: lithology_options[x],
                 key=f"geo_lith_{layer_id}"
+            )
+
+            # -----------------------------------------
+            # Процентный состав пород
+            # -----------------------------------------
+
+            old_lithology_composition = layer.get(
+                "lithology_composition",
+                {}
+            )
+
+            if not isinstance(old_lithology_composition, dict):
+                old_lithology_composition = {}
+
+            # Удаляем состояние полей исключённых пород
+
+            for rock_id in lithology_options:
+
+                if rock_id not in lithology_ids:
+
+                    st.session_state.pop(
+                        f"geo_composition_{layer_id}_{rock_id}",
+                        None
+                    )
+
+            edited_lithology_composition = {}
+
+            if lithology_ids:
+
+                st.markdown("#### Процентный состав пород")
+
+                with st.container(border=True):
+
+                    for rock_id in lithology_ids:
+
+                        stored_percentage = float(
+                            old_lithology_composition.get(
+                                rock_id,
+                                0.0
+                            )
+                        )
+
+                        percentage = st.number_input(
+                            f'{lithology_options[rock_id]}, %',
+                            min_value=0.0,
+                            max_value=100.0,
+                            value=stored_percentage,
+                            step=1.0,
+                            format="%.1f",
+                            key=(
+                                f"geo_composition_{layer_id}_"
+                                f"{rock_id}"
+                            )
+                        )
+
+                        edited_lithology_composition[rock_id] = (
+                            float(percentage)
+                        )
+
+                    total_percentage = round(
+                        sum(edited_lithology_composition.values()),
+                        1
+                    )
+
+                    st.metric(
+                        "Суммарное содержание пород",
+                        f"{total_percentage:.1f}%"
+                    )
+
+                    if abs(total_percentage - 100.0) > 0.05:
+
+                        st.warning(
+                            f"Сумма содержания составляет "
+                            f"{total_percentage:.1f}%. "
+                            "Для полного состава необходимо 100%."
+                        )
+
+                    else:
+
+                        st.success(
+                            "Состав пород составляет 100%."
+                        )
+
+            # Обновляем данные слоя, чтобы удалённые
+            # компоненты не восстанавливались повторно
+
+            layer["lithology_composition"] = (
+                edited_lithology_composition
             )
 
             # -----------------------------------------
@@ -3441,6 +3530,7 @@ if geology_source == "Справочники и ручной ввод":
                 "stratigraphy_id": stratigraphy_id,
                 "lithology_ids": lithology_ids,
                 "lithology_conditions": edited_lithology_conditions,
+                "lithology_composition": edited_lithology_composition,
                 "drillability": {
                     "display": drillability_display,
                     "category_ids": drillability_ids,
