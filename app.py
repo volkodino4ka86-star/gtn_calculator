@@ -4121,7 +4121,16 @@ if geology_valid and section is not None:
     import matplotlib.pyplot as plt
     import matplotlib.patches as patches
 
-    fig, ax = plt.subplots(figsize=(10, 9))
+    fig, (ax_index, ax) = plt.subplots(
+        1,
+        2,
+        figsize=(10, 9),
+        sharey=True,
+        gridspec_kw={
+            "width_ratios": [0.8, 2.5],
+            "wspace": 0.08
+        }
+    )
 
     colors = [
         "#E6C28B",
@@ -4181,7 +4190,35 @@ if geology_valid and section is not None:
         )
 
         ax.add_patch(rect)
+        # -----------------------------------------
+        # Стратиграфический индекс слева от разреза
+        # -----------------------------------------
 
+        index_rect = patches.Rectangle(
+            (0, top),
+            1,
+            thickness,
+            facecolor="white",
+            edgecolor="black",
+            linewidth=0.8
+        )
+
+        ax_index.add_patch(index_rect)
+
+        stratigraphic_index = (
+            layer.stratigraphic_index or ""
+        )
+
+        if stratigraphic_index:
+
+            ax_index.text(
+                0.5,
+                top + thickness / 2,
+                stratigraphic_index,
+                ha="center",
+                va="center",
+                fontsize=10
+            )
         # -----------------------------------------
         # Гидрогеологическая роль слоя
         # -----------------------------------------
@@ -4244,16 +4281,45 @@ if geology_valid and section is not None:
             fontsize=8,
             title="Гидрогеология"
         )
+    # -----------------------------------------
+    # Настройки стратиграфической колонки
+    # -----------------------------------------
+
+    ax_index.set_xlim(0, 1)
+    ax_index.set_ylim(float(total_depth), 0)
+    ax_index.set_xticks([])
+    ax_index.set_ylabel("Глубина, м")
+
+    ax_index.set_title(
+        "Стратиграфический индекс",
+        fontsize=10
+    )
+
+    # -----------------------------------------
+    # Настройки литологической колонки
+    # -----------------------------------------
+
     ax.set_xlim(0, 1)
     ax.set_ylim(float(total_depth), 0)
 
     ax.set_xticks([])
-    ax.set_ylabel("Глубина, м")
+    ax.tick_params(
+        axis="y",
+        labelleft=False
+    )
 
     ax.set_title(
-        "Геологический разрез скважины",
-        fontsize=13
+        "Литологический разрез",
+        fontsize=10
     )
+
+    depth_ticks = range(
+        0,
+        int(total_depth) + 1,
+        100
+    )
+
+    ax_index.set_yticks(depth_ticks)
 
     ax.grid(
         axis="y",
@@ -4261,12 +4327,8 @@ if geology_valid and section is not None:
         alpha=0.4
     )
 
-    ax.set_yticks(
-        range(0, int(total_depth) + 1, 100)
-    )
-
     fig.tight_layout(
-        rect=[0, 0, 0.75, 1]
+        rect=[0, 0, 0.88, 1]
     )
 
     st.pyplot(fig)
