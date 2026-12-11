@@ -61,12 +61,12 @@ from geology import (
 )
 
 st.set_page_config(
-    page_title="Калькулятор ГТН",
+    page_title="Геолого-технический конструктор скважины",
     page_icon="🛢️",
     layout="wide"
 )
 
-st.title("🛢️ Калькулятор ГТН скважины")
+st.title("🛢️ Геолого-технический конструктор скважины")
 st.caption(
     "Расчёт конструкции, технологических операций, "
     "геологического разреза и цементации"
@@ -1997,7 +1997,8 @@ if filter_locations:
         )
 
         filter_types_text = ", ".join(
-            filter_data["filter_types"]
+            FILTER_TYPES.get(item, item)
+            for item in filter_data["filter_types"]
         ) if filter_data["filter_types"] else "—"
 
         for section in filter_data["sections"]:
@@ -2005,25 +2006,17 @@ if filter_locations:
             if section["location_type"] == "open_hole":
 
                 location_name = "Открытый ствол"
-                casing_id = "—"
 
             else:
 
                 casing_names = []
 
                 for casing in section["casings"]:
-
                     casing_names.append(
-                        f'{casing["name"]} '
-                        f'(ID: {casing["id"]})'
+                        casing["name"]
                     )
 
                 location_name = "; ".join(casing_names)
-
-                casing_id = ", ".join(
-                    str(casing["id"])
-                    for casing in section["casings"]
-                )
 
             location_rows.append({
                 "Тип участка": filter_name,
@@ -2031,8 +2024,7 @@ if filter_locations:
                 "Начало, м": section["from_m"],
                 "Конец, м": section["to_m"],
                 "Длина, м": section["length_m"],
-                "Расположение": location_name,
-                "ID колонн": casing_id
+                "Расположение": location_name
             })
 
     if location_rows:
@@ -2044,6 +2036,7 @@ if filter_locations:
             use_container_width=True,
             hide_index=True
         )
+
 
 # -------------------------------------------------
 
@@ -2314,13 +2307,13 @@ if casing_rows:
             fontsize=8
         )
 
+    
     # -------------------------------------------------
     # ОТОБРАЖЕНИЕ ЦЕМЕНТИРОВАНИЯ
     # -------------------------------------------------
 
     for cement_item in cement_results_for_plot:
 
-        # Ищем колонну, для которой рассчитан цемент
         target_casings = [
             casing
             for casing in casing_rows
@@ -2338,7 +2331,6 @@ if casing_rows:
             continue
 
         target_casing = target_casings[0]
-
         target_key = make_casing_key(target_casing)
 
         if target_key not in casing_positions:
@@ -2357,66 +2349,77 @@ if casing_rows:
 
             if section["space_type"] == "open_hole":
 
-                # Цемент между колонной и стенкой скважины
                 cement_color = "#9DDCF5"
 
-                borehole_left = 0.04
-                borehole_right = 0.96
+                # Используем фактические интервалы бурения
+                for hole_section in open_hole_sections:
 
-                left_width = (
-                    target_x - borehole_left - 0.01
-                )
-
-                right_width = (
-                    borehole_right - target_right - 0.01
-                )
-
-                if left_width > 0:
-                    ax.add_patch(
-                        patches.Rectangle(
-                            (borehole_left, top),
-                            left_width,
-                            bottom - top,
-                            facecolor=cement_color,
-                            edgecolor="none",
-                            zorder=3
-                        )
+                    overlap_top = max(
+                        top,
+                        hole_section["from_m"]
                     )
 
-                if right_width > 0:
-                    ax.add_patch(
-                        patches.Rectangle(
-                            (target_right + 0.01, top),
-                            right_width,
-                            bottom - top,
-                            facecolor=cement_color,
-                            edgecolor="none",
-                            zorder=3
-                        )
+                    overlap_bottom = min(
+                        bottom,
+                        hole_section["to_m"]
                     )
 
-                # Условная стенка открытого ствола
-                ax.plot(
-                    [borehole_left, borehole_left],
-                    [top, bottom],
-                    color="#777777",
-                    linestyle="--",
-                    linewidth=1,
-                    zorder=4
-                )
+                    if overlap_bottom - overlap_top <= tolerance:
+                        continue
 
-                ax.plot(
-                    [borehole_right, borehole_right],
-                    [top, bottom],
-                    color="#777777",
-                    linestyle="--",
-                    linewidth=1,
-                    zorder=4
-                )
+                    hole_width = get_graph_width(
+                        hole_section["bit_mm"]
+                    )
+
+                    borehole_left = (1 - hole_width) / 2
+                    borehole_right = borehole_left + hole_width
+
+                    left_width = (
+                        target_x - borehole_left
+                    )
+
+                    right_width = (
+                        borehole_right - target_right
+                    )
+
+                    # Контур левой части затрубного пространства
+                    if left_width > tolerance:
+
+                        ax.add_patch(
+                            patches.Rectangle(
+                                (
+                                    borehole_left,
+                                    overlap_top
+                                ),
+                                left_width,
+                                overlap_bottom - overlap_top,
+                                facecolor="none",
+                                edgecolor=cement_color,
+                                linewidth=1.5,
+                                zorder=4
+                            )
+                        )
+
+                    # Контур правой части затрубного пространства
+                    if right_width > tolerance:
+
+                        ax.add_patch(
+                            patches.Rectangle(
+                                (
+                                    target_right,
+                                    overlap_top
+                                ),
+                                right_width,
+                                overlap_bottom - overlap_top,
+                                facecolor="none",
+                                edgecolor=cement_color,
+                                linewidth=1.5,
+                                zorder=4
+                            )
+                        )
 
             elif section["space_type"] == "annular":
 
-                # Цемент между соседними колоннами
                 cement_color = "#438FC5"
 
                 previous_type = section.get(
@@ -2436,7 +2439,6 @@ if casing_rows:
                 if not previous_casings:
                     continue
 
-                # Выбираем ближайшую окружающую колонну
                 previous_casing = max(
                     previous_casings,
                     key=lambda x: float(x["to_m"])
@@ -2457,37 +2459,40 @@ if casing_rows:
                     previous_x + previous_width
                 )
 
-                # Левая сторона межтрубного пространства
                 left_start = previous_x + 0.01
                 left_width = target_x - left_start - 0.01
 
-                if left_width > 0:
+                if left_width > tolerance:
+
                     ax.add_patch(
                         patches.Rectangle(
                             (left_start, top),
                             left_width,
                             bottom - top,
-                            facecolor=cement_color,
-                            edgecolor="none",
-                            zorder=3
+                            facecolor="none",
+                            edgecolor=cement_color,
+                            linewidth=1.5,
+                            zorder=4
                         )
                     )
 
-                # Правая сторона межтрубного пространства
                 right_start = target_right + 0.01
+
                 right_width = (
                     previous_right - right_start - 0.01
                 )
 
-                if right_width > 0:
+                if right_width > tolerance:
+
                     ax.add_patch(
                         patches.Rectangle(
                             (right_start, top),
                             right_width,
                             bottom - top,
-                            facecolor=cement_color,
-                            edgecolor="none",
-                            zorder=3
+                            facecolor="none",
+                            edgecolor=cement_color,
+                            linewidth=1.5,
+                            zorder=4
                         )
                     )
 
@@ -2639,6 +2644,7 @@ if casing_rows:
     # УСЛОВНЫЕ ОБОЗНАЧЕНИЯ
     # -------------------------------------------------
 
+    
     legend_items = [
         patches.Patch(
             facecolor="white",
@@ -2654,14 +2660,23 @@ if casing_rows:
             label="Отстойник"
         ),
         patches.Patch(
-            facecolor="#9DDCF5",
+            facecolor="#F4F4F4",
+            edgecolor="#777777",
+            linestyle="--",
+            label="Открытый ствол"
+        ),
+        patches.Patch(
+            facecolor="none",
+            edgecolor="#9DDCF5",
             label="Цемент в открытом стволе"
         ),
         patches.Patch(
-            facecolor="#438FC5",
+            facecolor="none",
+            edgecolor="#438FC5",
             label="Цемент в межтрубном пространстве"
         )
     ]
+
 
     ax.legend(
         handles=legend_items,
