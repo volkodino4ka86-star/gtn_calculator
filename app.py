@@ -3665,6 +3665,7 @@ if geology_source == "Справочники и ручной ввод":
                                         )
                                     )
 
+
                                 if st.button(
                                     "Удалить прослой / линзу",
                                     key=(
@@ -3672,7 +3673,22 @@ if geology_source == "Справочники и ручной ввод":
                                         f"{layer_id}_{uid}"
                                     )
                                 ):
-                                    remove_interbed_uid = uid
+                                    edited_interbeds = [
+                                        item
+                                        for item in old_interbeds
+                                        if item.get("uid") != uid
+                                    ]
+
+                                    edited_lithology_conditions[
+                                        "__interbeds__"
+                                    ] = edited_interbeds
+
+                                    st.session_state["geology_layers"][i][
+                                        "lithology_conditions"
+                                    ] = edited_lithology_conditions
+
+                                    st.rerun()
+
 
                                 edited_interbeds.append({
                                     "uid": uid,
@@ -3739,16 +3755,7 @@ if geology_source == "Справочники и ручной ввод":
             edited_lithology_conditions["__inclusions__"] = (
                 edited_inclusions
             )
-            # Удаляем прослой или линзу по запросу
-
-            if remove_interbed_uid is not None:
-
-                edited_interbeds = [
-                    item
-                    for item in old_interbeds
-                    if item.get("uid") != remove_interbed_uid
-                ]
-
+            
             # Сохраняем прослои и линзы
 
             edited_lithology_conditions["__interbeds__"] = (
