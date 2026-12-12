@@ -1,0 +1,191 @@
+
+{
+  "version": "1.0",
+  "description": "Справочник допустимых обломочных включений и примесей в основных породах.",
+  "source": [
+    {
+      "document": "ГОСТ 25100-2020",
+      "table": "Б.6",
+      "purpose": "Размерные градации обломочных частиц."
+    },
+    {
+      "document": "ГОСТ 25100-2020",
+      "table": "Б.15",
+      "purpose": "Разновидности глинистых грунтов с крупнообломочными включениями."
+    }
+  ],
+  "inclusion_types": [
+    {
+      "id": "rounded_boulders",
+      "name": "Валуны окатанные",
+      "size_group": "boulders_blocks",
+      "shape": "rounded"
+    },
+    {
+      "id": "angular_blocks",
+      "name": "Глыбы неокатанные",
+      "size_group": "boulders_blocks",
+      "shape": "angular"
+    },
+    {
+      "id": "rounded_pebbles",
+      "name": "Галька окатанная",
+      "size_group": "pebbles_crushed_stone",
+      "shape": "rounded"
+    },
+    {
+      "id": "crushed_stone",
+      "name": "Щебень неокатанный",
+      "size_group": "pebbles_crushed_stone",
+      "shape": "angular"
+    },
+    {
+      "id": "rounded_gravel",
+      "name": "Гравий окатанный",
+      "size_group": "gravel_dresva",
+      "shape": "rounded"
+    },
+    {
+      "id": "dresva",
+      "name": "Дресва неокатанная",
+      "size_group": "gravel_dresva",
+      "shape": "angular"
+    },
+    {
+      "id": "sand_particles",
+      "name": "Песчаные частицы",
+      "size_group": "sand_particles",
+      "shape": "not_applicable"
+    },
+    {
+      "id": "silt_particles",
+      "name": "Пылеватые частицы",
+      "size_group": "silt_particles",
+      "shape": "not_applicable"
+    },
+    {
+      "id": "clay_particles",
+      "name": "Глинистые частицы",
+      "size_group": "clay_particles",
+      "shape": "not_applicable"
+    },
+    {
+      "id": "shell_fragments",
+      "name": "Обломки раковин",
+      "size_group": null,
+      "shape": "not_applicable"
+    }
+  ],
+  "host_rules": [
+    {
+      "host_rock_id": "sand",
+      "inclusions": [
+        "rounded_boulders",
+        "angular_blocks",
+        "rounded_pebbles",
+        "crushed_stone",
+        "rounded_gravel",
+        "dresva",
+        "silt_particles",
+        "clay_particles",
+        "shell_fragments"
+      ],
+      "status": "standard",
+      "note": "Допускаются обломочные включения и тонкодисперсные примеси. При значительном содержании мелких частиц необходимо учитывать классификацию грунта."
+    },
+    {
+      "host_rock_id": "sand_loose",
+      "inclusions": [
+        "rounded_boulders",
+        "angular_blocks",
+        "rounded_pebbles",
+        "crushed_stone",
+        "rounded_gravel",
+        "dresva",
+        "silt_particles",
+        "clay_particles",
+        "shell_fragments"
+      ],
+      "status": "standard",
+      "note": "Допускаются обломочные включения и тонкодисперсные примеси."
+    },
+    {
+      "host_rock_id": "sandy_loam",
+      "inclusions": [
+        "rounded_boulders",
+        "angular_blocks",
+        "rounded_pebbles",
+        "crushed_stone",
+        "rounded_gravel",
+        "dresva",
+        "sand_particles",
+        "shell_fragments"
+      ],
+      "status": "standard",
+      "note": "Для крупнообломочных включений учитывать процентные градации ГОСТ 25100-2020."
+    },
+    {
+      "host_rock_id": "loam",
+      "inclusions": [
+        "rounded_boulders",
+        "angular_blocks",
+        "rounded_pebbles",
+        "crushed_stone",
+        "rounded_gravel",
+        "dresva",
+        "sand_particles",
+        "shell_fragments"
+      ],
+      "status": "standard",
+      "note": "Для крупнообломочных включений учитывать процентные градации ГОСТ 25100-2020."
+    },
+    {
+      "host_rock_id": "clay",
+      "inclusions": [
+        "rounded_boulders",
+        "angular_blocks",
+        "rounded_pebbles",
+        "crushed_stone",
+        "rounded_gravel",
+        "dresva",
+        "sand_particles",
+        "shell_fragments"
+      ],
+      "status": "standard",
+      "note": "Для крупнообломочных включений учитывать процентные градации ГОСТ 25100-2020."
+    },
+    {
+      "host_rock_id": "clay_loose",
+      "inclusions": [
+        "rounded_boulders",
+        "angular_blocks",
+        "rounded_pebbles",
+        "crushed_stone",
+        "rounded_gravel",
+        "dresva",
+        "sand_particles",
+        "shell_fragments"
+      ],
+      "status": "standard",
+      "note": "Для крупнообломочных включений учитывать процентные градации ГОСТ 25100-2020."
+    }
+  ],
+  "validation": {
+    "unknown_combination": "warning",
+    "allow_custom_inclusion": true,
+    "require_size_fraction_for_coarse_inclusions": true,
+    "require_percentage": true,
+    "percentage_min": 0,
+    "percentage_max": 100,
+    "percentage_basis": "Не задана универсально. Определяется по виду грунта и применимой методике.",
+    "normative_limits": {
+      "fine_grained_soils_coarse_inclusions": {
+        "document": "ГОСТ 25100-2020",
+        "table": "Б.15",
+        "min_percent": 15,
+        "max_percent": 50,
+        "note": "Границы применяются по соответствующим нормативным разновидностям грунтов. Не являются универсальным диапазоном для всех пород."
+      }
+    }
+  }
+}
