@@ -3170,6 +3170,28 @@ if geology_source == "Справочники и ручной ввод":
                 old_inclusions = []
 
             edited_inclusions = []
+            # Загружаем справочник обломочных включений
+
+            inclusion_catalog = {
+                item["id"]: item
+                for item in geo_db.get_inclusion_types()
+            }
+
+            # Правила допустимых включений для каждой породы
+
+            inclusion_rules_by_host = {
+                rule["host_rock_id"]: rule.get(
+                    "inclusions", []
+                )
+                for rule in geo_db.get_inclusion_rules()
+            }
+
+            # Справочник размерных фракций
+
+            fraction_groups = {
+                group["id"]: group
+                for group in geo_db.get_grain_size_fractions()
+            }
             edited_lithology_conditions = {
                 rock_id: dict(
                     old_lithology_conditions.get(rock_id, {})
