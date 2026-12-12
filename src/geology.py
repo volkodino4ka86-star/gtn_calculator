@@ -1195,12 +1195,17 @@ class GeologyDatabase:
 
         return True
 
+    
     def validate_references(self):
         """Проверка уникальности ID и ссылок между справочниками."""
 
         required = [
             "stratigraphy",
             "lithology",
+            "lithology_symbols",
+            "lithology_inclusions",
+            "lithology_interbeds",
+            "grain_size_fractions",
             "drillability",
             "formations"
         ]
@@ -1210,6 +1215,26 @@ class GeologyDatabase:
                 raise GeologyDatabaseError(
                     f"Отсутствует справочник: {name}"
                 )
+
+        errors = []
+
+        def check_refs(values, known_ids, description):
+            if not isinstance(values, list):
+                errors.append(
+                    f"{description}: ожидается список ID."
+                )
+                return
+
+            for item_id in values:
+                if item_id not in known_ids:
+                    errors.append(
+                        f"{description}: неизвестный ID "
+                        f"{item_id}"
+                    )
+
+        # -------------------------------------------------
+        # 1. ОСНОВНЫЕ ИДЕНТИФИКАТОРЫ
+        # -------------------------------------------------
 
         strat_ids = _unique_ids(
             self.data["stratigraphy"].get(
@@ -1224,11 +1249,342 @@ class GeologyDatabase:
         )
 
         _unique_ids(
-            self.data["drillability"].get("categories", []),
+            self.data["drillability"].get(
+                "categories", []
+            ),
             "drillability"
         )
 
-        errors = []
+        # -------------------------------------------------
+        # 2. ГРАФИЧЕСКИЕ ОБОЗНАЧЕНИЯ
+        # -------------------------------------------------
+
+        symbols_data = self.data["lithology_symbols"]
+
+        symbol_type_ids = _unique_ids(
+            symbols_data.get("symbol_types", []),
+            "lithology_symbols.symbol_types"
+        )
+
+        symbols = symbols_data.get("symbols", [])
+
+        symbol_ids = _unique_ids(
+            symbols,
+            "lithology_symbols.symbols"
+        )
+
+        symbols_by_type = {}
+
+        for symbol in symbols:
+            symbol_id = symbol["id"]
+            symbol_type = symbol.get("type")
+
+            if symbol_type not in symbol_type_ids:
+                errors.append(
+                    f"Графическое обозначение {symbol_id}: "
+                    f"неизвестный тип {symbol_type}."
+                )
+                continue
+
+            symbols_by_type.setdefault(
+                symbol_type, set()
+            ).add(symbol_id)
+
+        missing_rock_symbols = (
+            rock_ids
+            - symbols_by_type.get("lithology", set())
+        )
+
+        extra_rock_symbols = (
+            symbols_by_type.get("lithology", set())
+            - rock_ids
+        )
+
+        for item_id in sorted(missing_rock_symbols):
+            errors.append(
+                f"lithology_symbols: отсутствует "
+                f"обозначение породы {item_id}."
+            )
+
+        for item_id in sorted(extra_rock_symbols):
+            errors.append(
+                f"lithology_symbols: неизвестная "
+                f"основная порода {item_id}."
+            )
+
+        # -------------------------------------------------
+        # 3. ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ
+        # -------------------------------------------------
+
+        inclusions_data = self.data["lithology_inclusions"]
+
+        inclusion_types = inclusions_data.get(
+            "inclusion_types", []
+        )
+
+        inclusion_ids = _unique_ids(
+            inclusion_types,
+            "lithology_inclusions.inclusion_types"
+        )
+
+        missing_inclusion_symbols = (
+            inclusion_ids
+            - symbols_by_type.get("inclusion", set())
+        )
+
+        extra_inclusion_symbols = (
+            symbols_by_type.get("inclusion", set())
+            - inclusion_ids
+        )
+
+        for item_id in sorted(missing_inclusion_symbols):
+            errors.append(
+                f"lithology_symbols: отсутствует "
+                f"обозначение включения {item_id}."
+            )
+
+        for item_id in sorted(extra_inclusion_symbols):
+            errors.append(
+                f"lithology_symbols: неизвестное "
+                f"обломочное включение {item_id}."
+            )
+
+        # -------------------------------------------------
+        # 4. РАЗМЕРНЫЕ ГРУППЫ И ФРАКЦИИ
+        # -------------------------------------------------
+
+        fraction_groups = self.data[
+            "grain_size_fractions"
+        ].get("groups", [])
+
+        fraction_group_ids = _unique_ids(
+            fraction_groups,
+            "grain_size_fractions.groups"
+        )
+
+        for group in fraction_groups:
+            _unique_ids(
+                group.get("fractions", []),
+                f"grain_size_fractions.{group['id']}.fractions"
+            )
+
+        for inclusion in inclusion_types:
+            size_group = inclusion.get("size_group")
+
+            if (
+                size_group is not None
+                and size_group not in fraction_group_ids
+            ):
+                errors.append(
+                    f"Включение {inclusion['id']}: "
+                    f"неизвестная размерная группа "
+                    f"{size_group}."
+                )
+
+        # -------------------------------------------------
+        # 5. ПРАВИЛА СОВМЕСТИМОСТИ ВКЛЮЧЕНИЙ
+        # -------------------------------------------------
+
+        allowed_statuses = {
+            "normative",
+            "engineering_rule",
+            "requires_review"
+        }
+
+        host_rules = inclusions_data.get(
+            "host_rules", []
+        )
+
+        checked_hosts = set()
+
+        for rule in host_rules:
+            host_id = rule.get("host_rock_id")
+
+            if host_id not in rock_ids:
+                errors.append(
+                    f"lithology_inclusions: "
+                    f"неизвестная основная порода {host_id}."
+                )
+
+            if host_id in checked_hosts:
+                errors.append(
+                    f"lithology_inclusions: "
+                    f"повторяется правило для породы {host_id}."
+                )
+
+            checked_hosts.add(host_id)
+
+            checked_inclusions = set()
+
+            for inclusion in rule.get("inclusions", []):
+                inclusion_id = inclusion.get("id")
+                status = inclusion.get("status")
+
+                if inclusion_id not in inclusion_ids:
+                    errors.append(
+                        f"Правило включений для {host_id}: "
+                        f"неизвестное включение {inclusion_id}."
+                    )
+
+                if inclusion_id in checked_inclusions:
+                    errors.append(
+                        f"Правило для {host_id}: "
+                        f"повторяется включение {inclusion_id}."
+                    )
+
+                checked_inclusions.add(inclusion_id)
+
+                if status not in allowed_statuses:
+                    errors.append(
+                        f"Включение {inclusion_id} "
+                        f"для {host_id}: неизвестный статус "
+                        f"{status}."
+                    )
+
+        # -------------------------------------------------
+        # 6. НОРМАТИВНЫЕ ПРОЦЕНТНЫЕ ПРАВИЛА
+        # -------------------------------------------------
+
+        percentage_rules = inclusions_data.get(
+            "normative_percentage_rules", []
+        )
+
+        for rule in percentage_rules:
+            check_refs(
+                rule.get("host_rock_ids", []),
+                rock_ids,
+                "normative_percentage_rules.host_rock_ids"
+            )
+
+            check_refs(
+                rule.get("inclusion_ids", []),
+                inclusion_ids,
+                "normative_percentage_rules.inclusion_ids"
+            )
+
+            _unique_ids(
+                rule.get("rules", []),
+                "normative_percentage_rules.rules"
+            )
+
+        # -------------------------------------------------
+        # 7. ПРОСЛОИ И ЛИНЗЫ
+        # -------------------------------------------------
+
+        interbeds_data = self.data["lithology_interbeds"]
+
+        structures = interbeds_data.get(
+            "structures", []
+        )
+
+        structure_ids = _unique_ids(
+            structures,
+            "lithology_interbeds.structures"
+        )
+
+        for structure_id in structure_ids:
+            if structure_id not in symbol_type_ids:
+                errors.append(
+                    f"lithology_symbols: отсутствует "
+                    f"тип структуры {structure_id}."
+                )
+
+            if structure_id not in symbol_ids:
+                errors.append(
+                    f"lithology_symbols: отсутствует "
+                    f"обозначение структуры {structure_id}."
+                )
+
+            if structure_id not in symbols_by_type.get(
+                structure_id, set()
+            ):
+                errors.append(
+                    f"lithology_symbols: обозначение "
+                    f"{structure_id} имеет неправильный тип."
+                )
+
+        for symbol_type in ("interbed", "lens"):
+            if symbol_type not in structure_ids:
+                if symbol_type in symbols_by_type:
+                    errors.append(
+                        f"lithology_symbols: "
+                        f"неизвестная структура {symbol_type}."
+                    )
+
+        interbed_rules = interbeds_data.get(
+            "host_rules", []
+        )
+
+        checked_hosts = set()
+
+        for rule in interbed_rules:
+            host_id = rule.get("host_rock_id")
+
+            if host_id not in rock_ids:
+                errors.append(
+                    f"lithology_interbeds: "
+                    f"неизвестная основная порода {host_id}."
+                )
+
+            if host_id in checked_hosts:
+                errors.append(
+                    f"lithology_interbeds: "
+                    f"повторяется правило для породы {host_id}."
+                )
+
+            checked_hosts.add(host_id)
+
+            checked_structures = set()
+
+            for structure in rule.get("structures", []):
+                structure_type = structure.get("type")
+
+                if structure_type not in structure_ids:
+                    errors.append(
+                        f"Правило для {host_id}: "
+                        f"неизвестная структура {structure_type}."
+                    )
+
+                if structure_type in checked_structures:
+                    errors.append(
+                        f"Правило для {host_id}: "
+                        f"повторяется структура {structure_type}."
+                    )
+
+                checked_structures.add(structure_type)
+
+                check_refs(
+                    structure.get("allowed_rocks", []),
+                    rock_ids,
+                    f"Правило {structure_type} "
+                    f"для {host_id}.allowed_rocks"
+                )
+
+        # -------------------------------------------------
+        # 8. ГИДРОГЕОЛОГИЧЕСКИЕ РОЛИ ПРОСЛОЕВ
+        # -------------------------------------------------
+
+        hydrogeology = interbeds_data.get(
+            "hydrogeology", {}
+        )
+
+        hydro_roles = _unique_ids(
+            hydrogeology.get("roles", []),
+            "lithology_interbeds.hydrogeology.roles"
+        )
+
+        default_role = hydrogeology.get("default_role")
+
+        if default_role not in hydro_roles:
+            errors.append(
+                "lithology_interbeds: "
+                f"неизвестная роль по умолчанию {default_role}."
+            )
+
+        # -------------------------------------------------
+        # 9. ПРОЕКТЫ ГЕОЛОГИИ
+        # -------------------------------------------------
+
         project_ids = set()
 
         for project in self.get_formation_projects():
@@ -1265,6 +1621,9 @@ class GeologyDatabase:
                             f"порода {rock_id}"
                         )
 
+        # -------------------------------------------------
+        # 10. ИТОГОВАЯ ПРОВЕРКА
+        # -------------------------------------------------
 
         if errors:
             raise GeologyDatabaseError(
@@ -1275,6 +1634,7 @@ class GeologyDatabase:
         self.validate_drillability_classifications()
 
         return True
+
 
 
     def validate_layer_references(self, layer):
