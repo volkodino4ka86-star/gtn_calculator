@@ -1,7 +1,7 @@
 
 {
-  "version": "1.0",
-  "description": "Справочник условных графических обозначений литологических разновидностей и геологических структур.",
+  "version": "1.1",
+  "description": "Единый справочник графических обозначений литологических пород, включений, прослоев и линз.",
   "normative_sources": [
     {
       "id": "gost_r_21_302_2021",
@@ -38,124 +38,208 @@
     {
       "id": "sand",
       "name": "Песок",
-      "type": "lithology",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": "#E8D8A5",
-        "fill": true
-      }
+      "type": "lithology"
+    },
+    {
+      "id": "sand_loose",
+      "name": "Несцементированный песок",
+      "type": "lithology"
+    },
+    {
+      "id": "sandstone",
+      "name": "Песчаник",
+      "type": "lithology"
+    },
+    {
+      "id": "siltstone",
+      "name": "Алевролит",
+      "type": "lithology"
     },
     {
       "id": "clay",
       "name": "Глина",
-      "type": "lithology",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": "#B7A49A",
-        "fill": true
-      }
+      "type": "lithology"
     },
     {
-      "id": "sandy_loam",
-      "name": "Супесь",
-      "type": "lithology",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": "#D6C39C",
-        "fill": true
-      }
+      "id": "clay_loose",
+      "name": "Мягкая глина",
+      "type": "lithology"
     },
     {
-      "id": "loam",
-      "name": "Суглинок",
-      "type": "lithology",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": "#C7B69E",
-        "fill": true
-      }
+      "id": "argillite",
+      "name": "Аргиллит",
+      "type": "lithology"
+    },
+    {
+      "id": "conglomerate",
+      "name": "Конгломерат",
+      "type": "lithology"
+    },
+    {
+      "id": "breccia",
+      "name": "Брекчия",
+      "type": "lithology"
     },
     {
       "id": "gravel",
       "name": "Гравий",
-      "type": "inclusion",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": null,
-        "fill": false
-      }
+      "type": "lithology"
+    },
+    {
+      "id": "limestone",
+      "name": "Известняк",
+      "type": "lithology"
+    },
+    {
+      "id": "dolomite",
+      "name": "Доломит",
+      "type": "lithology"
+    },
+    {
+      "id": "marl",
+      "name": "Мергель",
+      "type": "lithology"
+    },
+    {
+      "id": "gypsum",
+      "name": "Гипс",
+      "type": "lithology"
+    },
+    {
+      "id": "anhydrite",
+      "name": "Ангидрит",
+      "type": "lithology"
+    },
+    {
+      "id": "halite",
+      "name": "Каменная соль",
+      "type": "lithology"
+    },
+    {
+      "id": "loam",
+      "name": "Суглинок",
+      "type": "lithology"
+    },
+    {
+      "id": "sandy_loam",
+      "name": "Супесь",
+      "type": "lithology"
+    },
+    {
+      "id": "granite",
+      "name": "Гранит",
+      "type": "lithology"
+    },
+    {
+      "id": "basalt",
+      "name": "Базальт",
+      "type": "lithology"
+    },
+    {
+      "id": "diabase",
+      "name": "Диабаз (долерит)",
+      "type": "lithology"
+    },
+    {
+      "id": "quartzite",
+      "name": "Кварцит",
+      "type": "lithology"
+    },
+    {
+      "id": "gneiss",
+      "name": "Гнейс",
+      "type": "lithology"
+    },
+    {
+      "id": "crystalline_schist",
+      "name": "Кристаллический сланец",
+      "type": "lithology"
+    },
+    {
+      "id": "peat",
+      "name": "Торф",
+      "type": "lithology"
+    },
+    {
+      "id": "lignite",
+      "name": "Бурый уголь",
+      "type": "lithology"
+    },
+    {
+      "id": "hard_coal",
+      "name": "Каменный уголь",
+      "type": "lithology"
+    },
+    {
+      "id": "rounded_boulders",
+      "name": "Валуны окатанные",
+      "type": "inclusion"
+    },
+    {
+      "id": "angular_blocks",
+      "name": "Глыбы неокатанные",
+      "type": "inclusion"
     },
     {
       "id": "rounded_pebbles",
       "name": "Галька окатанная",
-      "type": "inclusion",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": null,
-        "fill": false
-      }
+      "type": "inclusion"
     },
     {
       "id": "crushed_stone",
-      "name": "Щебень",
-      "type": "inclusion",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": null,
-        "fill": false
-      }
+      "name": "Щебень неокатанный",
+      "type": "inclusion"
+    },
+    {
+      "id": "rounded_gravel",
+      "name": "Гравий окатанный",
+      "type": "inclusion"
     },
     {
       "id": "dresva",
-      "name": "Дресва",
-      "type": "inclusion",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": null,
-        "fill": false
-      }
+      "name": "Дресва неокатанная",
+      "type": "inclusion"
+    },
+    {
+      "id": "sand_particles",
+      "name": "Песчаные частицы",
+      "type": "inclusion"
+    },
+    {
+      "id": "silt_particles",
+      "name": "Пылеватые частицы",
+      "type": "inclusion"
+    },
+    {
+      "id": "clay_particles",
+      "name": "Глинистые частицы",
+      "type": "inclusion"
+    },
+    {
+      "id": "shell_fragments",
+      "name": "Обломки раковин",
+      "type": "inclusion"
     },
     {
       "id": "interbed",
       "name": "Литологический прослой",
-      "type": "interbed",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": null,
-        "fill": false
-      }
+      "type": "interbed"
     },
     {
       "id": "lens",
       "name": "Литологическая линза",
-      "type": "lens",
-      "normative_status": "pending_verification",
-      "source_id": "gost_r_21_302_2021",
-      "render": {
-        "pattern": null,
-        "color": null,
-        "fill": false
-      }
+      "type": "lens"
     }
   ],
+  "default_render": {
+    "normative_status": "pending_verification",
+    "source_id": "gost_r_21_302_2021",
+    "render": {
+      "pattern": null,
+      "color": null,
+      "fill": true
+    }
+  },
   "rendering": {
     "engine": "matplotlib",
     "background": "#FFFFFF",
@@ -163,6 +247,8 @@
     "outline_width": 0.8,
     "unknown_symbol_behavior": "warning",
     "allow_custom_patterns": true,
-    "preserve_hydrogeological_hatching": true
+    "preserve_hydrogeological_hatching": true,
+    "preserve_lithology_color": true,
+    "symbol_scale": "relative_to_column_width"
   }
 }
