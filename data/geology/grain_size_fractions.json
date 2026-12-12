@@ -1,0 +1,173 @@
+
+{
+  "version": "1.0",
+  "source": {
+    "document": "ГОСТ 25100-2020",
+    "table": "Б.6",
+    "description": "Размеры слагающих элементов и их фракций"
+  },
+  "groups": [
+    {
+      "id": "boulders_blocks",
+      "name": "Валуны и глыбы",
+      "fractions": [
+        {
+          "id": "large",
+          "name": "Крупные",
+          "min_mm": 800,
+          "min_inclusive": false,
+          "max_mm": null
+        },
+        {
+          "id": "medium",
+          "name": "Средние",
+          "min_mm": 400,
+          "min_inclusive": false,
+          "max_mm": 800,
+          "max_inclusive": true
+        },
+        {
+          "id": "small",
+          "name": "Мелкие",
+          "min_mm": 200,
+          "min_inclusive": false,
+          "max_mm": 400,
+          "max_inclusive": true
+        }
+      ]
+    },
+    {
+      "id": "pebbles_crushed_stone",
+      "name": "Галька и щебень",
+      "fractions": [
+        {
+          "id": "large",
+          "name": "Крупные",
+          "min_mm": 100,
+          "min_inclusive": false,
+          "max_mm": 200,
+          "max_inclusive": true
+        },
+        {
+          "id": "medium",
+          "name": "Средние",
+          "min_mm": 60,
+          "min_inclusive": false,
+          "max_mm": 100,
+          "max_inclusive": true
+        },
+        {
+          "id": "small",
+          "name": "Мелкие",
+          "min_mm": 10,
+          "min_inclusive": false,
+          "max_mm": 60,
+          "max_inclusive": true
+        }
+      ]
+    },
+    {
+      "id": "gravel_dresva",
+      "name": "Гравий и дресва",
+      "fractions": [
+        {
+          "id": "large",
+          "name": "Крупные",
+          "min_mm": 5,
+          "min_inclusive": false,
+          "max_mm": 10,
+          "max_inclusive": true
+        },
+        {
+          "id": "small",
+          "name": "Мелкие",
+          "min_mm": 2,
+          "min_inclusive": false,
+          "max_mm": 5,
+          "max_inclusive": true
+        }
+      ]
+    },
+    {
+      "id": "sand_particles",
+      "name": "Песчаные частицы",
+      "fractions": [
+        {
+          "id": "coarse",
+          "name": "Грубые",
+          "min_mm": 1,
+          "min_inclusive": false,
+          "max_mm": 2,
+          "max_inclusive": true
+        },
+        {
+          "id": "large",
+          "name": "Крупные",
+          "min_mm": 0.5,
+          "min_inclusive": false,
+          "max_mm": 1,
+          "max_inclusive": true
+        },
+        {
+          "id": "medium",
+          "name": "Средние",
+          "min_mm": 0.25,
+          "min_inclusive": false,
+          "max_mm": 0.5,
+          "max_inclusive": true
+        },
+        {
+          "id": "small",
+          "name": "Мелкие",
+          "min_mm": 0.1,
+          "min_inclusive": false,
+          "max_mm": 0.25,
+          "max_inclusive": true
+        },
+        {
+          "id": "fine",
+          "name": "Тонкие",
+          "min_mm": 0.05,
+          "min_inclusive": false,
+          "max_mm": 0.1,
+          "max_inclusive": true
+        }
+      ]
+    },
+    {
+      "id": "silt_particles",
+      "name": "Пылеватые частицы",
+      "fractions": [
+        {
+          "id": "large",
+          "name": "Крупные",
+          "min_mm": 0.01,
+          "min_inclusive": false,
+          "max_mm": 0.05,
+          "max_inclusive": true
+        },
+        {
+          "id": "small",
+          "name": "Мелкие",
+          "min_mm": 0.002,
+          "min_inclusive": true,
+          "max_mm": 0.01,
+          "max_inclusive": true
+        }
+      ]
+    },
+    {
+      "id": "clay_particles",
+      "name": "Глинистые частицы",
+      "fractions": [
+        {
+          "id": "clay",
+          "name": "Глинистые",
+          "min_mm": null,
+          "max_mm": 0.002,
+          "max_inclusive": true
+        }
+      ]
+    }
+  ]
+}
