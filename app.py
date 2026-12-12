@@ -3332,6 +3332,146 @@ if geology_source == "Справочники и ручной ввод":
                                 None
                             )
 
+                        # -----------------------------------------
+                        # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
+                        # -----------------------------------------
+
+                        allowed_inclusions = inclusion_rules_by_host.get(
+                            rock_id,
+                            []
+                        )
+
+                        allowed_ids = [
+                            item if isinstance(item, str)
+                            else item.get("id")
+                            for item in allowed_inclusions
+                        ]
+
+                        allowed_ids = [
+                            item_id
+                            for item_id in allowed_ids
+                            if item_id in inclusion_catalog
+                        ]
+
+                        if allowed_ids:
+
+                            st.divider()
+                            st.markdown("**Обломочные включения и примеси**")
+
+                            previous_host_inclusions = [
+                                item
+                                for item in old_inclusions
+                                if item.get("host_rock_id") == rock_id
+                            ]
+
+                            selected_inclusions = st.multiselect(
+                                "Наличие включений",
+                                options=allowed_ids,
+                                default=[
+                                    item["id"]
+                                    for item in previous_host_inclusions
+                                    if item.get("id") in allowed_ids
+                                ],
+                                format_func=lambda x: inclusion_catalog[x]["name"],
+                                key=f"geo_inclusions_{layer_id}_{rock_id}"
+                            )
+
+                            for inclusion_id in selected_inclusions:
+
+                                inclusion = inclusion_catalog[inclusion_id]
+
+                                size_group_id = inclusion.get("size_group")
+                                selected_fraction = None
+
+                                if size_group_id:
+
+                                    fraction_group = fraction_groups.get(
+                                        size_group_id,
+                                        {}
+                                    )
+
+                                    fractions = fraction_group.get(
+                                        "fractions",
+                                        []
+                                    )
+
+                                    if fractions:
+
+                                        fraction_labels = {}
+
+                                        for fraction in fractions:
+
+                                            min_mm = fraction.get("min_mm")
+                                            max_mm = fraction.get("max_mm")
+
+                                            if min_mm is not None and max_mm is not None:
+                                                size_text = (
+                                                    f"{min_mm:g}–{max_mm:g} мм"
+                                                )
+                                            elif min_mm is not None:
+                                                size_text = f"более {min_mm:g} мм"
+                                            elif max_mm is not None:
+                                                size_text = f"до {max_mm:g} мм"
+                                            else:
+                                                size_text = ""
+
+                                            fraction_labels[fraction["id"]] = (
+                                                f'{fraction["name"]} ({size_text})'
+                                            )
+
+                                        previous_fraction = next(
+                                            (
+                                                item.get("fraction_id")
+                                                for item in previous_host_inclusions
+                                                if item.get("id") == inclusion_id
+                                            ),
+                                            None
+                                        )
+
+                                        fraction_ids = [
+                                            item["id"]
+                                            for item in fractions
+                                        ]
+
+                                        fraction_index = (
+                                            fraction_ids.index(previous_fraction)
+                                            if previous_fraction in fraction_ids
+                                            else 0
+                                        )
+
+                                        selected_fraction = st.selectbox(
+                                            f'Фракция: {inclusion["name"]}',
+                                            options=fraction_ids,
+                                            index=fraction_index,
+                                            format_func=lambda x: fraction_labels[x],
+                                            key=(
+                                                f"geo_inclusion_fraction_"
+                                                f"{layer_id}_{rock_id}_"
+                                                f"{inclusion_id}"
+                                            )
+                                        )
+
+                                rule_status = next(
+                                    (
+                                        item.get("status")
+                                        for item in allowed_inclusions
+                                        if isinstance(item, dict)
+                                        and item.get("id") == inclusion_id
+                                    ),
+                                    None
+                                )
+
+                                edited_inclusions.append({
+                                    "host_rock_id": rock_id,
+                                    "id": inclusion_id,
+                                    "fraction_id": selected_fraction,
+                                    "status": rule_status or "requires_review"
+                                })
+            # Сохраняем примеси всех выбранных пород
+
+            edited_lithology_conditions["__inclusions__"] = (
+                edited_inclusions
+            )
             # Проверка процентного состава
 
             total_percentage = round(
