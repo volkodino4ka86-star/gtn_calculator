@@ -3159,7 +3159,17 @@ if geology_source == "Справочники и ручной ввод":
             ).get("condition_properties", {})
 
             # Сохраняем характеристики только выбранных пород
+            # Сохраняем ранее введённые примеси
 
+            old_inclusions = old_lithology_conditions.get(
+                "__inclusions__",
+                []
+            )
+
+            if not isinstance(old_inclusions, list):
+                old_inclusions = []
+
+            edited_inclusions = []
             edited_lithology_conditions = {
                 rock_id: dict(
                     old_lithology_conditions.get(rock_id, {})
