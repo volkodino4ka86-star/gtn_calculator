@@ -4580,23 +4580,8 @@ if geology_valid and section is not None:
     import matplotlib.pyplot as plt
     import matplotlib.patches as patches
 
-
     # ---------------------------------------------
-    # Определение режима отображения отметок
-    # ---------------------------------------------
-
-    show_absolute_marks = (
-        use_absolute_marks
-        and section.wellhead_elevation is not None
-    )
-
-    # ---------------------------------------------
-    # Создание пяти колонок
-    # ---------------------------------------------
-
-    
-    # ---------------------------------------------
-    # Режим отображения отметок
+    # Режим отображения абсолютных отметок
     # ---------------------------------------------
 
     show_absolute_marks = (
@@ -4605,20 +4590,71 @@ if geology_valid and section is not None:
     )
 
     # ---------------------------------------------
-    # Создание двух основных областей:
-    # единая таблица и литологическая колонка
+    # Загрузка названий пород и примесей
     # ---------------------------------------------
 
-    fig, (ax_table, ax) = plt.subplots(
+    lithology_name_by_id = {
+        item["id"]: item["name"]
+        for item in geo_db.get_lithology()
+    }
+
+    inclusion_name_by_id = {
+        item["id"]: item["name"]
+        for item in geo_db.get_inclusion_types()
+    }
+
+    condition_catalog = geo_db.get_reference(
+        "lithology"
+    ).get("condition_properties", {})
+
+    fraction_name_by_id = {}
+
+    for group in geo_db.get_grain_size_fractions():
+
+        for fraction in group.get("fractions", []):
+
+            fraction_name_by_id[fraction["id"]] = (
+                fraction.get("name", fraction["id"])
+            )
+
+    interbed_structure_names = {}
+
+    for item in geo_db.get_interbed_structures():
+
+        interbed_structure_names[item["id"]] = (
+            item.get("name", item["id"])
+        )
+
+        if item.get("type"):
+            interbed_structure_names[item["type"]] = (
+                item.get("name", item["type"])
+            )
+
+    # ---------------------------------------------
+    # Создание трёх графических областей
+    # ---------------------------------------------
+
+    fig = plt.figure(figsize=(19, 10))
+
+    gs = fig.add_gridspec(
         1,
-        2,
-        figsize=(15, 9),
-        sharey=True,
-        gridspec_kw={
-            "width_ratios": [3.9, 2.4],
-            "wspace": 0.04
-        }
+        3,
+        width_ratios=[3.9, 1.5, 4.5],
+        wspace=0.08
     )
+
+    ax_table = fig.add_subplot(gs[0, 0])
+
+    ax = fig.add_subplot(
+        gs[0, 1],
+        sharey=ax_table
+    )
+
+    ax_desc = fig.add_subplot(gs[0, 2])
+
+    # ---------------------------------------------
+    # Цвета геологических слоёв
+    # ---------------------------------------------
 
     colors = [
         "#E6C28B",
@@ -4630,6 +4666,40 @@ if geology_valid and section is not None:
         "#B5B5D5",
         "#D6B87C"
     ]
+
+    # ---------------------------------------------
+    # Предварительные графические обозначения пород
+    # ---------------------------------------------
+
+    lithology_hatches = {
+        "sand": "...",
+        "sand_loose": "...",
+        "clay": "----",
+        "clay_loose": "----",
+        "sandy_loam": "-..",
+        "loam": "--..",
+        "gravel": "o",
+        "sandstone": "///",
+        "siltstone": "---",
+        "argillite": "xxx",
+        "conglomerate": "O.",
+        "breccia": "++",
+        "limestone": "++",
+        "dolomite": "xx",
+        "marl": "-/",
+        "gypsum": "\\\\",
+        "anhydrite": "||",
+        "halite": "+",
+        "granite": "o.",
+        "basalt": "xxx",
+        "diabase": "++",
+        "quartzite": "///",
+        "gneiss": "\\\\\\",
+        "crystalline_schist": "|||",
+        "peat": "...",
+        "lignite": "oo",
+        "hard_coal": "xx"
+    }
 
     # ---------------------------------------------
     # Гидрогеологические обозначения
@@ -4666,7 +4736,17 @@ if geology_valid and section is not None:
     used_hydro_roles = set()
 
     # ---------------------------------------------
-    # Настройки единой таблицы
+    # Общая глубинная шкала
+    # ---------------------------------------------
+
+    ax_table.set_xlim(0, 4)
+
+    ax_table.set_ylim(
+        float(total_depth),
+        0
+    ) 
+    # ---------------------------------------------
+    # Заголовки таблицы
     # ---------------------------------------------
 
     column_titles = [
@@ -4675,9 +4755,6 @@ if geology_valid and section is not None:
         "Подошва, м",
         "Мощность, м"
     ]
-
-    ax_table.set_xlim(0, 4)
-    ax_table.set_ylim(float(total_depth), 0)
 
     ax_table.set_xticks([
         0.5,
@@ -4701,12 +4778,10 @@ if geology_valid and section is not None:
         pad=10
     )
 
-    ax_table.set_ylabel(
-        "Глубина, м"
-    )
+    ax_table.set_ylabel("Глубина, м")
 
     # ---------------------------------------------
-    # Формирование строк единой таблицы
+    # Формирование таблицы геологических слоёв
     # ---------------------------------------------
 
     for layer in section.layers:
@@ -4715,27 +4790,22 @@ if geology_valid and section is not None:
         bottom = layer.to_m
         thickness = bottom - top
 
-        # Стратиграфический индекс
-
         stratigraphic_index = (
             layer.stratigraphic_index or ""
         )
 
-        # Кровля
-
         if show_absolute_marks:
+
             roof_value = section.depth_to_elevation(top)
+
+            bottom_value = section.depth_to_elevation(
+                bottom
+            )
+
         else:
+
             roof_value = top
-
-        # Подошва
-
-        if show_absolute_marks:
-            bottom_value = section.depth_to_elevation(bottom)
-        else:
             bottom_value = bottom
-
-        # Значения всех четырёх столбцов
 
         row_values = [
             stratigraphic_index,
@@ -4743,8 +4813,6 @@ if geology_valid and section is not None:
             f"{bottom_value:.2f}",
             f"{thickness:.2f}"
         ]
-
-        # Рисование ячеек таблицы
 
         for column_index, value in enumerate(row_values):
 
@@ -4771,7 +4839,7 @@ if geology_valid and section is not None:
             )
 
     # ---------------------------------------------
-    # Литологическая колонка
+    # Масштабируемое отображение литологии
     # ---------------------------------------------
 
     for i, layer in enumerate(section.layers):
@@ -4780,21 +4848,127 @@ if geology_valid and section is not None:
         bottom = layer.to_m
         thickness = bottom - top
 
-        color = colors[i % len(colors)]
+        base_color = colors[i % len(colors)]
 
-        rect = patches.Rectangle(
+        # Фоновая заливка слоя
+
+        base_rect = patches.Rectangle(
             (0, top),
             1,
             thickness,
-            facecolor=color,
+            facecolor=base_color,
             edgecolor="black",
-            linewidth=0.8
+            linewidth=0.8,
+            zorder=1
         )
 
-        ax.add_patch(rect)
+        ax.add_patch(base_rect)
+
+        # Получаем состав пород в порядке пользователя
+
+        rock_ids = [
+            rock_id
+            for rock_id in layer.lithology_ids
+            if rock_id in lithology_name_by_id
+        ]
+
+        composition = layer.lithology_composition or {}
+
+        valid_rocks = [
+            rock_id
+            for rock_id in rock_ids
+            if float(composition.get(rock_id, 0)) > 0
+        ]
+
+        # Определяем породы для графического отображения
+
+        visible_rocks = []
+
+        if valid_rocks:
+
+            # Если слой занимает 5% или менее
+            # всей глубины скважины
+
+            if thickness / float(total_depth) <= 0.05:
+
+                dominant_rock = max(
+                    valid_rocks,
+                    key=lambda rock_id: float(
+                        composition.get(rock_id, 0)
+                    )
+                )
+
+                visible_rocks = [dominant_rock]
+
+            else:
+
+                # Сохраняем порядок выбора пород
+                # и исключаем доли менее 15%
+
+                visible_rocks = [
+                    rock_id
+                    for rock_id in valid_rocks
+                    if float(
+                        composition.get(rock_id, 0)
+                    ) >= 15.0
+                ]
+
+                # Если ни одна порода не достигла 15%
+
+                if not visible_rocks:
+
+                    dominant_rock = max(
+                        valid_rocks,
+                        key=lambda rock_id: float(
+                            composition.get(rock_id, 0)
+                        )
+                    )
+
+                    visible_rocks = [dominant_rock]
 
         # -----------------------------------------
-        # Гидрогеологическая роль
+        # Распределение видимых пород по мощности
+        # -----------------------------------------
+
+        if visible_rocks:
+
+            visible_total = sum(
+                float(composition.get(rock_id, 0))
+                for rock_id in visible_rocks
+            )
+
+            current_depth = top
+
+            for rock_id in visible_rocks:
+
+                percentage = float(
+                    composition.get(rock_id, 0)
+                )
+
+                segment_thickness = (
+                    thickness * percentage / visible_total
+                )
+
+                segment_rect = patches.Rectangle(
+                    (0, current_depth),
+                    1,
+                    segment_thickness,
+                    facecolor=base_color,
+                    edgecolor="black",
+                    hatch=lithology_hatches.get(
+                        rock_id,
+                        "..."
+                    ),
+                    linewidth=0.5,
+                    zorder=2
+                )
+
+                ax.add_patch(segment_rect)
+
+                current_depth += segment_thickness
+
+        # -----------------------------------------
+        # Гидрогеологическая штриховка поверх литологии
         # -----------------------------------------
 
         hydro_role = layer.hydrogeological_role
@@ -4813,7 +4987,7 @@ if geology_valid and section is not None:
                 edgecolor=hydro_style["color"],
                 hatch=hydro_style["hatch"],
                 linewidth=0.0,
-                zorder=3
+                zorder=4
             )
 
             ax.add_patch(hydro_rect)
@@ -4823,7 +4997,11 @@ if geology_valid and section is not None:
     # ---------------------------------------------
 
     ax.set_xlim(0, 1)
-    ax.set_ylim(float(total_depth), 0)
+
+    ax.set_ylim(
+        float(total_depth),
+        0
+    )
 
     ax.set_xticks([])
 
@@ -4837,7 +5015,264 @@ if geology_valid and section is not None:
         fontsize=10,
         pad=10
     )
+    # ---------------------------------------------
+    # Текстовая колонка геологического состава
+    # ---------------------------------------------
 
+    ax_desc.set_title(
+        "Литологическое описание",
+        fontsize=10,
+        pad=10
+    )
+
+    layer_count = len(section.layers)
+
+    ax_desc.set_xlim(0, 1)
+
+    ax_desc.set_ylim(
+        layer_count,
+        0
+    )
+
+    ax_desc.set_xticks([])
+    ax_desc.set_yticks([])
+
+    # ---------------------------------------------
+    # Формирование описания каждого слоя
+    # ---------------------------------------------
+
+    for i, layer in enumerate(section.layers):
+
+        description_lines = []
+
+        rock_ids = [
+            rock_id
+            for rock_id in layer.lithology_ids
+            if rock_id in lithology_name_by_id
+        ]
+
+        composition = layer.lithology_composition or {}
+
+        conditions = layer.lithology_conditions or {}
+
+        # -----------------------------------------
+        # Основной литологический состав
+        # -----------------------------------------
+
+        description_lines.append(
+            "ОСНОВНОЙ СОСТАВ:"
+        )
+
+        if rock_ids:
+
+            for rock_id in rock_ids:
+
+                percentage = float(
+                    composition.get(rock_id, 0)
+                )
+
+                if percentage <= 0:
+                    continue
+
+                rock_name = lithology_name_by_id[rock_id]
+
+                description_lines.append(
+                    f"• {rock_name} — {percentage:g}%"
+                )
+
+                # Характеристики конкретной породы
+
+                rock_conditions = conditions.get(
+                    rock_id,
+                    {}
+                )
+
+                if isinstance(rock_conditions, dict):
+
+                    for property_id, value in rock_conditions.items():
+
+                        property_data = condition_catalog.get(
+                            property_id,
+                            {}
+                        )
+
+                        property_name = property_data.get(
+                            "name",
+                            property_id
+                        )
+
+                        description_lines.append(
+                            f"  {property_name}: {value}"
+                        )
+
+        else:
+
+            description_lines.append(
+                "Литологический состав не указан"
+            )
+
+        # -----------------------------------------
+        # Обломочные включения и примеси
+        # -----------------------------------------
+
+        inclusions = conditions.get(
+            "__inclusions__",
+            []
+        )
+
+        host_inclusions = [
+            item
+            for item in inclusions
+            if isinstance(item, dict)
+        ]
+
+        if host_inclusions:
+
+            description_lines.append("")
+            description_lines.append(
+                "ПРИМЕСИ И ВКЛЮЧЕНИЯ:"
+            )
+
+            for inclusion in host_inclusions:
+
+                inclusion_name = inclusion_name_by_id.get(
+                    inclusion.get("id"),
+                    inclusion.get("id", "Неизвестное включение")
+                )
+
+                host_name = lithology_name_by_id.get(
+                    inclusion.get("host_rock_id"),
+                    ""
+                )
+
+                fraction_id = inclusion.get("fraction_id")
+
+                fraction_name = fraction_name_by_id.get(
+                    fraction_id,
+                    ""
+                )
+
+                inclusion_text = inclusion_name
+
+                if fraction_name:
+                    inclusion_text += (
+                        f" ({fraction_name})"
+                    )
+
+                if host_name:
+                    inclusion_text += (
+                        f" — в породе: {host_name}"
+                    )
+
+                description_lines.append(
+                    f"• {inclusion_text}"
+                )
+
+        # -----------------------------------------
+        # Прослои и линзы
+        # -----------------------------------------
+
+        interbeds = conditions.get(
+            "__interbeds__",
+            []
+        )
+
+        if interbeds:
+
+            description_lines.append("")
+            description_lines.append(
+                "ПРОСЛОИ И ЛИНЗЫ:"
+            )
+
+            sorted_interbeds = sorted(
+                [
+                    item
+                    for item in interbeds
+                    if isinstance(item, dict)
+                ],
+                key=lambda item: float(
+                    item.get("from_m", 0)
+                )
+            )
+
+            for interbed in sorted_interbeds:
+
+                interbed_rock_name = lithology_name_by_id.get(
+                    interbed.get("lithology_id"),
+                    interbed.get("lithology_id", "Неизвестная порода")
+                )
+
+                host_rock_name = lithology_name_by_id.get(
+                    interbed.get("host_rock_id"),
+                    ""
+                )
+
+                structure_id = interbed.get(
+                    "structure_id"
+                )
+
+                structure_name = interbed_structure_names.get(
+                    structure_id,
+                    "Прослой / линза"
+                )
+
+                interbed_from = float(
+                    interbed.get("from_m", 0)
+                )
+
+                interbed_to = float(
+                    interbed.get("to_m", 0)
+                )
+
+                description_lines.append(
+                    f"• {structure_name}: {interbed_rock_name}"
+                )
+
+                description_lines.append(
+                    f"  {interbed_from:.2f}–{interbed_to:.2f} м"
+                )
+
+                if host_rock_name:
+
+                    description_lines.append(
+                        f"  Основная порода: {host_rock_name}"
+                    )
+
+        # -----------------------------------------
+        # Границы строки описания
+        # -----------------------------------------
+
+        row_rect = patches.Rectangle(
+            (0, i),
+            1,
+            1,
+            facecolor="#FFFFFF",
+            edgecolor="black",
+            linewidth=0.8,
+            zorder=1
+        )
+
+        ax_desc.add_patch(row_rect)
+
+        # -----------------------------------------
+        # Вывод текстового описания
+        # -----------------------------------------
+
+        description_text = "\n".join(
+            description_lines
+        )
+
+        ax_desc.text(
+            0.025,
+            i + 0.5,
+            description_text,
+            ha="left",
+            va="center",
+            fontsize=7,
+            color="black",
+            wrap=True,
+            zorder=2
+        )
     # ---------------------------------------------
     # Общая шкала глубин
     # ---------------------------------------------
@@ -4854,7 +5289,10 @@ if geology_valid and section is not None:
         not depth_ticks
         or abs(depth_ticks[-1] - total_depth) > 0.001
     ):
-        depth_ticks.append(float(total_depth))
+
+        depth_ticks.append(
+            float(total_depth)
+        )
 
     ax_table.set_yticks(depth_ticks)
 
@@ -4865,7 +5303,9 @@ if geology_valid and section is not None:
             for depth in depth_ticks
         ]
 
-        ax_table.set_yticklabels(elevation_labels)
+        ax_table.set_yticklabels(
+            elevation_labels
+        )
 
         ax_table.set_ylabel(
             "Абсолютная отметка, м"
@@ -4876,6 +5316,37 @@ if geology_valid and section is not None:
         ax_table.set_ylabel(
             "Глубина, м"
         )
+
+    # ---------------------------------------------
+    # Настройки оси литологического разреза
+    # ---------------------------------------------
+
+    ax.set_ylim(
+        float(total_depth),
+        0
+    )
+
+    ax.tick_params(
+        axis="y",
+        left=False,
+        labelleft=False
+    )
+
+    # ---------------------------------------------
+    # Настройки текстовой колонки
+    # ---------------------------------------------
+
+    ax_desc.set_ylim(
+        layer_count,
+        0
+    )
+
+    ax_desc.tick_params(
+        axis="both",
+        length=0,
+        labelleft=False,
+        labelbottom=False
+    )
 
     # ---------------------------------------------
     # Легенда гидрогеологических ролей
@@ -4894,26 +5365,36 @@ if geology_valid and section is not None:
             if key in used_hydro_roles
         ]
 
-        ax.legend(
+        fig.legend(
             handles=hydro_legend_items,
-            loc="upper left",
-            bbox_to_anchor=(1.02, 1),
+            loc="lower center",
+            bbox_to_anchor=(0.5, 0.015),
+            ncol=min(
+                len(hydro_legend_items),
+                3
+            ),
             fontsize=8,
-            title="Гидрогеология"
+            title="Гидрогеологические обозначения"
         )
 
     # ---------------------------------------------
     # Финальное оформление
     # ---------------------------------------------
 
-    fig.tight_layout(
-        rect=[0.02, 0, 0.88, 0.94]
+    fig.subplots_adjust(
+        left=0.08,
+        right=0.98,
+        top=0.90,
+        bottom=0.14,
+        wspace=0.08
     )
 
-    st.pyplot(fig)
+    st.pyplot(
+        fig,
+        use_container_width=True
+    )
 
     plt.close(fig)
-
 
 
     # Таблица интервалов
