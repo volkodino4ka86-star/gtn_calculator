@@ -3120,8 +3120,9 @@ if geology_source == "Справочники и ручной ввод":
                                     "• " + limitation
                                 )
 
+            
             # -----------------------------------------
-            # Процентный состав пород
+            # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
             # -----------------------------------------
 
             old_lithology_composition = layer.get(
@@ -3132,12 +3133,18 @@ if geology_source == "Справочники и ручной ввод":
             if not isinstance(old_lithology_composition, dict):
                 old_lithology_composition = {}
 
+            old_lithology_conditions = layer.get(
+                "lithology_conditions",
+                {}
+            )
+
+            if not isinstance(old_lithology_conditions, dict):
+                old_lithology_conditions = {}
+
             # Удаляем состояние полей исключённых пород
 
             for rock_id in lithology_options:
-
                 if rock_id not in lithology_ids:
-
                     st.session_state.pop(
                         f"geo_composition_{layer_id}_{rock_id}",
                         None
@@ -3145,13 +3152,40 @@ if geology_source == "Справочники и ручной ввод":
 
             edited_lithology_composition = {}
 
+            # Загружаем справочник характеристик пород
+
+            condition_catalog = geo_db.get_reference(
+                "lithology"
+            ).get("condition_properties", {})
+
+            # Сохраняем характеристики только выбранных пород
+
+            edited_lithology_conditions = {
+                rock_id: dict(
+                    old_lithology_conditions.get(rock_id, {})
+                )
+                for rock_id in lithology_ids
+                if isinstance(
+                    old_lithology_conditions.get(rock_id, {}),
+                    dict
+                )
+            }
+
+            # Формируем отдельную карточку каждой породы
+
             if lithology_ids:
 
-                st.markdown("#### Процентный состав пород")
+                st.markdown("#### Литологический состав и характеристики пород")
 
-                with st.container(border=True):
+                for rock_id in lithology_ids:
 
-                    for rock_id in lithology_ids:
+                    with st.container(border=True):
+
+                        st.markdown(
+                            f"### {lithology_options[rock_id]}"
+                        )
+
+                        # Процентное содержание породы
 
                         stored_percentage = float(
                             old_lithology_composition.get(
@@ -3161,7 +3195,7 @@ if geology_source == "Справочники и ручной ввод":
                         )
 
                         percentage = st.number_input(
-                            f'{lithology_options[rock_id]}, %',
+                            "Содержание в слое, %",
                             min_value=0.0,
                             max_value=100.0,
                             value=stored_percentage,
@@ -3177,164 +3211,126 @@ if geology_source == "Справочники и ручной ввод":
                             float(percentage)
                         )
 
-                    total_percentage = round(
-                        sum(edited_lithology_composition.values()),
-                        1
-                    )
+                        st.divider()
 
-                    st.metric(
-                        "Суммарное содержание пород",
-                        f"{total_percentage:.1f}%"
-                    )
+                        # Характеристики состояния породы
 
-                    if abs(total_percentage - 100.0) > 0.05:
+                        applicable_properties = [
+                            (property_id, property_data)
+                            for property_id, property_data
+                            in condition_catalog.items()
+                            if rock_id in property_data.get(
+                                "applicable_rocks",
+                                []
+                            )
+                        ]
 
-                        st.warning(
-                            f"Сумма содержания составляет "
-                            f"{total_percentage:.1f}%. "
-                            "Для полного состава необходимо 100%."
-                        )
-
-                    else:
-
-                        st.success(
-                            "Состав пород составляет 100%."
-                        )
-
-            # Обновляем данные слоя, чтобы удалённые
-            # компоненты не восстанавливались повторно
-
-            layer["lithology_composition"] = (
-                edited_lithology_composition
-            )
-
-            # -----------------------------------------
-            # Характеристики состояния отдельных пород
-            # -----------------------------------------
-
-            condition_catalog = geo_db.get_reference(
-                "lithology"
-            ).get("condition_properties", {})
-
-            old_lithology_conditions = layer.get(
-                "lithology_conditions",
-                {}
-            )
-
-            if not isinstance(old_lithology_conditions, dict):
-                old_lithology_conditions = {}
-
-            # Оставляем характеристики только выбранных пород
-
-            edited_lithology_conditions = {
-                rock_id: dict(
-                    old_lithology_conditions.get(rock_id, {})
-                )
-                for rock_id in lithology_ids
-                if isinstance(
-                    old_lithology_conditions.get(rock_id, {}),
-                    dict
-                )
-            }
-
-            # Формируем отдельную карточку каждой породы
-
-            for rock_id in lithology_ids:
-
-                applicable_properties = [
-                    (property_id, property_data)
-                    for property_id, property_data
-                    in condition_catalog.items()
-                    if rock_id in property_data.get(
-                        "applicable_rocks",
-                        []
-                    )
-                ]
-
-                if not applicable_properties:
-                    continue
-
-                with st.container(border=True):
-
-                    st.markdown(
-                        f"**Характеристики: {lithology_options[rock_id]}**"
-                    )
-
-                    rock_condition_values = dict(
-                        edited_lithology_conditions.get(
-                            rock_id,
-                            {}
-                        )
-                    )
-
-                    for property_id, property_data in applicable_properties:
-
-                        property_name = property_data.get(
-                            "name",
-                            property_id
-                        )
-
-                        property_values = property_data.get(
-                            "values",
-                            []
-                        )
-
-                        if property_data.get("type") != "select":
-                            continue
-
-                        if not property_values:
-                            continue
-
-                        stored_value = rock_condition_values.get(
-                            property_id
-                        )
-
-                        options = [
-                            "Не задано"
-                        ] + property_values
-
-                        selected_index = (
-                            options.index(stored_value)
-                            if stored_value in property_values
-                            else 0
-                        )
-
-                        selected_value = st.selectbox(
-                            property_name,
-                            options=options,
-                            index=selected_index,
-                            key=(
-                                f"geo_condition_{layer_id}_"
-                                f"{rock_id}_{property_id}"
+                        rock_condition_values = dict(
+                            edited_lithology_conditions.get(
+                                rock_id,
+                                {}
                             )
                         )
 
-                        if selected_value == "Не задано":
+                        for property_id, property_data in applicable_properties:
 
-                            rock_condition_values.pop(
-                                property_id,
-                                None
+                            property_name = property_data.get(
+                                "name",
+                                property_id
+                            )
+
+                            property_values = property_data.get(
+                                "values",
+                                []
+                            )
+
+                            if property_data.get("type") != "select":
+                                continue
+
+                            if not property_values:
+                                continue
+
+                            stored_value = rock_condition_values.get(
+                                property_id
+                            )
+
+                            options = [
+                                "Не задано"
+                            ] + property_values
+
+                            selected_index = (
+                                options.index(stored_value)
+                                if stored_value in property_values
+                                else 0
+                            )
+
+                            selected_value = st.selectbox(
+                                property_name,
+                                options=options,
+                                index=selected_index,
+                                key=(
+                                    f"geo_condition_{layer_id}_"
+                                    f"{rock_id}_{property_id}"
+                                )
+                            )
+
+                            if selected_value == "Не задано":
+
+                                rock_condition_values.pop(
+                                    property_id,
+                                    None
+                                )
+
+                            else:
+
+                                rock_condition_values[property_id] = (
+                                    selected_value
+                                )
+
+                        if rock_condition_values:
+
+                            edited_lithology_conditions[rock_id] = (
+                                rock_condition_values
                             )
 
                         else:
 
-                            rock_condition_values[property_id] = (
-                                selected_value
+                            edited_lithology_conditions.pop(
+                                rock_id,
+                                None
                             )
 
-                    if rock_condition_values:
+            # Проверка процентного состава
 
-                        edited_lithology_conditions[rock_id] = (
-                            rock_condition_values
-                        )
+            total_percentage = round(
+                sum(edited_lithology_composition.values()),
+                1
+            )
 
-                    else:
+            st.metric(
+                "Суммарное содержание пород",
+                f"{total_percentage:.1f}%"
+            )
 
-                        edited_lithology_conditions.pop(
-                            rock_id,
-                            None
-                        )
+            if abs(total_percentage - 100.0) > 0.05:
 
+                st.warning(
+                    f"Сумма содержания составляет "
+                    f"{total_percentage:.1f}%. "
+                    "Для полного состава необходимо 100%."
+                )
+
+            else:
+
+                st.success(
+                    "Состав пород составляет 100%."
+                )
+
+            # Обновляем состав слоя
+
+            layer["lithology_composition"] = (
+                edited_lithology_composition
+            )
 
             # -----------------------------------------
             # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
