@@ -3203,6 +3203,39 @@ if geology_source == "Справочники и ручной ввод":
                 )
             }
 
+            # -----------------------------------------
+            # ПОДГОТОВКА ПРОСЛОЁВ И ЛИНЗ
+            # -----------------------------------------
+
+            interbed_structures = {
+                item["id"]: item
+                for item in geo_db.get_interbed_structures()
+            }
+
+            interbed_rules_by_host = {
+                rule["host_rock_id"]: rule.get(
+                    "structures", []
+                )
+                for rule in geo_db.get_interbed_rules()
+            }
+
+            old_interbeds = old_lithology_conditions.get(
+                "__interbeds__",
+                []
+            )
+
+            if not isinstance(old_interbeds, list):
+                old_interbeds = []
+
+            edited_interbeds = []
+            remove_interbed_uid = None
+
+            available_interbed_hosts = [
+                rock_id
+                for rock_id in lithology_ids
+                if rock_id in interbed_rules_by_host
+            ]
+
             # Формируем отдельную карточку каждой породы
 
             if lithology_ids:
@@ -3467,10 +3500,259 @@ if geology_source == "Справочники и ручной ввод":
                                     "fraction_id": selected_fraction,
                                     "status": rule_status or "requires_review"
                                 })
+
+                        # -----------------------------------------
+                        # ПРОСЛОИ И ЛИНЗЫ
+                        # -----------------------------------------
+
+                        host_structures = interbed_rules_by_host.get(
+                            rock_id,
+                            []
+                        )
+
+                        if host_structures:
+
+                            st.divider()
+                            st.markdown("**Прослои и линзы**")
+
+                            host_interbeds = [
+                                item
+                                for item in old_interbeds
+                                if item.get("host_rock_id") == rock_id
+                            ]
+
+                            for interbed_index, old_interbed in enumerate(
+                                host_interbeds
+                            ):
+
+                                uid = old_interbed.get(
+                                    "uid",
+                                    interbed_index + 1
+                                )
+
+                                structure_ids = [
+                                    item["type"]
+                                    for item in host_structures
+                                    if item.get("type") in interbed_structures
+                                ]
+
+                                if not structure_ids:
+                                    continue
+
+                                structure_id = old_interbed.get(
+                                    "structure_id"
+                                )
+
+                                if structure_id not in structure_ids:
+                                    structure_id = structure_ids[0]
+
+                                structure_col, rock_col = st.columns(2)
+
+                                with structure_col:
+
+                                    structure_id = st.selectbox(
+                                        "Тип структуры",
+                                        options=structure_ids,
+                                        index=structure_ids.index(structure_id),
+                                        format_func=lambda x: (
+                                            interbed_structures[x]["name"]
+                                        ),
+                                        key=(
+                                            f"geo_interbed_structure_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
+                                structure_rule = next(
+                                    item
+                                    for item in host_structures
+                                    if item["type"] == structure_id
+                                )
+
+                                allowed_rocks = [
+                                    item
+                                    for item in structure_rule.get(
+                                        "allowed_rocks", []
+                                    )
+                                    if item in lithology_options
+                                ]
+
+                                if not allowed_rocks:
+                                    continue
+
+                                interbed_rock_id = old_interbed.get(
+                                    "lithology_id"
+                                )
+
+                                if interbed_rock_id not in allowed_rocks:
+                                    interbed_rock_id = allowed_rocks[0]
+
+                                with rock_col:
+
+                                    interbed_rock_id = st.selectbox(
+                                        "Порода",
+                                        options=allowed_rocks,
+                                        format_func=lambda x: (
+                                            lithology_options[x]
+                                        ),
+                                        index=allowed_rocks.index(
+                                            interbed_rock_id
+                                        ),
+                                        key=(
+                                            f"geo_interbed_rock_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
+                                st.caption(
+                                    f"Основная порода: "
+                                    f"{lithology_options[rock_id]}"
+                                )
+
+                                stored_from = float(
+                                    old_interbed.get("from_m", from_m)
+                                )
+
+                                stored_from = min(
+                                    max(stored_from, float(from_m)),
+                                    float(to_m)
+                                )
+
+                                depth_col1, depth_col2 = st.columns(2)
+
+                                with depth_col1:
+
+                                    interbed_from = st.number_input(
+                                        "Кровля, м",
+                                        min_value=float(from_m),
+                                        max_value=float(to_m),
+                                        value=stored_from,
+                                        step=0.1,
+                                        format="%.2f",
+                                        key=(
+                                            f"geo_interbed_from_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
+                                stored_to = float(
+                                    old_interbed.get(
+                                        "to_m",
+                                        min(
+                                            interbed_from + 1.0,
+                                            float(to_m)
+                                        )
+                                    )
+                                )
+
+                                stored_to = min(
+                                    max(stored_to, interbed_from),
+                                    float(to_m)
+                                )
+
+                                with depth_col2:
+
+                                    interbed_to = st.number_input(
+                                        "Подошва, м",
+                                        min_value=float(interbed_from),
+                                        max_value=float(to_m),
+                                        value=stored_to,
+                                        step=0.1,
+                                        format="%.2f",
+                                        key=(
+                                            f"geo_interbed_to_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
+                                if st.button(
+                                    "Удалить прослой / линзу",
+                                    key=(
+                                        f"geo_interbed_delete_"
+                                        f"{layer_id}_{uid}"
+                                    )
+                                ):
+                                    remove_interbed_uid = uid
+
+                                edited_interbeds.append({
+                                    "uid": uid,
+                                    "host_rock_id": rock_id,
+                                    "structure_id": structure_id,
+                                    "lithology_id": interbed_rock_id,
+                                    "from_m": float(interbed_from),
+                                    "to_m": float(interbed_to)
+                                })
+
+                            if st.button(
+                                "➕ Добавить прослой или линзу",
+                                key=f"geo_interbed_add_{layer_id}_{rock_id}"
+                            ):
+
+                                default_structure = host_structures[0]
+
+                                default_rocks = [
+                                    item
+                                    for item in default_structure.get(
+                                        "allowed_rocks", []
+                                    )
+                                    if item in lithology_options
+                                ]
+
+                                if default_rocks:
+
+                                    next_uid = max(
+                                        [
+                                            int(item.get("uid", 0))
+                                            for item in old_interbeds
+                                        ],
+                                        default=0
+                                    ) + 1
+
+                                    edited_interbeds.append({
+                                        "uid": next_uid,
+                                        "host_rock_id": rock_id,
+                                        "structure_id": default_structure["type"],
+                                        "lithology_id": default_rocks[0],
+                                        "from_m": float(from_m),
+                                        "to_m": min(
+                                            float(from_m) + 1.0,
+                                            float(to_m)
+                                        )
+                                    })
+
+                                    edited_lithology_conditions[
+                                        "__interbeds__"
+                                    ] = edited_interbeds + [
+                                        item
+                                        for item in old_interbeds
+                                        if item.get("host_rock_id") != rock_id
+                                    ]
+
+                                    st.session_state["geology_layers"][i][
+                                        "lithology_conditions"
+                                    ] = edited_lithology_conditions
+
+                                    st.rerun()
+
             # Сохраняем примеси всех выбранных пород
 
             edited_lithology_conditions["__inclusions__"] = (
                 edited_inclusions
+            )
+            # Удаляем прослой или линзу по запросу
+
+            if remove_interbed_uid is not None:
+
+                edited_interbeds = [
+                    item
+                    for item in old_interbeds
+                    if item.get("uid") != remove_interbed_uid
+                ]
+
+            # Сохраняем прослои и линзы
+
+            edited_lithology_conditions["__interbeds__"] = (
+                edited_interbeds
             )
             # Проверка процентного состава
 
@@ -3505,287 +3787,7 @@ if geology_source == "Справочники и ручной ввод":
             )
 
             
-            # -----------------------------------------
-            # ПРОСЛОИ И ЛИНЗЫ
-            # -----------------------------------------
-
-            st.markdown("#### Прослои и линзы")
-
-            interbed_structures = {
-                item["id"]: item
-                for item in geo_db.get_interbed_structures()
-            }
-
-            interbed_rules_by_host = {
-                rule["host_rock_id"]: rule.get(
-                    "structures", []
-                )
-                for rule in geo_db.get_interbed_rules()
-            }
-
-            available_interbed_hosts = [
-                rock_id
-                for rock_id in lithology_ids
-                if rock_id in interbed_rules_by_host
-            ]
-
-            old_interbeds = old_lithology_conditions.get(
-                "__interbeds__",
-                []
-            )
-
-            if not isinstance(old_interbeds, list):
-                old_interbeds = []
-
-            edited_interbeds = []
-            remove_interbed_uid = None
-
-            if available_interbed_hosts:
-
-                for interbed_index, old_interbed in enumerate(
-                    old_interbeds
-                ):
-
-                    uid = old_interbed.get(
-                        "uid",
-                        interbed_index + 1
-                    )
-
-                    host_rock_id = old_interbed.get(
-                        "host_rock_id"
-                    )
-
-                    if host_rock_id not in available_interbed_hosts:
-                        continue
-
-                    host_structures = interbed_rules_by_host[
-                        host_rock_id
-                    ]
-
-                    structure_ids = [
-                        item["type"]
-                        for item in host_structures
-                        if item.get("type") in interbed_structures
-                    ]
-
-                    if not structure_ids:
-                        continue
-
-                    structure_id = old_interbed.get(
-                        "structure_id"
-                    )
-
-                    if structure_id not in structure_ids:
-                        structure_id = structure_ids[0]
-
-                    structure_rule = next(
-                        item
-                        for item in host_structures
-                        if item["type"] == structure_id
-                    )
-
-                    allowed_rocks = [
-                        rock_id
-                        for rock_id in structure_rule.get(
-                            "allowed_rocks", []
-                        )
-                        if rock_id in lithology_options
-                    ]
-
-                    if not allowed_rocks:
-                        continue
-
-                    interbed_rock_id = old_interbed.get(
-                        "lithology_id"
-                    )
-
-                    if interbed_rock_id not in allowed_rocks:
-                        interbed_rock_id = allowed_rocks[0]
-
-                    st.markdown(
-                        f"**Геологическое тело №{uid}**"
-                    )
-
-                    host_col, structure_col = st.columns(2)
-
-                    with host_col:
-                        st.text_input(
-                            "Основная порода",
-                            value=lithology_options[host_rock_id],
-                            disabled=True,
-                            key=f"geo_interbed_host_{layer_id}_{uid}"
-                        )
-
-                    with structure_col:
-                        structure_id = st.selectbox(
-                            "Тип структуры",
-                            options=structure_ids,
-                            index=structure_ids.index(structure_id),
-                            format_func=lambda x: (
-                                interbed_structures[x]["name"]
-                            ),
-                            key=f"geo_interbed_structure_{layer_id}_{uid}"
-                        )
-
-                    structure_rule = next(
-                        item
-                        for item in host_structures
-                        if item["type"] == structure_id
-                    )
-
-                    allowed_rocks = [
-                        rock_id
-                        for rock_id in structure_rule.get(
-                            "allowed_rocks", []
-                        )
-                        if rock_id in lithology_options
-                    ]
-
-                    if not allowed_rocks:
-                        continue
-
-                    if interbed_rock_id not in allowed_rocks:
-                        interbed_rock_id = allowed_rocks[0]
-
-                    interbed_rock_id = st.selectbox(
-                        "Порода прослоя или линзы",
-                        options=allowed_rocks,
-                        format_func=lambda x: lithology_options[x],
-                        index=allowed_rocks.index(interbed_rock_id),
-                        key=f"geo_interbed_rock_{layer_id}_{uid}"
-                    )
-
-                    stored_from = float(
-                        old_interbed.get("from_m", from_m)
-                    )
-
-                    stored_from = min(
-                        max(stored_from, float(from_m)),
-                        float(to_m)
-                    )
-
-                    depth_col1, depth_col2 = st.columns(2)
-
-                    with depth_col1:
-                        interbed_from = st.number_input(
-                            "Кровля, м",
-                            min_value=float(from_m),
-                            max_value=float(to_m),
-                            value=stored_from,
-                            step=0.1,
-                            format="%.2f",
-                            key=f"geo_interbed_from_{layer_id}_{uid}"
-                        )
-
-                    stored_to = float(
-                        old_interbed.get(
-                            "to_m",
-                            min(interbed_from + 1.0, float(to_m))
-                        )
-                    )
-
-                    stored_to = min(
-                        max(stored_to, interbed_from),
-                        float(to_m)
-                    )
-
-                    with depth_col2:
-                        interbed_to = st.number_input(
-                            "Подошва, м",
-                            min_value=float(interbed_from),
-                            max_value=float(to_m),
-                            value=stored_to,
-                            step=0.1,
-                            format="%.2f",
-                            key=f"geo_interbed_to_{layer_id}_{uid}"
-                        )
-
-                    if st.button(
-                        "Удалить геологическое тело",
-                        key=f"geo_interbed_delete_{layer_id}_{uid}"
-                    ):
-                        remove_interbed_uid = uid
-
-                    edited_interbeds.append({
-                        "uid": uid,
-                        "host_rock_id": host_rock_id,
-                        "structure_id": structure_id,
-                        "lithology_id": interbed_rock_id,
-                        "from_m": float(interbed_from),
-                        "to_m": float(interbed_to)
-                    })
-
-                if remove_interbed_uid is not None:
-                    edited_interbeds = [
-                        item
-                        for item in edited_interbeds
-                        if item["uid"] != remove_interbed_uid
-                    ]
-
-                edited_lithology_conditions["__interbeds__"] = (
-                    edited_interbeds
-                )
-
-                if st.button(
-                    "➕ Добавить прослой или линзу",
-                    key=f"geo_interbed_add_{layer_id}"
-                ):
-
-                    default_host = available_interbed_hosts[0]
-
-                    default_structures = (
-                        interbed_rules_by_host[default_host]
-                    )
-
-                    default_structure = default_structures[0]
-
-                    default_rocks = [
-                        rock_id
-                        for rock_id in default_structure.get(
-                            "allowed_rocks", []
-                        )
-                        if rock_id in lithology_options
-                    ]
-
-                    if default_rocks:
-
-                        next_uid = max(
-                            [
-                                int(item.get("uid", 0))
-                                for item in edited_interbeds
-                            ],
-                            default=0
-                        ) + 1
-
-                        edited_interbeds.append({
-                            "uid": next_uid,
-                            "host_rock_id": default_host,
-                            "structure_id": default_structure["type"],
-                            "lithology_id": default_rocks[0],
-                            "from_m": float(from_m),
-                            "to_m": min(
-                                float(from_m) + 1.0,
-                                float(to_m)
-                            )
-                        })
-
-                        edited_lithology_conditions[
-                            "__interbeds__"
-                        ] = edited_interbeds
-
-                        st.session_state["geology_layers"][i][
-                            "lithology_conditions"
-                        ] = edited_lithology_conditions
-
-                        st.rerun()
-
-            else:
-
-                st.caption(
-                    "Для выбранных пород прослои и линзы "
-                    "не предусмотрены справочником."
-                )
-
+           
             # -----------------------------------------
             # Категории пород по буримости
             # -----------------------------------------
