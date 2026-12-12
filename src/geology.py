@@ -312,6 +312,10 @@ class GeologyDatabase:
     REQUIRED_FILES = [
         "stratigraphy.json",
         "lithology.json",
+        "lithology_symbols.json",
+        "lithology_inclusions.json",
+        "lithology_interbeds.json",
+        "grain_size_fractions.json",
         "drillability.json",
         "rock_properties.json",
         "reservoir_properties.json",
@@ -429,6 +433,74 @@ class GeologyDatabase:
                 result.append(item)
 
         return result
+
+    def get_lithology_symbols(self):
+        """Получение графических обозначений литологии."""
+
+        return _deep_copy(
+            self.data["lithology_symbols"].get(
+                "symbols", []
+            )
+        )
+
+    def get_lithology_inclusions(self):
+        """Получение справочника обломочных включений."""
+
+        return self.get_reference(
+            "lithology_inclusions"
+        )
+
+    def get_inclusion_types(self):
+        """Получение списка типов обломочных включений."""
+
+        return _deep_copy(
+            self.data["lithology_inclusions"].get(
+                "inclusion_types", []
+            )
+        )
+
+    def get_inclusion_rules(self):
+        """Получение правил совместимости включений."""
+
+        return _deep_copy(
+            self.data["lithology_inclusions"].get(
+                "host_rules", []
+            )
+        )
+
+    def get_grain_size_fractions(self):
+        """Получение размерных групп и фракций."""
+
+        return _deep_copy(
+            self.data["grain_size_fractions"].get(
+                "groups", []
+            )
+        )
+
+    def get_lithology_interbeds(self):
+        """Получение справочника прослоев и линз."""
+
+        return self.get_reference(
+            "lithology_interbeds"
+        )
+
+    def get_interbed_rules(self):
+        """Получение правил совместимости прослоев и линз."""
+
+        return _deep_copy(
+            self.data["lithology_interbeds"].get(
+                "host_rules", []
+            )
+        )
+
+    def get_interbed_structures(self):
+        """Получение типов геологических структур."""
+
+        return _deep_copy(
+            self.data["lithology_interbeds"].get(
+                "structures", []
+            )
+        )
 
     def get_drillability(self):
         return _deep_copy(
