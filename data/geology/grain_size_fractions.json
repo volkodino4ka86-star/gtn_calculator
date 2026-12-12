@@ -152,7 +152,7 @@
           "min_mm": 0.002,
           "min_inclusive": true,
           "max_mm": 0.01,
-          "max_inclusive": true
+          "max_inclusive": false
         }
       ]
     },
@@ -165,7 +165,7 @@
           "name": "Глинистые",
           "min_mm": null,
           "max_mm": 0.002,
-          "max_inclusive": true
+          "max_inclusive": false
         }
       ]
     }
