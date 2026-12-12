@@ -1,0 +1,214 @@
+
+{
+  "version": "1.0",
+  "description": "Справочник допустимых литологических прослоев и линз внутри основных геологических слоев.",
+  "source": [
+    {
+      "document": "ГОСТ Р 58325-2018",
+      "purpose": "Полевое описание грунтов, включений, линз и прослоев."
+    },
+    {
+      "document": "ГОСТ Р 21.302-2021",
+      "purpose": "Графические обозначения инженерно-геологических условий."
+    }
+  ],
+  "structures": [
+    {
+      "id": "interbed",
+      "name": "Прослой",
+      "description": "Относительно выдержанное по мощности и распространению включение другой породы.",
+      "requires_from_m": true,
+      "requires_to_m": true
+    },
+    {
+      "id": "lens",
+      "name": "Линза",
+      "description": "Локальное геологическое тело, ограниченное по распространению и выклинивающееся в пределах основного слоя.",
+      "requires_from_m": true,
+      "requires_to_m": true
+    }
+  ],
+  "host_rules": [
+    {
+      "host_rock_id": "clay",
+      "structures": [
+        {
+          "type": "interbed",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "sandy_loam",
+            "loam"
+          ]
+        },
+        {
+          "type": "lens",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "sandy_loam",
+            "loam"
+          ]
+        }
+      ]
+    },
+    {
+      "host_rock_id": "clay_loose",
+      "structures": [
+        {
+          "type": "interbed",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "sandy_loam",
+            "loam"
+          ]
+        },
+        {
+          "type": "lens",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "sandy_loam",
+            "loam"
+          ]
+        }
+      ]
+    },
+    {
+      "host_rock_id": "loam",
+      "structures": [
+        {
+          "type": "interbed",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "clay",
+            "clay_loose",
+            "sandy_loam"
+          ]
+        },
+        {
+          "type": "lens",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "clay",
+            "clay_loose",
+            "sandy_loam"
+          ]
+        }
+      ]
+    },
+    {
+      "host_rock_id": "sandy_loam",
+      "structures": [
+        {
+          "type": "interbed",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "clay",
+            "clay_loose",
+            "loam"
+          ]
+        },
+        {
+          "type": "lens",
+          "allowed_rocks": [
+            "sand",
+            "sand_loose",
+            "clay",
+            "clay_loose",
+            "loam"
+          ]
+        }
+      ]
+    },
+    {
+      "host_rock_id": "sand",
+      "structures": [
+        {
+          "type": "interbed",
+          "allowed_rocks": [
+            "clay",
+            "clay_loose",
+            "loam",
+            "sandy_loam"
+          ]
+        },
+        {
+          "type": "lens",
+          "allowed_rocks": [
+            "clay",
+            "clay_loose",
+            "loam",
+            "sandy_loam"
+          ]
+        }
+      ]
+    },
+    {
+      "host_rock_id": "sand_loose",
+      "structures": [
+        {
+          "type": "interbed",
+          "allowed_rocks": [
+            "clay",
+            "clay_loose",
+            "loam",
+            "sandy_loam"
+          ]
+        },
+        {
+          "type": "lens",
+          "allowed_rocks": [
+            "clay",
+            "clay_loose",
+            "loam",
+            "sandy_loam"
+          ]
+        }
+      ]
+    }
+  ],
+  "hydrogeology": {
+    "roles": [
+      {
+        "id": "unknown",
+        "name": "Не определено"
+      },
+      {
+        "id": "potential_aquifer",
+        "name": "Потенциально водоносный"
+      },
+      {
+        "id": "aquifer_confirmed",
+        "name": "Водоносный, подтвержденный исследованиями"
+      },
+      {
+        "id": "water_saturated_unverified",
+        "name": "Водонасыщенный, эксплуатационная пригодность не подтверждена"
+      },
+      {
+        "id": "aquitard",
+        "name": "Водоупорный"
+      },
+      {
+        "id": "relative_aquitard",
+        "name": "Относительный водоупор"
+      }
+    ],
+    "default_role": "unknown",
+    "allow_custom_role": true
+  },
+  "validation": {
+    "unknown_combination": "warning",
+    "allow_custom_rock": true,
+    "allow_multiple_structures": true,
+    "allow_overlapping_structures": false,
+    "require_positive_thickness": true,
+    "require_within_host_layer": true,
+    "depth_reference": "well_depth"
+  }
+}
