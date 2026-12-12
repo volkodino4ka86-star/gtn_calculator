@@ -1,0 +1,168 @@
+
+{
+  "version": "1.0",
+  "description": "Справочник условных графических обозначений литологических разновидностей и геологических структур.",
+  "normative_sources": [
+    {
+      "id": "gost_r_21_302_2021",
+      "document": "ГОСТ Р 21.302-2021",
+      "title": "Условные графические обозначения в документации по инженерно-геологическим изысканиям",
+      "status": "reference_pending_verification"
+    },
+    {
+      "id": "gost_25100_2020",
+      "document": "ГОСТ 25100-2020",
+      "title": "Грунты. Классификация",
+      "status": "classification_reference"
+    }
+  ],
+  "symbol_types": [
+    {
+      "id": "lithology",
+      "name": "Основная литология"
+    },
+    {
+      "id": "inclusion",
+      "name": "Обломочные включения"
+    },
+    {
+      "id": "interbed",
+      "name": "Прослои"
+    },
+    {
+      "id": "lens",
+      "name": "Линзы"
+    }
+  ],
+  "symbols": [
+    {
+      "id": "sand",
+      "name": "Песок",
+      "type": "lithology",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": "#E8D8A5",
+        "fill": true
+      }
+    },
+    {
+      "id": "clay",
+      "name": "Глина",
+      "type": "lithology",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": "#B7A49A",
+        "fill": true
+      }
+    },
+    {
+      "id": "sandy_loam",
+      "name": "Супесь",
+      "type": "lithology",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": "#D6C39C",
+        "fill": true
+      }
+    },
+    {
+      "id": "loam",
+      "name": "Суглинок",
+      "type": "lithology",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": "#C7B69E",
+        "fill": true
+      }
+    },
+    {
+      "id": "gravel",
+      "name": "Гравий",
+      "type": "inclusion",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": null,
+        "fill": false
+      }
+    },
+    {
+      "id": "rounded_pebbles",
+      "name": "Галька окатанная",
+      "type": "inclusion",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": null,
+        "fill": false
+      }
+    },
+    {
+      "id": "crushed_stone",
+      "name": "Щебень",
+      "type": "inclusion",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": null,
+        "fill": false
+      }
+    },
+    {
+      "id": "dresva",
+      "name": "Дресва",
+      "type": "inclusion",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": null,
+        "fill": false
+      }
+    },
+    {
+      "id": "interbed",
+      "name": "Литологический прослой",
+      "type": "interbed",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": null,
+        "fill": false
+      }
+    },
+    {
+      "id": "lens",
+      "name": "Литологическая линза",
+      "type": "lens",
+      "normative_status": "pending_verification",
+      "source_id": "gost_r_21_302_2021",
+      "render": {
+        "pattern": null,
+        "color": null,
+        "fill": false
+      }
+    }
+  ],
+  "rendering": {
+    "engine": "matplotlib",
+    "background": "#FFFFFF",
+    "outline_color": "#000000",
+    "outline_width": 0.8,
+    "unknown_symbol_behavior": "warning",
+    "allow_custom_patterns": true,
+    "preserve_hydrogeological_hatching": true
+  }
+}
