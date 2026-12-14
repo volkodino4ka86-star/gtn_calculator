@@ -6,9 +6,9 @@ from src.gtn.models import (
 
 from src.gtn.intervals import (
     validate_drilled_intervals,
-    validate_expansion
+    validate_expansion,
+    validate_project_geometry
 )
-
 
 # Первоначальные интервалы
 intervals = [
@@ -115,3 +115,113 @@ except ValueError:
 
 
 print("Все проверки интервалов успешно пройдены!")
+
+# Тест 7. Допустимая телескопическая конструкция
+
+assert validate_project_geometry(intervals)
+
+
+# Тест 8. Допустимое расширение нижнего участка
+
+valid_geometry_expansion = ExpansionOperation(
+    id="expansion_005",
+    from_m=150,
+    to_m=300,
+    initial_diameter_mm=215,
+    final_diameter_mm=250,
+    sequence=1
+)
+
+assert validate_project_geometry(
+    intervals,
+    [valid_geometry_expansion]
+)
+
+
+# Тест 9. Недопустимое расширение:
+# нижний участок становится больше верхнего.
+
+invalid_geometry_expansion = ExpansionOperation(
+    id="expansion_006",
+    from_m=150,
+    to_m=300,
+    initial_diameter_mm=215,
+    final_diameter_mm=300,
+    sequence=1
+)
+
+try:
+    validate_project_geometry(
+        intervals,
+        [invalid_geometry_expansion]
+    )
+    raise AssertionError(
+        "Нарушение телескопичности не обнаружено."
+    )
+except ValueError:
+    pass
+
+
+# Тест 10. Последовательные допустимые расширения
+
+sequential_expansions = [
+    ExpansionOperation(
+        id="expansion_007",
+        from_m=150,
+        to_m=225,
+        initial_diameter_mm=215,
+        final_diameter_mm=240,
+        sequence=1
+    ),
+    ExpansionOperation(
+        id="expansion_008",
+        from_m=225,
+        to_m=300,
+        initial_diameter_mm=215,
+        final_diameter_mm=230,
+        sequence=2
+    )
+]
+
+assert validate_project_geometry(
+    intervals,
+    sequential_expansions
+)
+
+
+# Тест 11. Последовательные расширения,
+# нарушающие телескопичность
+
+invalid_sequential_expansions = [
+    ExpansionOperation(
+        id="expansion_009",
+        from_m=150,
+        to_m=225,
+        initial_diameter_mm=215,
+        final_diameter_mm=240,
+        sequence=1
+    ),
+    ExpansionOperation(
+        id="expansion_010",
+        from_m=225,
+        to_m=300,
+        initial_diameter_mm=215,
+        final_diameter_mm=250,
+        sequence=2
+    )
+]
+
+try:
+    validate_project_geometry(
+        intervals,
+        invalid_sequential_expansions
+    )
+    raise AssertionError(
+        "Нарушение телескопичности "
+        "после последовательных расширений не обнаружено."
+    )
+except ValueError:
+    pass
+
+
+print("Все проверки геометрии проекта успешно пройдены!")
