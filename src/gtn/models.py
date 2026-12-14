@@ -79,6 +79,7 @@ class PhysicalEvent:
     depth_m: Optional[float] = None
     time_hours: float = 0.0
     linked_operations: list = field(default_factory=list)
+    run_number: Optional[int] = None
 
 
 @dataclass

@@ -1,0 +1,214 @@
+
+"""
+Интеграционный слой GTN.
+
+Объединяет проектные операции, физическую
+последовательность и расчёт технологического графика.
+"""
+
+from src.gtn.sequence import generate_project_sequence
+from src.gtn.models import PhysicalEvent
+from src.gtn.schedule import (
+    validate_physical_events,
+    calculate_schedule_balance,
+)
+from src.gtn.trips import (
+    calculate_lifting_time,
+    calculate_lowering_time,
+)
+
+
+def build_physical_events(operations):
+    raw_events = generate_project_sequence(operations)
+
+    events = []
+
+    for item in raw_events:
+        operation_id = item.get("operation_id")
+
+        if not operation_id:
+            raise ValueError(
+                f"Событие {item.get('id')} "
+                "не связано с проектной операцией."
+            )
+
+        events.append(
+            PhysicalEvent(
+                id=item["id"],
+                event_type=item["event_type"],
+                depth_m=item.get("depth_m"),
+                time_hours=0.0,
+                linked_operations=[operation_id],
+                run_number=item.get("run_number")
+            )
+        )
+
+    validate_physical_events(events, operations)
+
+    return events
+
+
+def calculate_project_schedule(
+    operations,
+    lifting_speed_m_h,
+    lowering_speed_m_h,
+    operation_time_hours,
+    core_retrieval_time_hours=0.0,
+    core_installation_time_hours=0.0,
+    auxiliary_time_by_event_type=None,
+    additional_time_hours=0.0,
+):
+    """
+    Расчёт времени проектных операций и физических событий.
+
+    operation_time_hours:
+        {operation_id: полное время операции}
+
+    Для колонкового бурения время распределяется
+    пропорционально длине каждого кернового рейса.
+    """
+
+    if lifting_speed_m_h <= 0:
+        raise ValueError("Скорость подъёма должна быть больше нуля.")
+
+    if lowering_speed_m_h <= 0:
+        raise ValueError("Скорость спуска должна быть больше нуля.")
+
+    if core_retrieval_time_hours < 0:
+        raise ValueError("Время извлечения керна некорректно.")
+
+    if core_installation_time_hours < 0:
+        raise ValueError("Время установки керноприёмника некорректно.")
+
+    if additional_time_hours < 0:
+        raise ValueError("Дополнительное время некорректно.")
+
+    if operation_time_hours is None:
+        raise ValueError("Не заданы времена проектных операций.")
+
+    auxiliary_time_by_event_type = (
+        auxiliary_time_by_event_type or {}
+    )
+
+    operations_by_id = {
+        operation.id: operation
+        for operation in operations
+    }
+
+    events = build_physical_events(operations)
+
+    mechanical_time = 0.0
+
+    mechanical_event_types = {
+        "drilling",
+        "expansion",
+        "reaming",
+        "coring",
+        "casing",
+        "filter",
+    }
+
+    for event in events:
+
+        operation_id = event.linked_operations[0]
+        operation = operations_by_id[operation_id]
+
+        event_type = event.event_type
+
+        if event_type in mechanical_event_types:
+
+            if operation_id not in operation_time_hours:
+                raise ValueError(
+                    f"Не задано плановое время операции "
+                    f"{operation_id}."
+                )
+
+            total_operation_time = float(
+                operation_time_hours[operation_id]
+            )
+
+            if total_operation_time < 0:
+                raise ValueError(
+                    f"Отрицательное время операции {operation_id}."
+                )
+
+            if event_type == "coring":
+
+                run_number = event.run_number if hasattr(
+                    event, "run_number"
+                ) else None
+
+                if run_number is None:
+                    raise ValueError(
+                        "Не указан номер кернового рейса."
+                    )
+
+                run_length = min(
+                    operation.planned_run_length_m,
+                    operation.to_m - operation.from_m
+                    - (run_number - 1)
+                    * operation.planned_run_length_m
+                )
+
+                interval_length = (
+                    operation.to_m - operation.from_m
+                )
+
+                event_mechanical_time = (
+                    total_operation_time
+                    * run_length
+                    / interval_length
+                )
+
+            else:
+                event_mechanical_time = total_operation_time
+
+            mechanical_time += event_mechanical_time
+
+        elif event_type == "run_in":
+
+            event.time_hours = calculate_lowering_time(
+                event.depth_m,
+                lowering_speed_m_h
+            )
+
+        elif event_type == "trip_out":
+
+            event.time_hours = calculate_lifting_time(
+                event.depth_m,
+                lifting_speed_m_h
+            )
+
+        elif event_type == "core_retrieval":
+
+            event.time_hours = core_retrieval_time_hours
+
+        elif event_type == "core_installation":
+
+            event.time_hours = core_installation_time_hours
+
+        else:
+
+            event.time_hours = float(
+                auxiliary_time_by_event_type.get(
+                    event_type, 0.0
+                )
+            )
+
+            if event.time_hours < 0:
+                raise ValueError(
+                    f"Некорректное время события {event_type}."
+                )
+
+    balance = calculate_schedule_balance(
+        mechanical_time_hours=mechanical_time,
+        events=events,
+        additional_time_hours=additional_time_hours
+    )
+
+    return {
+        "events": events,
+        "event_count": len(events),
+        "mechanical_time_hours": mechanical_time,
+        "balance": balance,
+    }

@@ -110,3 +110,17 @@ assert wireline_types[-1] == "trip_out"
 
 
 print("Все проверки технологической последовательности успешно пройдены!")
+
+# Проверка глубины первоначального спуска.
+
+initial_run_in = next(
+    event
+    for event in generate_project_sequence(
+        operations
+    )
+    if event["event_type"] == "run_in"
+)
+
+assert initial_run_in["depth_m"] == operations[0].from_m
+
+print("Глубина первоначального спуска проверена!")

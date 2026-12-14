@@ -110,7 +110,7 @@ def generate_project_sequence(operations):
             add_event(
                 "run_in",
                 operation,
-                operation.to_m
+                operation.from_m
             )
 
             tool_in_hole = True
