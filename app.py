@@ -1434,10 +1434,7 @@ for index, casing in enumerate(
 
         weight_kg_m = float(selected_pipe["weight_kg_m"])
 
-        # Геометрический внутренний диаметр
-        id_mm = float(od_mm) - 2 * float(wall_mm)
-
-
+     
         # Геометрический внутренний диаметр
         id_mm = float(od_mm) - 2 * float(wall_mm)
 
