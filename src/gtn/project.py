@@ -1,0 +1,201 @@
+
+from dataclasses import dataclass
+from typing import Optional
+
+
+OPERATION_TYPES = {
+    "drilling",
+    "coring",
+    "expansion",
+    "reaming",
+    "casing",
+    "filter"
+}
+
+CORING_METHODS = {
+    "conventional",
+    "wireline"
+}
+
+
+@dataclass
+class ProjectOperation:
+    """
+    Проектная технологическая операция.
+
+    Описывает запланированную работу,
+    а не фактически выполненное действие.
+    """
+
+    id: str
+    sequence: int
+    operation_type: str
+
+    from_m: float
+    to_m: float
+
+    tool_type: Optional[str] = None
+    tool_diameter_mm: Optional[float] = None
+
+    borehole_diameter_before_mm: Optional[float] = None
+    borehole_diameter_after_mm: Optional[float] = None
+
+    coring_method: Optional[str] = None
+    core_receiver_length_m: Optional[float] = None
+    planned_run_length_m: Optional[float] = None
+
+
+def validate_project_operation(operation):
+    """
+    Проверка одной проектной операции.
+    """
+
+    if not operation.id:
+        raise ValueError(
+            "У операции отсутствует ID."
+        )
+
+    if operation.sequence < 1:
+        raise ValueError(
+            f"Некорректный порядок операции {operation.id}."
+        )
+
+    if operation.operation_type not in OPERATION_TYPES:
+        raise ValueError(
+            f"Неизвестный тип операции: "
+            f"{operation.operation_type}."
+        )
+
+    if operation.from_m < 0:
+        raise ValueError(
+            "Начальная глубина не может быть отрицательной."
+        )
+
+    if operation.to_m <= operation.from_m:
+        raise ValueError(
+            "Конечная глубина должна быть больше начальной."
+        )
+
+    if operation.tool_diameter_mm is not None:
+        if operation.tool_diameter_mm <= 0:
+            raise ValueError(
+                "Диаметр инструмента должен быть больше нуля."
+            )
+
+    if operation.borehole_diameter_before_mm is not None:
+        if operation.borehole_diameter_before_mm <= 0:
+            raise ValueError(
+                "Исходный диаметр ствола некорректен."
+            )
+
+    if operation.borehole_diameter_after_mm is not None:
+        if operation.borehole_diameter_after_mm <= 0:
+            raise ValueError(
+                "Конечный диаметр ствола некорректен."
+            )
+
+    if operation.operation_type == "expansion":
+
+        if operation.borehole_diameter_before_mm is None:
+            raise ValueError(
+                "Для расширения необходимо указать "
+                "исходный диаметр ствола."
+            )
+
+        if operation.borehole_diameter_after_mm is None:
+            raise ValueError(
+                "Для расширения необходимо указать "
+                "конечный диаметр ствола."
+            )
+
+        if (
+            operation.borehole_diameter_after_mm
+            <= operation.borehole_diameter_before_mm
+        ):
+            raise ValueError(
+                "Диаметр после расширения должен быть больше."
+            )
+
+    if operation.operation_type == "coring":
+
+        if operation.coring_method not in CORING_METHODS:
+            raise ValueError(
+                "Для колонкового бурения необходимо "
+                "выбрать способ подъёма керна."
+            )
+
+        if operation.core_receiver_length_m is None:
+            raise ValueError(
+                "Не указана длина керноприёмника."
+            )
+
+        if operation.core_receiver_length_m <= 0:
+            raise ValueError(
+                "Длина керноприёмника должна быть больше нуля."
+            )
+
+        if operation.planned_run_length_m is None:
+            raise ValueError(
+                "Не указана планируемая проходка за рейс."
+            )
+
+        if operation.planned_run_length_m <= 0:
+            raise ValueError(
+                "Проходка за рейс должна быть больше нуля."
+            )
+
+    return True
+
+
+def validate_project_operations(operations):
+    """
+    Проверка списка проектных операций.
+
+    Допускает несколько операций на одном интервале
+    и последовательные операции с перекрывающимися
+    по глубине участками.
+
+    Порядок задаётся полем sequence.
+    """
+
+    if not operations:
+        raise ValueError(
+            "Проект не содержит технологических операций."
+        )
+
+    operation_ids = set()
+    sequences = set()
+
+    for operation in operations:
+
+        validate_project_operation(operation)
+
+        if operation.id in operation_ids:
+            raise ValueError(
+                f"Повторный ID операции: {operation.id}."
+            )
+
+        if operation.sequence in sequences:
+            raise ValueError(
+                f"Повторный порядковый номер: "
+                f"{operation.sequence}."
+            )
+
+        operation_ids.add(operation.id)
+        sequences.add(operation.sequence)
+
+    return True
+
+
+def get_project_sequence(operations):
+    """
+    Возвращает проектные операции
+    в порядке их выполнения.
+    """
+
+    validate_project_operations(operations)
+
+    return sorted(
+        operations,
+        key=lambda operation: operation.sequence
+    )

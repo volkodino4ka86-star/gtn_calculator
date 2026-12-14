@@ -1,0 +1,112 @@
+
+from src.gtn.project import ProjectOperation
+from src.gtn.sequence import generate_project_sequence
+
+
+operations = [
+    ProjectOperation(
+        id="op_001",
+        sequence=1,
+        operation_type="drilling",
+        from_m=0,
+        to_m=100,
+        tool_type="bit",
+        tool_diameter_mm=200
+    ),
+
+    ProjectOperation(
+        id="op_002",
+        sequence=2,
+        operation_type="coring",
+        from_m=100,
+        to_m=110,
+        tool_type="coring_crown",
+        tool_diameter_mm=70,
+        coring_method="conventional",
+        core_receiver_length_m=3,
+        planned_run_length_m=3
+    ),
+
+    ProjectOperation(
+        id="op_003",
+        sequence=3,
+        operation_type="expansion",
+        from_m=100,
+        to_m=110,
+        tool_type="bit",
+        tool_diameter_mm=150,
+        borehole_diameter_before_mm=70,
+        borehole_diameter_after_mm=150
+    )
+]
+
+
+events = generate_project_sequence(operations)
+
+event_types = [
+    event["event_type"]
+    for event in events
+]
+
+
+# Первоначальный спуск
+assert event_types[0] == "run_in"
+
+# Первоначальное бурение
+assert "drilling" in event_types
+
+# Колонковое бурение
+assert "coring" in event_types
+
+# Три керновых рейса
+assert event_types.count("coring") == 4
+
+# Подъёмы всей колонны:
+# один после каждого кернового рейса
+assert event_types.count("trip_out") == 6
+
+# Замена инструмента
+assert "tool_change" in event_types
+
+# Расширение
+assert "expansion" in event_types
+
+# Финальный подъём
+assert event_types[-1] == "trip_out"
+
+
+# Проверка Wireline
+wireline_operations = [
+    ProjectOperation(
+        id="op_004",
+        sequence=1,
+        operation_type="coring",
+        from_m=0,
+        to_m=9,
+        tool_type="coring_crown",
+        tool_diameter_mm=70,
+        coring_method="wireline",
+        core_receiver_length_m=3,
+        planned_run_length_m=3
+    )
+]
+
+wireline_events = generate_project_sequence(
+    wireline_operations
+)
+
+wireline_types = [
+    event["event_type"]
+    for event in wireline_events
+]
+
+assert wireline_types.count("core_retrieval") == 3
+assert wireline_types.count("core_installation") == 2
+
+# Wireline не должен создавать полные СПО
+assert wireline_types.count("trip_out") == 1
+
+assert wireline_types[-1] == "trip_out"
+
+
+print("Все проверки технологической последовательности успешно пройдены!")
