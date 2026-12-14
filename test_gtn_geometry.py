@@ -220,7 +220,10 @@ sequential_operations = [
         from_m=150,
         to_m=300,
         tool_type="core_bit",
-        tool_diameter_mm=215
+        tool_diameter_mm=215,
+        coring_method="conventional",
+        core_receiver_length_m=3.0,
+        planned_run_length_m=3.0,
     ),
     ProjectOperation(
         id="expand_1",

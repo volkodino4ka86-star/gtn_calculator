@@ -6,7 +6,7 @@
 в модели расчётного модуля и запускает
 проверку телескопичности.
 """
-
+from src.gtn.project import validate_project_operations
 from src.gtn.models import (
     WorkInterval,
     ExpansionOperation
@@ -145,27 +145,16 @@ def build_project_geometry_profile(operations):
     Операции обрабатываются строго по sequence.
     """
 
-    if not operations:
-        raise ValueError(
-            "Проект не содержит технологических операций."
-        )
+    validate_project_operations(operations)
 
     ordered_operations = sorted(
         operations,
         key=lambda item: item.sequence
     )
 
-    sequences = [
-        operation.sequence
-        for operation in ordered_operations
-    ]
-
-    if len(sequences) != len(set(sequences)):
-        raise ValueError(
-            "Обнаружены повторяющиеся номера последовательности."
-        )
-
     tolerance = 0.000001
+
+  
 
     # Текущий профиль:
     # (начальная глубина, конечная глубина, диаметр).

@@ -60,6 +60,12 @@ from geology import (
     load_geology_project
 )
 
+from src.gtn.project import ProjectOperation
+
+from src.gtn.geometry import (
+    build_project_geometry_profile,
+    validate_casing_compatibility
+)
 st.set_page_config(
     page_title="Геолого-технический конструктор скважины",
     page_icon="🛢️",
@@ -581,6 +587,85 @@ for i, item in enumerate(
 # Сохраняем актуальные данные
 st.session_state["drilling_intervals"] = drilling_results
 
+# -------------------------------------------------
+# ФОРМИРОВАНИЕ ПРОЕКТНОЙ ГЕОМЕТРИИ GTN
+# -------------------------------------------------
+
+project_operations = []
+geometry_profile = None
+
+valid_for_geometry = bool(drilling_results)
+
+for item in drilling_results:
+
+    if (
+        item["bit_mm"] is None
+        or item["from_m"] < 0
+        or item["to_m"] <= item["from_m"]
+        or item["to_m"] > float(total_depth)
+    ):
+        valid_for_geometry = False
+        break
+
+ordered_drilling = sorted(
+    drilling_results,
+    key=lambda item: item["from_m"]
+)
+
+if valid_for_geometry:
+
+    for index, item in enumerate(ordered_drilling):
+
+        project_operations.append(
+            ProjectOperation(
+                id=str(item["id"]),
+                sequence=index + 1,
+                operation_type="drilling",
+                from_m=float(item["from_m"]),
+                to_m=float(item["to_m"]),
+                tool_type="bit",
+                tool_diameter_mm=float(item["bit_mm"])
+            )
+        )
+
+    try:
+
+        geometry_profile = build_project_geometry_profile(
+            project_operations
+        )
+
+        st.session_state["gtn_project_operations"] = (
+            project_operations
+        )
+
+        st.session_state["gtn_geometry_profile"] = (
+            geometry_profile
+        )
+
+    except ValueError as error:
+
+        geometry_profile = None
+
+        st.session_state.pop(
+            "gtn_geometry_profile",
+            None
+        )
+
+        st.warning(
+            f"Проектная геометрия пока не сформирована: {error}"
+        )
+
+else:
+
+    st.session_state.pop(
+        "gtn_geometry_profile",
+        None
+    )
+
+    st.session_state.pop(
+        "gtn_project_operations",
+        None
+    )
 # Кнопка добавления нового интервала бурения
 st.divider()
 
@@ -650,12 +735,154 @@ for i, first in enumerate(drilling_results):
 
 st.divider()
 
-# -------------------------------------------------
-# Конец конструктора интервалов бурения
-# -------------------------------------------------
-
 st.subheader("Обсадные колонны")
 
+# -------------------------------------------------
+# ЕДИНЫЙ ГЕОМЕТРИЧЕСКИЙ ПРОФИЛЬ СКВАЖИНЫ
+# -------------------------------------------------
+
+geometry_profile = None
+
+valid_geometry_drilling = [
+    item
+    for item in drilling_results
+    if (
+        item.get("bit_mm") is not None
+        and item["to_m"] > item["from_m"]
+        and item["to_m"] <= float(total_depth)
+    )
+]
+
+if (
+    drilling_results
+    and len(valid_geometry_drilling) == len(drilling_results)
+):
+
+    project_operations = [
+        ProjectOperation(
+            id=str(item["id"]),
+            sequence=index + 1,
+            operation_type="drilling",
+            from_m=float(item["from_m"]),
+            to_m=float(item["to_m"]),
+            tool_type="bit",
+            tool_diameter_mm=float(item["bit_mm"])
+        )
+        for index, item in enumerate(valid_geometry_drilling)
+    ]
+
+    try:
+
+        geometry_profile = build_project_geometry_profile(
+            project_operations
+        )
+
+        st.success(
+            "Геометрический профиль скважины сформирован."
+        )
+
+        geometry_df = pd.DataFrame(
+            geometry_profile
+        ).rename(columns={
+            "from_m": "Начало, м",
+            "to_m": "Конец, м",
+            "diameter_mm": "Диаметр ствола, мм"
+        })
+
+        st.dataframe(
+            geometry_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    except ValueError as e:
+
+        st.error(
+            f"Ошибка проектной геометрии: {e}"
+        )
+
+else:
+
+    st.info(
+        "Для построения геометрического профиля "
+        "необходимо заполнить все интервалы бурения."
+    )
+
+# -------------------------------------------------
+# ПРОВЕРКА ПРОЕКТНОЙ ГЕОМЕТРИИ СКВАЖИНЫ
+# -------------------------------------------------
+
+geometry_profile = None
+geometry_error = None
+
+if drilling_results:
+
+    try:
+
+        if any(
+            item.get("bit_mm") is None
+            for item in drilling_results
+        ):
+            raise ValueError(
+                "Не для всех интервалов выбраны диаметры долот."
+            )
+
+        ordered_drilling = sorted(
+            drilling_results,
+            key=lambda item: item["from_m"]
+        )
+
+        project_operations = []
+
+        for sequence, item in enumerate(
+            ordered_drilling,
+            start=1
+        ):
+
+            project_operations.append(
+                ProjectOperation(
+                    id=str(item["id"]),
+                    sequence=sequence,
+                    operation_type="drilling",
+                    from_m=float(item["from_m"]),
+                    to_m=float(item["to_m"]),
+                    tool_diameter_mm=float(item["bit_mm"])
+                )
+            )
+
+        geometry_profile = build_project_geometry_profile(
+            project_operations
+        )
+
+        st.success(
+            "Проектная геометрия скважины проверена. "
+            "Профиль сформирован успешно."
+        )
+
+        st.subheader("Итоговый геометрический профиль")
+
+        geometry_df = pd.DataFrame([
+            {
+                "Начало, м": item["from_m"],
+                "Конец, м": item["to_m"],
+                "Диаметр ствола, мм": item["diameter_mm"]
+            }
+            for item in geometry_profile
+        ])
+
+        st.dataframe(
+            geometry_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    except ValueError as e:
+
+        geometry_error = str(e)
+
+        st.error(
+            f"Ошибка проектной геометрии: {geometry_error}"
+        )
 
 # -------------------------------------------------
 # Карточный конструктор обсадных колонн
@@ -1145,26 +1372,49 @@ for index, casing in enumerate(
                     f"{current_depth:g}–{to_m:g} м."
                 )
 
-        # Отображаем результат проверки
+            # Дополнительная проверка по единому геометрическому профилю
 
-        if drilling_check_errors:
+            if geometry_profile is not None:
 
-            st.error(
-                "Обсадная колонна не прошла проверку "
-                "совместимости со стволом:"
-            )
+                try:
+                    validate_casing_compatibility(
+                        geometry_profile=geometry_profile,
+                        from_m=float(from_m),
+                        to_m=float(to_m),
+                        casing_outer_diameter_mm=float(od_mm)
+                    )
 
-            for error in drilling_check_errors:
+                except ValueError as e:
+                    drilling_check_errors.append(
+                        f"Проверка проектной геометрии: {e}"
+                    )
 
-                st.warning(error)
+            else:
+                drilling_check_errors.append(
+                    "Не сформирован корректный геометрический "
+                    "профиль скважины."
+                )
 
-        else:
+            # Отображаем результат проверки
 
-            st.success(
-                "Проверка совместимости пройдена. "
-                "Диаметр ствола больше наружного диаметра "
-                "колонны на всей длине установки."
-            )
+            if drilling_check_errors:
+
+                st.error(
+                    "Обсадная колонна не прошла проверку "
+                    "совместимости со стволом:"
+                )
+
+                for error in drilling_check_errors:
+                    st.warning(error)
+
+            else:
+
+                st.success(
+                    "Проверка совместимости пройдена. "
+                    "Диаметр ствола больше наружного диаметра "
+                    "колонны на всей длине установки."
+                )
+
         if overlap_parts:
             st.caption("Участки бурения для этой колонны:")
 
@@ -1275,7 +1525,50 @@ if st.button(
 
     st.session_state["next_casing_id"] += 1
     st.rerun()
-    
+ 
+# -------------------------------------------------
+# ПРОВЕРКА ОБСАДНЫХ КОЛОНН ПО ИТОГОВОЙ ГЕОМЕТРИИ
+# -------------------------------------------------
+
+for casing in casing_rows:
+
+    if geometry_error is not None:
+
+        casing["drilling_check_valid"] = False
+        casing["geometry_check_error"] = geometry_error
+
+        continue
+
+    if geometry_profile is None:
+
+        casing["drilling_check_valid"] = False
+        casing["geometry_check_error"] = (
+            "Геометрический профиль не сформирован."
+        )
+
+        continue
+
+    try:
+
+        validate_casing_compatibility(
+            geometry_profile=geometry_profile,
+            from_m=float(casing["from_m"]),
+            to_m=float(casing["to_m"]),
+            casing_outer_diameter_mm=float(casing["od_mm"])
+        )
+
+        casing["geometry_check_error"] = None
+
+    except ValueError as e:
+
+        casing["drilling_check_valid"] = False
+        casing["geometry_check_error"] = str(e)
+
+        st.error(
+            f"Ошибка геометрической совместимости "
+            f"колонны «{casing['type']}»: {e}"
+        )
+ 
 # Формируем DataFrame для старых расчётов
 casings_columns = [
     "type",
