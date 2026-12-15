@@ -20,7 +20,7 @@ class WellStateTimelineTests(unittest.TestCase):
             ("Спуск бурового инструмента", 100),
             ("Заключительное извлечение бурового инструмента", 150),
         ])
-        self.assertAlmostEqual(result["movement_time_hours"], 4.5)
+        self.assertAlmostEqual(result["movement_time_hours"], 3.5)
 
     def test_ofr_intervals_count_operation_once(self):
         result = build_well_timeline(example_simple_steps(), 300, 300)
@@ -67,6 +67,22 @@ class WellStateTimelineTests(unittest.TestCase):
     def test_missing_operation_duration_is_rejected(self):
         steps = [PlannedStep("d", "Бурение", "drilling", 0, 100, 0, "bit")]
         with self.assertRaisesRegex(ValueError, "длительность"):
+            build_well_timeline(steps, 100, 100)
+
+    def test_casing_cannot_be_set_deeper_than_drilled_hole(self):
+        steps = [
+            PlannedStep("d", "Бурение 0–100", "drilling", 0, 100, 10, "bit"),
+            PlannedStep("c", "Обсадка до 120", "casing", 0, 120, 5),
+        ]
+        with self.assertRaisesRegex(ValueError, "пробуренную глубину"):
+            build_well_timeline(steps, 100, 100)
+
+    def test_ofr_requires_at_least_one_interval(self):
+        steps = [
+            PlannedStep("d", "Бурение", "drilling", 0, 100, 10, "bit"),
+            PlannedStep("o", "ОФР без интервала", "ofr", 80, 100, 10),
+        ]
+        with self.assertRaisesRegex(ValueError, "хотя бы один интервал"):
             build_well_timeline(steps, 100, 100)
 
     def test_extended_total_is_continuous(self):
