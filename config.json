@@ -109,7 +109,67 @@
     "146": [176.2, 190.5],
     "114": [139.7, 146.0, 151.0]
   },
-
+"tool_catalog": {
+  "drilling": [
+    {
+      "id": "pdc",
+      "name": "Долото PDC",
+      "sizes_from": "bit_sizes"
+    },
+    {
+      "id": "roller_cone",
+      "name": "Шарошечное долото",
+      "sizes_from": "bit_sizes"
+    }
+  ],
+  "coring": [
+    {
+      "id": "diamond",
+      "name": "Алмазная коронка",
+      "sizes_mm": [],
+      "source": "Требуется проверка нормативного каталога"
+    },
+    {
+      "id": "carbide",
+      "name": "Твердосплавная коронка",
+      "sizes_mm": [],
+      "source": "Требуется проверка нормативного каталога"
+    }
+  ],
+  "expansion": [
+    {
+      "id": "reamer",
+      "name": "Расширитель",
+      "sizes_mm": []
+    }
+  ],
+  "reaming": [
+    {
+      "id": "milling",
+      "name": "Фрезер",
+      "sizes_mm": []
+    },
+    {
+      "id": "drill_bit",
+      "name": "Долото для разбуривания",
+      "sizes_from": "bit_sizes"
+    }
+  ],
+  "casing": [
+    {
+      "id": "casing_equipment",
+      "name": "Оборудование для спуска колонны",
+      "sizes_mm": []
+    }
+  ],
+  "filter": [
+    {
+      "id": "filter_equipment",
+      "name": "Фильтровая компоновка",
+      "sizes_mm": []
+    }
+  ]
+},
 
    "pipe_lengths": {
     "available_m": [6.0, 8.0, 9.5, 11.0, 12.0],

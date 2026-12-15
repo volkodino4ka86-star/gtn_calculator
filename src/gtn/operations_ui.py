@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import streamlit as st
 from src.gtn.drilling import calculate_drilling_time
 from src.gtn.coring import (
@@ -25,7 +28,15 @@ OPERATION_LABELS = {
 
 def render_operations_constructor():
     st.header("Технологические операции")
+    config_path = (
+        Path(__file__).resolve().parents[2] / "config.json"
+    )
 
+    with open(config_path, "r", encoding="utf-8") as file:
+        cfg = json.load(file)
+
+    tool_catalog = cfg.get("tool_catalog", {})
+    bit_sizes = cfg.get("bit_sizes", {})
     state_key = "gtn_user_operations"
 
     if state_key not in st.session_state:
@@ -105,19 +116,131 @@ def render_operations_constructor():
                         key=f"op_to_{op_id}",
                     )
 
-                tool_type = st.text_input(
-                    "Тип инструмента / оборудования",
-                    value=item.get("tool_type") or "",
-                    key=f"op_tool_{op_id}",
+                st.markdown("**Инструмент и оборудование**")
+
+                tool_options = tool_catalog.get(
+                    operation_type, []
                 )
 
-                tool_diameter = st.number_input(
-                    "Диаметр инструмента, мм",
-                    min_value=0.0,
-                    value=float(item.get("tool_diameter_mm") or 0.0),
-                    step=1.0,
-                    key=f"op_diameter_{op_id}",
+                tool_names = [
+                    item["name"] for item in tool_options
+                ]
+
+                OTHER_TOOL = "Другой инструмент"
+
+                tool_choices = tool_names + [OTHER_TOOL]
+
+                old_tool = item.get("tool_type") or ""
+
+                selected_tool = (
+                    old_tool
+                    if old_tool in tool_names
+                    else OTHER_TOOL
                 )
+
+                selected_tool = st.selectbox(
+                    "Тип инструмента",
+                    options=tool_choices,
+                    index=tool_choices.index(selected_tool),
+                    key=f"op_tool_select_{op_id}",
+                )
+
+                if selected_tool == OTHER_TOOL:
+
+                    tool_type = OTHER_TOOL
+
+                    tool_diameter = st.number_input(
+                        "Диаметр инструмента, мм",
+                        min_value=0.0,
+                        value=float(
+                            item.get("tool_diameter_mm") or 0.0
+                        ),
+                        step=1.0,
+                        key=f"op_diameter_custom_{op_id}",
+                    )
+
+                else:
+
+                    selected_data = next(
+                        x for x in tool_options
+                        if x["name"] == selected_tool
+                    )
+
+                    tool_type = selected_tool
+
+                    if selected_data.get("sizes_from") == "bit_sizes":
+
+                        sizes = sorted({
+                            float(size)
+                            for values in bit_sizes.values()
+                            for size in values
+                        })
+
+                    else:
+
+                        sizes = sorted({
+                            float(size)
+                            for size in selected_data.get(
+                                "sizes_mm", []
+                            )
+                        })
+
+                    if sizes:
+
+                        size_choices = [
+                            "Указать вручную"
+                        ] + sizes
+
+                        old_diameter = float(
+                            item.get("tool_diameter_mm") or 0.0
+                        )
+
+                        default_size = (
+                            old_diameter
+                            if old_diameter in sizes
+                            else "Указать вручную"
+                        )
+
+                        selected_size = st.selectbox(
+                            "Диаметр инструмента, мм",
+                            options=size_choices,
+                            index=size_choices.index(default_size),
+                            format_func=lambda x: (
+                                x if isinstance(x, str)
+                                else f"{x:g} мм"
+                            ),
+                            key=f"op_diameter_select_{op_id}",
+                        )
+
+                        if selected_size == "Указать вручную":
+
+                            tool_diameter = st.number_input(
+                                "Диаметр инструмента, мм",
+                                min_value=0.0,
+                                value=old_diameter,
+                                step=1.0,
+                                key=f"op_diameter_manual_{op_id}",
+                            )
+
+                        else:
+                            tool_diameter = float(selected_size)
+
+                    else:
+
+                        st.info(
+                            "Типоразмеры пока не внесены "
+                            "в справочник. Укажите диаметр вручную."
+                        )
+
+                        tool_diameter = st.number_input(
+                            "Диаметр инструмента, мм",
+                            min_value=0.0,
+                            value=float(
+                                item.get("tool_diameter_mm") or 0.0
+                            ),
+                            step=1.0,
+                            key=f"op_diameter_manual_{op_id}",
+                        )
 
                 mechanical_speed_m_h = 0.0
 
@@ -449,3 +572,4 @@ def render_operations_constructor():
 
     else:
         st.info("Технологические операции пока не добавлены.")
+
