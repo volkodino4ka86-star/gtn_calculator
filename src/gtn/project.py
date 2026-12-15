@@ -12,6 +12,7 @@ OPERATION_TYPES = {
     "casing",
     "filter",
     "perforation",
+    "gis",
     "ofr"
 }
 
@@ -22,6 +23,17 @@ CORING_METHODS = {
 
 OFR_WORK_TYPES = {"pumping", "injection"}
 OFR_PUMPING_METHODS = {"pump", "airlift"}
+
+GIS_METHODS = [
+    "Инклинометрия",
+    "Кавернометрия",
+    "Гамма-каротаж",
+    "Электрокаротаж",
+    "Нейтронный каротаж",
+    "Акустический каротаж",
+    "Термометрия",
+    "Расходометрия",
+]
 
 
 @dataclass
@@ -57,6 +69,9 @@ class ProjectOperation:
     ofr_pumping_method: Optional[str] = None
     ofr_equipment_depth_m: Optional[float] = None
     ofr_duration_hours: Optional[float] = None
+
+    # Геофизические исследования
+    gis_methods: list = field(default_factory=list)
 
 
 def validate_project_operation(operation):
@@ -137,6 +152,12 @@ def validate_project_operation(operation):
                 raise ValueError("Для налива способ откачки не задаётся.")
             if operation.ofr_equipment_depth_m is not None:
                 raise ValueError("Для налива глубина оборудования не задаётся.")
+
+    if operation.operation_type == "gis":
+        if not operation.gis_methods:
+            raise ValueError("Для ГИС необходимо выбрать хотя бы один метод исследования.")
+        if any(not isinstance(method, str) or not method.strip() for method in operation.gis_methods):
+            raise ValueError("Список методов ГИС содержит некорректное значение.")
 
     if operation.mechanical_time_hours is not None:
         try:
