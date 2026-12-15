@@ -167,3 +167,32 @@ field_time_result = calculate_project_schedule(
 assert field_time_result["mechanical_time_hours"] == 4.5
 assert field_time_result["total_time_hours"] > 4.5
 print("Механическое время из проектной операции проверено!")
+
+
+# Ручная длительность расширения, разбуривания, обсадки и фильтра
+# поступает из поля модели без отдельного словаря.
+manual_duration_cases = [
+    ProjectOperation(
+        id="REAM-TIME", sequence=1, operation_type="reaming",
+        from_m=100, to_m=120, tool_type="reamer",
+        tool_diameter_mm=200, mechanical_time_hours=3.0,
+    ),
+    ProjectOperation(
+        id="CASING-TIME", sequence=1, operation_type="casing",
+        from_m=0, to_m=100, tool_type="casing",
+        tool_diameter_mm=146, mechanical_time_hours=5.0,
+    ),
+    ProjectOperation(
+        id="FILTER-TIME", sequence=1, operation_type="filter",
+        from_m=80, to_m=100, tool_type="filter",
+        tool_diameter_mm=100, mechanical_time_hours=2.5,
+    ),
+]
+for manual_operation in manual_duration_cases:
+    manual_result = calculate_project_schedule(
+        [manual_operation],
+        lifting_speed_m_h=300,
+        lowering_speed_m_h=250,
+    )
+    assert manual_result["mechanical_time_hours"] == manual_operation.mechanical_time_hours
+print("Ручное механическое время разбуривания, обсадки и фильтра проверено!")
