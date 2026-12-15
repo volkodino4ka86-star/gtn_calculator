@@ -355,4 +355,5 @@ assert gis_result["total_time_hours"] == 2.5
 assert len(gis_result["timeline"]) == 1
 assert gis_result["timeline"][0]["Работа / событие"] == "gis"
 assert gis_result["timeline"][0]["Длительность, ч"] == 2.5
+assert gis_result["timeline"][0]["Глубина, м"] == "100–200"
 print("Учёт ГИС в непрерывном графике проверен!")
