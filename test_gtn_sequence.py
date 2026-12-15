@@ -244,5 +244,5 @@ gis_position = next(
 assert drilling_gis_events[gis_position - 1]["event_type"] == "trip_out"
 assert drilling_gis_events[gis_position - 1]["operation_id"] == "DR-BEFORE-GIS"
 assert drilling_gis_events[gis_position - 1]["depth_m"] == 150
-assert gis_position == 2
+assert gis_position == 3
 print("Извлечение бурильной колонны перед ГИС проверено!")
