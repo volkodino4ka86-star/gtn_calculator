@@ -52,6 +52,7 @@ def generate_project_sequence(operations):
 
     current_tool = None
     tool_in_hole = False
+    tool_depth_m = None
     last_physical_operation = None
     event_number = 0
 
@@ -84,9 +85,10 @@ def generate_project_sequence(operations):
                 add_event(
                     "trip_out",
                     last_physical_operation,
-                    last_physical_operation.to_m
+                    tool_depth_m
                 )
                 tool_in_hole = False
+                tool_depth_m = None
             continue
 
         last_physical_operation = operation
@@ -101,10 +103,11 @@ def generate_project_sequence(operations):
             add_event(
                 "trip_out",
                 operation,
-                operation.from_m
+                tool_depth_m
             )
 
             tool_in_hole = False
+            tool_depth_m = None
 
         # Фиксируем замену инструмента.
         if current_tool is not None and current_tool != new_tool:
@@ -128,6 +131,7 @@ def generate_project_sequence(operations):
             )
 
             tool_in_hole = True
+            tool_depth_m = operation.from_m
 
         # Обычное бурение и расширение.
         if operation.operation_type in (
@@ -141,6 +145,7 @@ def generate_project_sequence(operations):
                 operation,
                 operation.to_m
             )
+            tool_depth_m = operation.to_m
 
         # Колонковое бурение.
         elif operation.operation_type == "coring":
@@ -171,6 +176,7 @@ def generate_project_sequence(operations):
                     current_depth,
                     run_number
                 )
+                tool_depth_m = current_depth
 
                 if operation.coring_method == "conventional":
 
@@ -183,6 +189,7 @@ def generate_project_sequence(operations):
                     )
 
                     tool_in_hole = False
+                    tool_depth_m = None
 
                     # Между рейсами выполняется повторный спуск.
                     if run_number < run_count:
@@ -195,6 +202,7 @@ def generate_project_sequence(operations):
                         )
 
                         tool_in_hole = True
+                        tool_depth_m = current_depth
 
                 elif operation.coring_method == "wireline":
 
@@ -205,6 +213,7 @@ def generate_project_sequence(operations):
                         current_depth,
                         run_number
                     )
+                    tool_depth_m = current_depth
 
                     # Установка внутреннего керноприёмника.
                     if run_number < run_count:
@@ -232,6 +241,7 @@ def generate_project_sequence(operations):
             # не считается находящимся в скважине
             # как бурильная колонна.
             tool_in_hole = False
+            tool_depth_m = None
 
     # После завершения проекта выполняем
     # заключительный подъём, если инструмент
@@ -242,7 +252,7 @@ def generate_project_sequence(operations):
         add_event(
             "trip_out",
             last_physical_operation,
-            last_physical_operation.to_m
+            tool_depth_m
         )
 
     return events
