@@ -331,26 +331,12 @@ def render_operations_constructor():
 
                 else:
                     st.markdown("**Инструмент и оборудование**")
-
-                    tool_options = tool_catalog.get(
-                    operation_type, []
-                    )
-
-                tool_names = [
-                        item["name"] for item in tool_options
-                ]
-
-                    OTHER_TOOL = "Другой инструмент"
-
-                    tool_choices = tool_names + [OTHER_TOOL]
-
+                    tool_options = tool_catalog.get(operation_type, [])
+                    tool_names = [option["name"] for option in tool_options]
+                    other_tool = "Другой инструмент"
+                    tool_choices = tool_names + [other_tool]
                     old_tool = item.get("tool_type") or ""
-
-                    selected_tool = (
-                    old_tool
-                        if old_tool in tool_names
-                        else OTHER_TOOL
-                            )
+                    selected_tool = old_tool if old_tool in tool_names else other_tool
 
                     selected_tool = st.selectbox(
                         "Тип инструмента",
@@ -359,82 +345,60 @@ def render_operations_constructor():
                         key=f"op_tool_select_{op_id}",
                         on_change=_reset_operation_diameter,
                         args=(op_id,),
-                )
-
-                    if selected_tool == OTHER_TOOL:
-
-                        tool_type = OTHER_TOOL
-
-                            tool_diameter = st.number_input(
-                        "Диаметр инструмента, мм",
-                        min_value=0.0,
-                        value=float(
-                                    item.get("tool_diameter_mm") or 0.0
-                            ),
-                        step=1.0,
-                        key=f"op_diameter_custom_{op_id}",
                     )
 
+                    if selected_tool == other_tool:
+                        tool_type = other_tool
+                        tool_diameter = st.number_input(
+                            "Диаметр инструмента, мм",
+                            min_value=0.0,
+                            value=float(item.get("tool_diameter_mm") or 0.0),
+                            step=1.0,
+                            key=f"op_diameter_custom_{op_id}",
+                        )
                     else:
-
                         selected_data = next(
-                            x for x in tool_options
-                            if x["name"] == selected_tool
-                    )
-
+                            option for option in tool_options
+                            if option["name"] == selected_tool
+                        )
                         tool_type = selected_tool
 
                         if selected_data.get("sizes_from") == "bit_sizes":
-                        # Совместимость со старыми записями каталога.
+                            # Совместимость со старыми записями каталога.
                             sizes = sorted({
                                 float(size)
                                 for values in bit_sizes.values()
-                                    for size in values
+                                for size in values
                             })
                         else:
                             sizes = sorted({
-                            float(size)
+                                float(size)
                                 for size in selected_data.get("sizes_mm", [])
-                        })
+                            })
 
                         if sizes:
-
-                                old_diameter = float(
-                            item.get("tool_diameter_mm") or 0.0
-                        )
-
-                            default_size = (
-                            old_diameter
-                                if old_diameter in sizes
-                                else sizes[0]
-                        )
-
+                            old_diameter = float(item.get("tool_diameter_mm") or 0.0)
+                            default_size = old_diameter if old_diameter in sizes else sizes[0]
                             selected_size = st.selectbox(
                                 "Диаметр инструмента, мм",
                                 options=sizes,
                                 index=sizes.index(default_size),
-                                format_func=lambda x: f"{x:g} мм",
+                                format_func=lambda value: f"{value:g} мм",
                                 key=f"op_diameter_select_{op_id}",
-                        )
-
+                            )
                             tool_diameter = float(selected_size)
-
                         else:
-
                             st.info(
                                 "Типоразмеры пока не внесены "
                                 "в справочник. Укажите диаметр вручную."
-                        )
-
-                        tool_diameter = st.number_input(
+                            )
+                            tool_diameter = st.number_input(
                                 "Диаметр инструмента, мм",
                                 min_value=0.0,
-                                value=float(
-                                item.get("tool_diameter_mm") or 0.0
-                            ),
+                                value=float(item.get("tool_diameter_mm") or 0.0),
                                 step=1.0,
                                 key=f"op_diameter_manual_{op_id}",
-                        )
+                            )
 
                 mechanical_speed_m_h = 0.0
                 mechanical_time_hours = 0.0
