@@ -91,6 +91,8 @@ class WellStateTimelineTests(unittest.TestCase):
         self.assertAlmostEqual(result["movement_time_hours"], 2.6666666667)
         self.assertAlmostEqual(result["total_time_hours"], 458.6666666667)
         self.assertAlmostEqual(result["total_time_days"], 19.1111111111)
+        self.assertEqual(result["state"].open_hole_intervals, ((280, 300),))
+        self.assertEqual(result["state"].tamponed_intervals, [(280, 300)])
 
     def test_cannot_drill_ahead_of_existing_borehole(self):
         steps = [PlannedStep("d", "Бурение 100–150", "drilling", 100, 150, 10, "bit")]
