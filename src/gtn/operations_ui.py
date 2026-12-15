@@ -73,6 +73,8 @@ def render_operations_constructor():
     tool_catalog = cfg.get("tool_catalog", {})
     bit_sizes = cfg.get("bit_sizes", {})
     state_key = "gtn_user_operations"
+    # Не показываем устаревший график после изменения любого поля конструктора.
+    st.session_state.pop("gtn_schedule_result", None)
 
     if state_key not in st.session_state:
         st.session_state[state_key] = []
@@ -921,8 +923,33 @@ def render_operations_constructor():
                 f'{result["balance"]["additional_time_hours"]:.2f} ч'
             )
             st.markdown("**Хронологическая шкала, часы от начала строительства**")
+            event_labels = {
+                "run_in": "Спуск инструмента",
+                "trip_out": "Подъём инструмента",
+                "drilling": "Бурение",
+                "expansion": "Расширение",
+                "reaming": "Разбуривание",
+                "coring": "Колонковая проходка",
+                "core_retrieval": "Извлечение керноприёмника",
+                "core_installation": "Установка керноприёмника",
+                "casing": "Спуск обсадной колонны",
+                "filter": "Установка фильтра",
+                "tool_change": "Смена инструмента",
+                "ofr": "Опытно-фильтрационные работы",
+                "additional": "Дополнительное время",
+            }
+            display_timeline = [
+                {
+                    **row,
+                    "Работа / событие": event_labels.get(
+                        row["Работа / событие"],
+                        row["Работа / событие"],
+                    ),
+                }
+                for row in result["timeline"]
+            ]
             st.dataframe(
-                result["timeline"],
+                display_timeline,
                 use_container_width=True,
                 hide_index=True,
             )
