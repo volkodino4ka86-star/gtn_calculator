@@ -179,8 +179,7 @@ manual_duration_cases = [
     ),
     ProjectOperation(
         id="CASING-TIME", sequence=1, operation_type="casing",
-        from_m=0, to_m=100, tool_type="casing",
-        tool_diameter_mm=146, mechanical_time_hours=5.0,
+        from_m=0, to_m=100, mechanical_time_hours=5.0,
     ),
     ProjectOperation(
         id="FILTER-TIME", sequence=1, operation_type="filter",
@@ -307,3 +306,36 @@ except ValueError:
 else:
     raise AssertionError("Нулевая длительность технологической операции должна отклоняться.")
 print("Проверка обязательной положительной длительности пройдена!")
+
+
+# Перфорация учитывает механическое время отдельно от спуска и подъёма перфоратора.
+perforation_operation = ProjectOperation(
+    id="PERF-TIME",
+    sequence=1,
+    operation_type="perforation",
+    from_m=350,
+    to_m=370,
+    tool_type="Кумулятивный перфоратор",
+    mechanical_time_hours=1.5,
+)
+perforation_result = calculate_project_schedule(
+    [perforation_operation],
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=300,
+)
+expected_perforator_trips = (370 / 300) + (370 / 300)
+assert abs(
+    perforation_result["balance"]["event_time_hours"]
+    - expected_perforator_trips
+) < 1e-9
+assert abs(
+    perforation_result["mechanical_time_hours"] - 1.5
+) < 1e-9
+assert abs(
+    perforation_result["total_time_hours"]
+    - (1.5 + expected_perforator_trips)
+) < 1e-9
+assert [row["Работа / событие"] for row in perforation_result["timeline"]] == [
+    "run_in", "perforation", "trip_out"
+]
+print("Раздельный учёт перфорации и СПО перфоратора проверен!")
