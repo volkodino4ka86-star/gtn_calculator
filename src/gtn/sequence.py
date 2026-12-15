@@ -77,9 +77,16 @@ def generate_project_sequence(operations):
 
     for operation in ordered:
 
-        # ОФР — самостоятельная работа по времени, а не спуск
-        # бурового инструмента. Не создаём для неё физические события.
+        # Перед ОФР буровой инструмент должен быть извлечён из скважины.
+        # Само оборудование для ОФР пока не моделируется как отдельное СПО.
         if operation.operation_type == "ofr":
+            if tool_in_hole and last_physical_operation is not None:
+                add_event(
+                    "trip_out",
+                    last_physical_operation,
+                    last_physical_operation.to_m
+                )
+                tool_in_hole = False
             continue
 
         last_physical_operation = operation
