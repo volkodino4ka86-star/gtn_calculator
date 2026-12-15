@@ -196,3 +196,52 @@ for manual_operation in manual_duration_cases:
     )
     assert manual_result["mechanical_time_hours"] == manual_operation.mechanical_time_hours
 print("Ручное механическое время разбуривания, обсадки и фильтра проверено!")
+
+
+# Непрерывная шкала должна совпадать с итоговым балансом.
+for checked_result in (
+    conventional_result,
+    wireline_result,
+    field_time_result,
+):
+    timeline_total = sum(
+        row["Длительность, ч"] for row in checked_result["timeline"]
+    )
+    assert abs(timeline_total - checked_result["total_time_hours"]) < 1e-4
+
+# ОФР располагается в хронологической последовательности между операциями.
+schedule_with_ofr = [
+    ProjectOperation(
+        id="BEFORE-OFR", sequence=1, operation_type="drilling",
+        from_m=0, to_m=100, tool_type="drill_bit",
+        tool_diameter_mm=200, mechanical_time_hours=2.0,
+    ),
+    ProjectOperation(
+        id="OFR-MIDDLE", sequence=2, operation_type="ofr",
+        from_m=20, to_m=30, ofr_work_type="pumping",
+        ofr_intervals=[{"from_m": 20, "to_m": 30}],
+        ofr_pumping_method="pump", ofr_duration_hours=12.0,
+    ),
+    ProjectOperation(
+        id="AFTER-OFR", sequence=3, operation_type="drilling",
+        from_m=100, to_m=150, tool_type="drill_bit",
+        tool_diameter_mm=200, mechanical_time_hours=1.0,
+    ),
+]
+ofr_schedule_result = calculate_project_schedule(
+    schedule_with_ofr,
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=300,
+)
+ofr_timeline_row = next(
+    row for row in ofr_schedule_result["timeline"]
+    if row["Работа / событие"] == "ofr"
+)
+assert ofr_timeline_row["Операция"] == "OFR-MIDDLE"
+assert ofr_timeline_row["Длительность, ч"] == 12.0
+assert abs(
+    sum(row["Длительность, ч"] for row in ofr_schedule_result["timeline"])
+    - ofr_schedule_result["total_time_hours"]
+) < 1e-4
+assert ofr_timeline_row["Начало, ч"] > 0
+print("Непрерывная шкала времени и положение ОФР проверены!")
