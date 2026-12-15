@@ -127,7 +127,7 @@ def generate_project_sequence(operations):
             add_event(
                 "run_in",
                 operation,
-                operation.from_m
+                operation.to_m if operation.operation_type == "perforation" else operation.from_m
             )
 
             tool_in_hole = True
@@ -225,11 +225,8 @@ def generate_project_sequence(operations):
                             run_number
                         )
 
-        # Спуск обсадной или фильтровой колонны.
-        elif operation.operation_type in (
-            "casing",
-            "filter"
-        ):
+        # Спуск обсадной колонны: после установки она остаётся в скважине.
+        elif operation.operation_type in ("casing", "filter"):
 
             add_event(
                 operation.operation_type,
@@ -240,6 +237,22 @@ def generate_project_sequence(operations):
             # После спуска колонны инструмент
             # не считается находящимся в скважине
             # как бурильная колонна.
+            tool_in_hole = False
+            tool_depth_m = None
+
+        # Перфоратор спускается до нижней границы интервала,
+        # выполняет перфорацию и затем полностью извлекается.
+        elif operation.operation_type == "perforation":
+            add_event(
+                "perforation",
+                operation,
+                operation.to_m
+            )
+            add_event(
+                "trip_out",
+                operation,
+                operation.to_m
+            )
             tool_in_hole = False
             tool_depth_m = None
 
