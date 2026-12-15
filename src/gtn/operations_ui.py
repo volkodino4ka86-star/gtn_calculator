@@ -126,6 +126,8 @@ def render_operations_constructor():
                 ),
                 format_func=lambda x: OPERATION_LABELS[x],
                 key=f"op_type_{op_id}",
+                on_change=_reset_operation_tool,
+                args=(op_id,),
             )
 
             col1, col2 = st.columns(2)
@@ -175,6 +177,8 @@ def render_operations_constructor():
                 options=tool_choices,
                 index=tool_choices.index(selected_tool),
                 key=f"op_tool_select_{op_id}",
+                on_change=_reset_operation_diameter,
+                args=(op_id,),
             )
 
             if selected_tool == OTHER_TOOL:
