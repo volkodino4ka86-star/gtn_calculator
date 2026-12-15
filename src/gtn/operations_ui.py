@@ -219,10 +219,6 @@ def render_operations_constructor():
 
                 if sizes:
 
-                    size_choices = [
-                        "Указать вручную"
-                    ] + sizes
-
                     old_diameter = float(
                         item.get("tool_diameter_mm") or 0.0
                     )
@@ -230,32 +226,18 @@ def render_operations_constructor():
                     default_size = (
                         old_diameter
                         if old_diameter in sizes
-                        else "Указать вручную"
+                        else sizes[0]
                     )
 
                     selected_size = st.selectbox(
                         "Диаметр инструмента, мм",
-                        options=size_choices,
-                        index=size_choices.index(default_size),
-                        format_func=lambda x: (
-                            x if isinstance(x, str)
-                            else f"{x:g} мм"
-                        ),
+                        options=sizes,
+                        index=sizes.index(default_size),
+                        format_func=lambda x: f"{x:g} мм",
                         key=f"op_diameter_select_{op_id}",
                     )
 
-                    if selected_size == "Указать вручную":
-
-                        tool_diameter = st.number_input(
-                            "Диаметр инструмента, мм",
-                            min_value=0.0,
-                            value=old_diameter,
-                            step=1.0,
-                            key=f"op_diameter_manual_{op_id}",
-                        )
-
-                    else:
-                        tool_diameter = float(selected_size)
+                    tool_diameter = float(selected_size)
 
                 else:
 
