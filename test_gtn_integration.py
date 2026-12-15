@@ -71,3 +71,76 @@ assert all(
 print("Преобразование физических событий пройдено!")
 print("Связи событий с операциями проверены!")
 print("Формирование предварительного графика пройдено!")
+
+
+# Время кернения задаётся отдельно от физических событий.
+# СПО и работа с внутренним керноприёмником должны попасть в баланс
+# ровно один раз, а итог дополнительно показывается в сутках.
+
+conventional_coring = ProjectOperation(
+    id="CORE-CONV",
+    sequence=1,
+    operation_type="coring",
+    from_m=0,
+    to_m=10,
+    tool_type="coring_crown",
+    tool_diameter_mm=70,
+    coring_method="conventional",
+    core_receiver_length_m=5,
+    planned_run_length_m=5,
+)
+
+conventional_result = calculate_project_schedule(
+    [conventional_coring],
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=250,
+    operation_time_hours={"CORE-CONV": 2.0},
+)
+
+expected_conventional_events = (5 / 300) + (10 / 300) + (5 / 250)
+assert abs(
+    conventional_result["balance"]["event_time_hours"]
+    - expected_conventional_events
+) < 1e-9
+assert abs(
+    conventional_result["total_time_hours"]
+    - (2.0 + expected_conventional_events)
+) < 1e-9
+assert abs(
+    conventional_result["total_time_days"]
+    - conventional_result["total_time_hours"] / 24
+) < 1e-9
+
+wireline_coring = ProjectOperation(
+    id="CORE-WL",
+    sequence=1,
+    operation_type="coring",
+    from_m=0,
+    to_m=10,
+    tool_type="wireline_coring_crown",
+    tool_diameter_mm=70,
+    coring_method="wireline",
+    core_receiver_length_m=5,
+    planned_run_length_m=5,
+)
+
+wireline_result = calculate_project_schedule(
+    [wireline_coring],
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=250,
+    operation_time_hours={"CORE-WL": 2.0},
+    core_retrieval_time_hours=0.25,
+    core_installation_time_hours=0.1,
+)
+
+expected_wireline_events = (2 * 0.25) + 0.1 + (10 / 300)
+assert abs(
+    wireline_result["balance"]["event_time_hours"]
+    - expected_wireline_events
+) < 1e-9
+assert abs(
+    wireline_result["total_time_hours"]
+    - (2.0 + expected_wireline_events)
+) < 1e-9
+
+print("Раздельный учёт механического времени, СПО и Wireline проверен!")
