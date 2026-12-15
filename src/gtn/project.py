@@ -11,6 +11,7 @@ OPERATION_TYPES = {
     "reaming",
     "casing",
     "filter",
+    "perforation",
     "ofr"
 }
 
