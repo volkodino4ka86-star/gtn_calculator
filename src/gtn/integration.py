@@ -280,7 +280,10 @@ def calculate_project_schedule(
                 duration = mechanical_time_by_event.get(event.id, 0.0) + event.time_hours
                 rows.append({
                     "event_type": event.event_type,
-                    "depth_m": event.depth_m,
+                    "depth_m": (
+                        f"{operation.from_m:g}–{operation.to_m:g}"
+                        if event.event_type == "gis" else event.depth_m
+                    ),
                     "duration_hours": duration,
                 })
 
