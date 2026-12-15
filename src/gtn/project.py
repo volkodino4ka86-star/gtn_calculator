@@ -1,5 +1,6 @@
 
 from dataclasses import dataclass, field
+import math
 from typing import Optional
 
 
@@ -47,6 +48,7 @@ class ProjectOperation:
     coring_method: Optional[str] = None
     core_receiver_length_m: Optional[float] = None
     planned_run_length_m: Optional[float] = None
+    mechanical_time_hours: Optional[float] = None
 
     # Опытно-фильтрационные работы
     ofr_work_type: Optional[str] = None
@@ -134,6 +136,14 @@ def validate_project_operation(operation):
                 raise ValueError("Для налива способ откачки не задаётся.")
             if operation.ofr_equipment_depth_m is not None:
                 raise ValueError("Для налива глубина оборудования не задаётся.")
+
+    if operation.mechanical_time_hours is not None:
+        try:
+            mechanical_time = float(operation.mechanical_time_hours)
+        except (TypeError, ValueError):
+            raise ValueError("Механическое время операции задано некорректно.")
+        if not math.isfinite(mechanical_time) or mechanical_time < 0:
+            raise ValueError("Механическое время не может быть отрицательным или бесконечным.")
 
     if operation.tool_diameter_mm is not None:
         if operation.tool_diameter_mm <= 0:
