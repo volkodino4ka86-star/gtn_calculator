@@ -109,6 +109,58 @@ assert wireline_types.count("trip_out") == 1
 assert wireline_types[-1] == "trip_out"
 
 
+
+# Проверка фактической глубины при смене инструмента.
+# Предыдущая операция дошла до 150 м, хотя следующая начинается со 100 м.
+depth_tracking_operations = [
+    ProjectOperation(
+        id="depth_001",
+        sequence=1,
+        operation_type="drilling",
+        from_m=0,
+        to_m=100,
+        tool_type="bit",
+        tool_diameter_mm=200
+    ),
+    ProjectOperation(
+        id="depth_002",
+        sequence=2,
+        operation_type="drilling",
+        from_m=100,
+        to_m=150,
+        tool_type="bit",
+        tool_diameter_mm=200
+    ),
+    ProjectOperation(
+        id="depth_003",
+        sequence=3,
+        operation_type="expansion",
+        from_m=100,
+        to_m=150,
+        tool_type="reamer",
+        tool_diameter_mm=150,
+        borehole_diameter_before_mm=150,
+        borehole_diameter_after_mm=180
+    )
+]
+
+depth_tracking_events = generate_project_sequence(
+    depth_tracking_operations
+)
+
+expansion_index = next(
+    index for index, event in enumerate(depth_tracking_events)
+    if event["event_type"] == "expansion"
+)
+assert depth_tracking_events[expansion_index - 2]["event_type"] == "trip_out"
+assert depth_tracking_events[expansion_index - 2]["depth_m"] == 150
+assert depth_tracking_events[expansion_index - 1]["event_type"] == "tool_change"
+assert depth_tracking_events[expansion_index + 0]["depth_m"] == 150
+assert depth_tracking_events[expansion_index + 1]["event_type"] == "trip_out"
+assert depth_tracking_events[expansion_index + 1]["depth_m"] == 150
+
+print("Фактическая глубина бурильной колонны при смене инструмента проверена!")
+
 print("Все проверки технологической последовательности успешно пройдены!")
 
 # Проверка глубины первоначального спуска.
