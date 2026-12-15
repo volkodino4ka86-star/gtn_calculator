@@ -339,3 +339,20 @@ assert [row["Работа / событие"] for row in perforation_result["time
     "run_in", "perforation", "trip_out"
 ]
 print("Раздельный учёт перфорации и СПО перфоратора проверен!")
+
+
+# ГИС учитывается отдельной строкой графика с заданной длительностью.
+gis_operation = ProjectOperation(
+    id="GIS-TIME", sequence=1, operation_type="gis",
+    from_m=100, to_m=200, mechanical_time_hours=2.5,
+    gis_methods=["Инклинометрия", "Кавернометрия"],
+)
+gis_result = calculate_project_schedule(
+    [gis_operation], lifting_speed_m_h=300, lowering_speed_m_h=300,
+)
+assert gis_result["mechanical_time_hours"] == 2.5
+assert gis_result["total_time_hours"] == 2.5
+assert len(gis_result["timeline"]) == 1
+assert gis_result["timeline"][0]["Работа / событие"] == "gis"
+assert gis_result["timeline"][0]["Длительность, ч"] == 2.5
+print("Учёт ГИС в непрерывном графике проверен!")
