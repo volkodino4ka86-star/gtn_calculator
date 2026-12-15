@@ -92,6 +92,7 @@ def render_operations_constructor():
     for index, item in enumerate(operations):
         # Переводим старые типы в актуальные без потери интервала и длительности.
         if item.get("operation_type") == "filter":
+            st.session_state.pop(f"op_type_{item['id']}", None)
             old_default_name = f"Установка фильтра №{index + 1}"
             item["operation_type"] = "perforation"
             item["tool_type"] = "Кумулятивный перфоратор"
@@ -99,6 +100,7 @@ def render_operations_constructor():
             if item.get("name") in (None, old_default_name):
                 item["name"] = f"Перфорация колонны №{index + 1}"
         elif item.get("operation_type") == "reaming":
+            st.session_state.pop(f"op_type_{item['id']}", None)
             old_default_name = f"Разбуривание №{index + 1}"
             item["operation_type"] = "drilling"
             item["tool_type"] = ""
