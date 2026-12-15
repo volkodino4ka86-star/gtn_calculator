@@ -189,3 +189,23 @@ change_trip_out = next(
 )
 assert change_trip_out["operation_id"] == "depth_002"
 print("Привязка подъёма к извлекаемой компоновке проверена!")
+
+
+# Перфорация: спуск до нижней границы интервала, работа и полный подъём.
+perforation_operation = ProjectOperation(
+    id="PERF-001",
+    sequence=1,
+    operation_type="perforation",
+    from_m=350,
+    to_m=370,
+    tool_type="Кумулятивный перфоратор",
+)
+perforation_events = generate_project_sequence([perforation_operation])
+perforation_types = [event["event_type"] for event in perforation_events]
+assert perforation_types == ["run_in", "perforation", "trip_out"]
+assert perforation_events[0]["depth_m"] == 370
+assert perforation_events[1]["depth_m"] == 370
+assert perforation_events[2]["depth_m"] == 370
+assert perforation_events[0]["operation_id"] == "PERF-001"
+assert perforation_events[2]["operation_id"] == "PERF-001"
+print("Спуск и подъём перфоратора на заданную глубину проверены!")
