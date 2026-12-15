@@ -1,4 +1,3 @@
-
 {
   "casing_types": [
     "Направление",
@@ -7,185 +6,480 @@
     "Эксплуатационная",
     "Хвостовик"
   ],
-
   "casing_standards": {
     "standard": "ГОСТ 632-80",
-    
-   "diameters": {
-      "245": [
-        {"wall_mm": 8.7, "weight_kg_m": 54.0},
-        {"wall_mm": 9.5, "weight_kg_m": 58.5},
-        {"wall_mm": 10.0, "weight_kg_m": 61.0}
-      ],
-      "273": [
-        {"wall_mm": 7.1, "weight_kg_m": 46.5},
-        {"wall_mm": 8.9, "weight_kg_m": 57.9},
-        {"wall_mm": 10.2, "weight_kg_m": 65.9},
-        {"wall_mm": 11.4, "weight_kg_m": 73.7},
-        {"wall_mm": 12.6, "weight_kg_m": 80.8},
-        {"wall_mm": 13.8, "weight_kg_m": 88.5},
-        {"wall_mm": 15.1, "weight_kg_m": 96.1},
-        {"wall_mm": 16.5, "weight_kg_m": 104.5}
-      ],
-      "299": [
-        {"wall_mm": 8.5, "weight_kg_m": 60.5},
-        {"wall_mm": 9.5, "weight_kg_m": 67.9},
-        {"wall_mm": 11.1, "weight_kg_m": 78.3},
-        {"wall_mm": 12.4, "weight_kg_m": 87.6},
-        {"wall_mm": 14.8, "weight_kg_m": 103.5}
-      ],
-      "324": [
-        {"wall_mm": 8.5, "weight_kg_m": 66.1},
-        {"wall_mm": 9.5, "weight_kg_m": 73.6},
-        {"wall_mm": 11.0, "weight_kg_m": 84.8},
-        {"wall_mm": 12.4, "weight_kg_m": 95.2},
-        {"wall_mm": 14.0, "weight_kg_m": 106.9}
-      ],
-      "219": [
-        {"wall_mm": 6.7, "weight_kg_m": 35.1},
-        {"wall_mm": 7.7, "weight_kg_m": 40.2},
-        {"wall_mm": 8.9, "weight_kg_m": 46.3},
-        {"wall_mm": 10.2, "weight_kg_m": 52.3},
-        {"wall_mm": 11.4, "weight_kg_m": 58.5},
-        {"wall_mm": 12.7, "weight_kg_m": 64.6},
-        {"wall_mm": 14.2, "weight_kg_m": 71.5}
-      ],
-      "194": [
-        {"wall_mm": 7.6, "weight_kg_m": 35.0},
-        {"wall_mm": 8.3, "weight_kg_m": 38.1},
-        {"wall_mm": 9.5, "weight_kg_m": 43.3},
-        {"wall_mm": 10.9, "weight_kg_m": 49.2},
-        {"wall_mm": 12.7, "weight_kg_m": 56.7}
-      ],
-      "178": [
-        {"wall_mm": 8.1, "weight_kg_m": 35.1},
-        {"wall_mm": 9.2, "weight_kg_m": 39.7},
-        {"wall_mm": 10.4, "weight_kg_m": 44.1}
-      ],
-      "168": [
-        {"wall_mm": 7.3, "weight_kg_m": 30.5},
-        {"wall_mm": 8.0, "weight_kg_m": 33.1},
-        {"wall_mm": 8.9, "weight_kg_m": 36.5},
-        {"wall_mm": 9.5, "weight_kg_m": 39.5},
-        {"wall_mm": 10.6, "weight_kg_m": 43.3}
-      ],
-      "146": [
-        {"wall_mm": 6.5, "weight_kg_m": 23.4},
-        {"wall_mm": 7.0, "weight_kg_m": 25.1},
-        {"wall_mm": 7.7, "weight_kg_m": 27.5},
-        {"wall_mm": 8.5, "weight_kg_m": 30.4},
-        {"wall_mm": 9.5, "weight_kg_m": 33.6}
-      ],
-      "140": [
-        {"wall_mm": 6.2, "weight_kg_m": 20.4},
-        {"wall_mm": 7.0, "weight_kg_m": 22.9},
-        {"wall_mm": 7.7, "weight_kg_m": 25.1},
-        {"wall_mm": 9.2, "weight_kg_m": 29.5},
-        {"wall_mm": 10.5, "weight_kg_m": 33.6}
+    "diameters": {
+      "114": [
+        {
+          "wall_mm": 5.2,
+          "weight_kg_m": 14.5
+        },
+        {
+          "wall_mm": 5.7,
+          "weight_kg_m": 15.7
+        },
+        {
+          "wall_mm": 6.4,
+          "weight_kg_m": 17.5
+        },
+        {
+          "wall_mm": 7,
+          "weight_kg_m": 19.1
+        },
+        {
+          "wall_mm": 7.4,
+          "weight_kg_m": 20.1
+        },
+        {
+          "wall_mm": 8.6,
+          "weight_kg_m": 23.3
+        }
       ],
       "127": [
-        {"wall_mm": 5.6, "weight_kg_m": 16.7},
-        {"wall_mm": 6.4, "weight_kg_m": 19.1},
-        {"wall_mm": 7.5, "weight_kg_m": 22.1},
-        {"wall_mm": 9.2, "weight_kg_m": 26.7}
+        {
+          "wall_mm": 5.6,
+          "weight_kg_m": 16.7
+        },
+        {
+          "wall_mm": 6.4,
+          "weight_kg_m": 19.1
+        },
+        {
+          "wall_mm": 7.5,
+          "weight_kg_m": 22.1
+        },
+        {
+          "wall_mm": 9.2,
+          "weight_kg_m": 26.7
+        }
       ],
-      "114": [
-        {"wall_mm": 5.2, "weight_kg_m": 14.5},
-        {"wall_mm": 5.7, "weight_kg_m": 15.7},
-        {"wall_mm": 6.4, "weight_kg_m": 17.5},
-        {"wall_mm": 7.0, "weight_kg_m": 19.1},
-        {"wall_mm": 7.4, "weight_kg_m": 20.1},
-        {"wall_mm": 8.6, "weight_kg_m": 23.3}
+      "140": [
+        {
+          "wall_mm": 6.2,
+          "weight_kg_m": 20.4
+        },
+        {
+          "wall_mm": 7,
+          "weight_kg_m": 22.9
+        },
+        {
+          "wall_mm": 7.7,
+          "weight_kg_m": 25.1
+        },
+        {
+          "wall_mm": 9.2,
+          "weight_kg_m": 29.5
+        },
+        {
+          "wall_mm": 10.5,
+          "weight_kg_m": 33.6
+        }
+      ],
+      "146": [
+        {
+          "wall_mm": 6.5,
+          "weight_kg_m": 23.4
+        },
+        {
+          "wall_mm": 7,
+          "weight_kg_m": 25.1
+        },
+        {
+          "wall_mm": 7.7,
+          "weight_kg_m": 27.5
+        },
+        {
+          "wall_mm": 8.5,
+          "weight_kg_m": 30.4
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 33.6
+        }
+      ],
+      "168": [
+        {
+          "wall_mm": 7.3,
+          "weight_kg_m": 30.5
+        },
+        {
+          "wall_mm": 8,
+          "weight_kg_m": 33.1
+        },
+        {
+          "wall_mm": 8.9,
+          "weight_kg_m": 36.5
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 39.5
+        },
+        {
+          "wall_mm": 10.6,
+          "weight_kg_m": 43.3
+        }
+      ],
+      "178": [
+        {
+          "wall_mm": 8.1,
+          "weight_kg_m": 35.1
+        },
+        {
+          "wall_mm": 9.2,
+          "weight_kg_m": 39.7
+        },
+        {
+          "wall_mm": 10.4,
+          "weight_kg_m": 44.1
+        }
+      ],
+      "194": [
+        {
+          "wall_mm": 7.6,
+          "weight_kg_m": 35
+        },
+        {
+          "wall_mm": 8.3,
+          "weight_kg_m": 38.1
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 43.3
+        },
+        {
+          "wall_mm": 10.9,
+          "weight_kg_m": 49.2
+        },
+        {
+          "wall_mm": 12.7,
+          "weight_kg_m": 56.7
+        }
+      ],
+      "219": [
+        {
+          "wall_mm": 6.7,
+          "weight_kg_m": 35.1
+        },
+        {
+          "wall_mm": 7.7,
+          "weight_kg_m": 40.2
+        },
+        {
+          "wall_mm": 8.9,
+          "weight_kg_m": 46.3
+        },
+        {
+          "wall_mm": 10.2,
+          "weight_kg_m": 52.3
+        },
+        {
+          "wall_mm": 11.4,
+          "weight_kg_m": 58.5
+        },
+        {
+          "wall_mm": 12.7,
+          "weight_kg_m": 64.6
+        },
+        {
+          "wall_mm": 14.2,
+          "weight_kg_m": 71.5
+        }
+      ],
+      "245": [
+        {
+          "wall_mm": 8.7,
+          "weight_kg_m": 54
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 58.5
+        },
+        {
+          "wall_mm": 10,
+          "weight_kg_m": 61
+        }
+      ],
+      "273": [
+        {
+          "wall_mm": 7.1,
+          "weight_kg_m": 46.5
+        },
+        {
+          "wall_mm": 8.9,
+          "weight_kg_m": 57.9
+        },
+        {
+          "wall_mm": 10.2,
+          "weight_kg_m": 65.9
+        },
+        {
+          "wall_mm": 11.4,
+          "weight_kg_m": 73.7
+        },
+        {
+          "wall_mm": 12.6,
+          "weight_kg_m": 80.8
+        },
+        {
+          "wall_mm": 13.8,
+          "weight_kg_m": 88.5
+        },
+        {
+          "wall_mm": 15.1,
+          "weight_kg_m": 96.1
+        },
+        {
+          "wall_mm": 16.5,
+          "weight_kg_m": 104.5
+        }
+      ],
+      "299": [
+        {
+          "wall_mm": 8.5,
+          "weight_kg_m": 60.5
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 67.9
+        },
+        {
+          "wall_mm": 11.1,
+          "weight_kg_m": 78.3
+        },
+        {
+          "wall_mm": 12.4,
+          "weight_kg_m": 87.6
+        },
+        {
+          "wall_mm": 14.8,
+          "weight_kg_m": 103.5
+        }
+      ],
+      "324": [
+        {
+          "wall_mm": 8.5,
+          "weight_kg_m": 66.1
+        },
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 73.6
+        },
+        {
+          "wall_mm": 11,
+          "weight_kg_m": 84.8
+        },
+        {
+          "wall_mm": 12.4,
+          "weight_kg_m": 95.2
+        },
+        {
+          "wall_mm": 14,
+          "weight_kg_m": 106.9
+        }
       ]
     }
   },
-
-  
   "bit_sizes": {
-    "324": [393.7],
-    "245": [295.3, 311.1],
-    "178": [215.9, 220.7],
-    "168": [190.5, 215.9],
-    "146": [176.2, 190.5],
-    "114": [139.7, 146.0, 151.0]
+    "114": [
+      139.7,
+      146,
+      151
+    ],
+    "146": [
+      176.2,
+      190.5
+    ],
+    "168": [
+      190.5,
+      215.9
+    ],
+    "178": [
+      215.9,
+      220.7
+    ],
+    "245": [
+      295.3,
+      311.1
+    ],
+    "324": [
+      393.7
+    ]
   },
-"tool_catalog": {
-  "drilling": [
-    {
-      "id": "pdc",
-      "name": "Долото PDC",
-      "sizes_from": "bit_sizes"
-    },
-    {
-      "id": "roller_cone",
-      "name": "Шарошечное долото",
-      "sizes_from": "bit_sizes"
-    }
-  ],
-  "coring": [
-    {
-      "id": "diamond",
-      "name": "Алмазная коронка",
-      "sizes_mm": [],
-      "source": "Требуется проверка нормативного каталога"
-    },
-    {
-      "id": "carbide",
-      "name": "Твердосплавная коронка",
-      "sizes_mm": [],
-      "source": "Требуется проверка нормативного каталога"
-    }
-  ],
-  "expansion": [
-    {
-      "id": "reamer",
-      "name": "Расширитель",
-      "sizes_mm": []
-    }
-  ],
-  "reaming": [
-    {
-      "id": "milling",
-      "name": "Фрезер",
-      "sizes_mm": []
-    },
-    {
-      "id": "drill_bit",
-      "name": "Долото для разбуривания",
-      "sizes_from": "bit_sizes"
-    }
-  ],
-  "casing": [
-    {
-      "id": "casing_equipment",
-      "name": "Оборудование для спуска колонны",
-      "sizes_mm": []
-    }
-  ],
-  "filter": [
-    {
-      "id": "filter_equipment",
-      "name": "Фильтровая компоновка",
-      "sizes_mm": []
-    }
-  ]
-},
-
-   "pipe_lengths": {
-    "available_m": [6.0, 8.0, 9.5, 11.0, 12.0],
+  "tool_catalog": {
+    "drilling": [
+      {
+        "id": "pdc",
+        "name": "Долото PDC",
+        "sizes_mm": [
+          86,
+          92,
+          94,
+          98,
+          112,
+          114,
+          116,
+          118,
+          119,
+          120.6,
+          123.8,
+          139.7,
+          152.4,
+          215.9,
+          220.7,
+          222.3,
+          295.3
+        ],
+        "source": "Каталог АО «УДОЛ», серии STD",
+        "source_url": "https://udol.ru/upload/iblock/182/1824cc1ab41f1e02c7dd8ea36a406d4a.pdf",
+        "verification_status": "manufacturer_catalog"
+      },
+      {
+        "id": "roller_cone",
+        "name": "Шарошечное долото",
+        "sizes_mm": [
+          76,
+          93,
+          95.3,
+          98.4,
+          114.3,
+          117.5,
+          120.6,
+          127,
+          130.2,
+          132,
+          139.7,
+          146,
+          151,
+          161,
+          165.1,
+          171.4,
+          187.3,
+          190.5,
+          200,
+          212.7,
+          215.9,
+          222.3,
+          238.1,
+          241.3,
+          244.5,
+          250.8,
+          269.9,
+          295.3,
+          304.8,
+          311.1,
+          320,
+          349.2,
+          365.1,
+          368.3,
+          371.5,
+          374.6,
+          393.7,
+          444.5,
+          469.9,
+          473.1,
+          490,
+          508
+        ],
+        "source": "ГОСТ 20692-2003",
+        "source_url": "https://protect.gost.ru/",
+        "verification_status": "standard"
+      }
+    ],
+    "coring": [
+      {
+        "id": "diamond",
+        "name": "Алмазная коронка",
+        "sizes_mm": [
+          26,
+          36,
+          46,
+          59,
+          76,
+          93,
+          112,
+          132,
+          151,
+          171,
+          197,
+          222,
+          248,
+          276,
+          327
+        ],
+        "source": "ГОСТ 19527-74; ГОСТ Р 51639-2000, тип А",
+        "source_urls": [
+          "https://gostguru.com/documents/gost-19527-74",
+          "https://protect.gost.ru/gost/details/c4aa8e19-3f13-4c08-82ae-b7de843ab233"
+        ],
+        "verification_status": "standard"
+      },
+      {
+        "id": "carbide",
+        "name": "Твердосплавная коронка",
+        "sizes_mm": [
+          171,
+          197,
+          222,
+          248,
+          276,
+          327
+        ],
+        "source": "ГОСТ Р 51639-2000, тип Т",
+        "source_url": "https://protect.gost.ru/gost/details/c4aa8e19-3f13-4c08-82ae-b7de843ab233",
+        "verification_status": "standard"
+      }
+    ],
+    "expansion": [
+      {
+        "id": "reamer",
+        "name": "Расширитель",
+        "sizes_mm": []
+      }
+    ],
+    "reaming": [
+      {
+        "id": "milling",
+        "name": "Фрезер",
+        "sizes_mm": []
+      },
+      {
+        "id": "drill_bit",
+        "name": "Долото для разбуривания",
+        "sizes_from": "bit_sizes"
+      }
+    ],
+    "casing": [
+      {
+        "id": "casing_equipment",
+        "name": "Оборудование для спуска колонны",
+        "sizes_mm": []
+      }
+    ],
+    "filter": [
+      {
+        "id": "filter_equipment",
+        "name": "Фильтровая компоновка",
+        "sizes_mm": []
+      }
+    ]
+  },
+  "pipe_lengths": {
+    "available_m": [
+      6,
+      8,
+      9.5,
+      11,
+      12
+    ],
     "default_distribution": "both"
   },
-
   "calculation": {
     "weight_round_digits": 1,
     "length_round_digits": 2
   },
-
   "default_cavernosity": 1.25,
-  "default_safety_factor": 1.10,
-  "cement_density": 1850
-  ,
-
+  "default_safety_factor": 1.1,
+  "cement_density": 1850,
   "connection_database": {
     "sources": [
       {
@@ -204,7 +498,6 @@
         "type": "custom"
       }
     ],
-
     "connection_types": [
       {
         "id": "coupling",
@@ -217,17 +510,12 @@
         "coupling_required": false
       }
     ],
-
     "couplings": [],
-
     "custom_entries_allowed": true
   },
-
-  
   "casing_catalog": {
     "version": 1,
     "verification_status": "in_progress",
-
     "connection_types": [
       {
         "id": "coupling",
@@ -246,420 +534,414 @@
         "name": "Резьбовое"
       }
     ],
-
-    
-"connection_designs": [
-  {
-    "id": "short_triangle",
-    "name": "Короткая треугольная резьба",
-    "user_type_id": "threaded",
-    "internal_connection_type": "coupling",
-    "gost_table": "2",
-    "coupling_required": true
-  },
-  {
-    "id": "long_triangle",
-    "name": "Удлинённая треугольная резьба",
-    "user_type_id": "threaded",
-    "internal_connection_type": "coupling",
-    "gost_table": "3",
-    "coupling_required": true
-  },
-  {
-    "id": "ottm",
-    "name": "ОТТМ",
-    "user_type_id": "threaded",
-    "internal_connection_type": "coupling",
-    "gost_table": "4",
-    "coupling_required": true
-  },
-  {
-    "id": "ottg",
-    "name": "ОТТГ",
-    "user_type_id": "threaded",
-    "internal_connection_type": "coupling",
-    "gost_table": "5",
-    "coupling_required": true
-  },
-  {
-    "id": "tbo",
-    "name": "ТБО",
-    "user_type_id": "threaded",
-    "internal_connection_type": "couplingless",
-    "gost_table": "6",
-    "coupling_required": false
-  }
-],
-
-"couplings": [
-  {
-    "design_id": "short_triangle",
-    "od_mm": 114,
-    "mass_a_kg": 3.7,
-    "mass_b_kg": 5.2,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 146,
-    "mass_a_kg": 8.0,
-    "mass_b_kg": 8.0,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 168,
-    "mass_a_kg": 9.1,
-    "mass_b_kg": 9.1,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 178,
-    "mass_a_kg": 8.3,
-    "mass_b_kg": 10.0,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 245,
-    "mass_a_kg": 17.9,
-    "mass_b_kg": 17.9,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 114,
-    "mass_a_kg": 4.1,
-    "mass_b_kg": 5.6,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 146,
-    "mass_a_kg": 9.7,
-    "mass_b_kg": 9.7,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 168,
-    "mass_a_kg": 11.3,
-    "mass_b_kg": 11.3,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 178,
-    "mass_a_kg": 10.7,
-    "mass_b_kg": 12.4,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 245,
-    "mass_a_kg": 25.3,
-    "mass_b_kg": 25.3,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 114,
-    "mass_a_kg": 4.0,
-    "mass_b_kg": 5.6,
-    "special_mass_a_kg": 3.0,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 146,
-    "mass_a_kg": 7.9,
-    "mass_b_kg": 7.9,
-    "special_mass_a_kg": 4.4,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 168,
-    "mass_a_kg": 9.5,
-    "mass_b_kg": 9.5,
-    "special_mass_a_kg": 4.8,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 178,
-    "mass_a_kg": 8.6,
-    "mass_b_kg": 10.5,
-    "special_mass_a_kg": 5.3,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 245,
-    "mass_a_kg": 19.9,
-    "mass_b_kg": 19.9,
-    "special_mass_a_kg": 10.7,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 114,
-    "mass_a_kg": 4.8,
-    "mass_b_kg": 6.8,
-    "special_mass_a_kg": 3.9,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 146,
-    "mass_a_kg": 9.5,
-    "mass_b_kg": 9.5,
-    "special_mass_a_kg": 5.2,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 168,
-    "mass_a_kg": 11.3,
-    "mass_b_kg": 11.3,
-    "special_mass_a_kg": 6.2,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 178,
-    "mass_a_kg": 10.6,
-    "mass_b_kg": 13.9,
-    "special_mass_a_kg": 6.8,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 245,
-    "mass_a_kg": 23.9,
-    "mass_b_kg": 23.9,
-    "special_mass_a_kg": 13.2,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  
-  {
-    "design_id": "short_triangle",
-    "od_mm": 127,
-    "mass_a_kg": 4.6,
-    "mass_b_kg": 6.3,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 140,
-    "mass_a_kg": 5.2,
-    "mass_b_kg": 7.0,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 194,
-    "mass_a_kg": 12.2,
-    "mass_b_kg": 12.2,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 219,
-    "mass_a_kg": 16.2,
-    "mass_b_kg": 16.2,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 273,
-    "mass_a_kg": 20.7,
-    "mass_b_kg": 20.7,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 299,
-    "mass_a_kg": 22.5,
-    "mass_b_kg": 22.5,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "short_triangle",
-    "od_mm": 324,
-    "mass_a_kg": 23.4,
-    "mass_b_kg": 23.4,
-    "source_table": "2",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 127,
-    "mass_a_kg": 5.7,
-    "mass_b_kg": 7.0,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 140,
-    "mass_a_kg": 6.4,
-    "mass_b_kg": 8.5,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 194,
-    "mass_a_kg": 15.5,
-    "mass_b_kg": 15.5,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "long_triangle",
-    "od_mm": 219,
-    "mass_a_kg": 21.6,
-    "mass_b_kg": 21.6,
-    "source_table": "3",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 127,
-    "mass_a_kg": 4.8,
-    "mass_b_kg": 6.6,
-    "special_mass_a_kg": 3.3,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 140,
-    "mass_a_kg": 5.3,
-    "mass_b_kg": 7.3,
-    "special_mass_a_kg": 4.1,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 194,
-    "mass_a_kg": 13.4,
-    "mass_b_kg": 13.4,
-    "special_mass_a_kg": 8.0,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 219,
-    "mass_a_kg": 18.0,
-    "mass_b_kg": 18.0,
-    "special_mass_a_kg": 9.6,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 273,
-    "mass_a_kg": 22.2,
-    "mass_b_kg": 22.2,
-    "special_mass_a_kg": 12.0,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 299,
-    "mass_a_kg": 24.1,
-    "mass_b_kg": 24.1,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottm",
-    "od_mm": 324,
-    "mass_a_kg": 25.1,
-    "mass_b_kg": 25.1,
-    "source_table": "4",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 127,
-    "mass_a_kg": 5.8,
-    "mass_b_kg": 7.9,
-    "special_mass_a_kg": 4.4,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 140,
-    "mass_a_kg": 7.0,
-    "mass_b_kg": 9.1,
-    "special_mass_a_kg": 5.0,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 194,
-    "mass_a_kg": 15.7,
-    "mass_b_kg": 15.7,
-    "special_mass_a_kg": 9.4,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 219,
-    "mass_a_kg": 21.6,
-    "mass_b_kg": 21.6,
-    "special_mass_a_kg": 11.9,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  },
-  {
-    "design_id": "ottg",
-    "od_mm": 273,
-    "mass_a_kg": 26.7,
-    "mass_b_kg": 26.7,
-    "special_mass_a_kg": 14.8,
-    "source_table": "5",
-    "source_id": "gost_632_80"
-  }
-],
-
-
+    "connection_designs": [
+      {
+        "id": "short_triangle",
+        "name": "Короткая треугольная резьба",
+        "user_type_id": "threaded",
+        "internal_connection_type": "coupling",
+        "gost_table": "2",
+        "coupling_required": true
+      },
+      {
+        "id": "long_triangle",
+        "name": "Удлинённая треугольная резьба",
+        "user_type_id": "threaded",
+        "internal_connection_type": "coupling",
+        "gost_table": "3",
+        "coupling_required": true
+      },
+      {
+        "id": "ottm",
+        "name": "ОТТМ",
+        "user_type_id": "threaded",
+        "internal_connection_type": "coupling",
+        "gost_table": "4",
+        "coupling_required": true
+      },
+      {
+        "id": "ottg",
+        "name": "ОТТГ",
+        "user_type_id": "threaded",
+        "internal_connection_type": "coupling",
+        "gost_table": "5",
+        "coupling_required": true
+      },
+      {
+        "id": "tbo",
+        "name": "ТБО",
+        "user_type_id": "threaded",
+        "internal_connection_type": "couplingless",
+        "gost_table": "6",
+        "coupling_required": false
+      }
+    ],
+    "couplings": [
+      {
+        "design_id": "short_triangle",
+        "od_mm": 114,
+        "mass_a_kg": 3.7,
+        "mass_b_kg": 5.2,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 146,
+        "mass_a_kg": 8,
+        "mass_b_kg": 8,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 168,
+        "mass_a_kg": 9.1,
+        "mass_b_kg": 9.1,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 178,
+        "mass_a_kg": 8.3,
+        "mass_b_kg": 10,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 245,
+        "mass_a_kg": 17.9,
+        "mass_b_kg": 17.9,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 114,
+        "mass_a_kg": 4.1,
+        "mass_b_kg": 5.6,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 146,
+        "mass_a_kg": 9.7,
+        "mass_b_kg": 9.7,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 168,
+        "mass_a_kg": 11.3,
+        "mass_b_kg": 11.3,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 178,
+        "mass_a_kg": 10.7,
+        "mass_b_kg": 12.4,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 245,
+        "mass_a_kg": 25.3,
+        "mass_b_kg": 25.3,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 114,
+        "mass_a_kg": 4,
+        "mass_b_kg": 5.6,
+        "special_mass_a_kg": 3,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 146,
+        "mass_a_kg": 7.9,
+        "mass_b_kg": 7.9,
+        "special_mass_a_kg": 4.4,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 168,
+        "mass_a_kg": 9.5,
+        "mass_b_kg": 9.5,
+        "special_mass_a_kg": 4.8,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 178,
+        "mass_a_kg": 8.6,
+        "mass_b_kg": 10.5,
+        "special_mass_a_kg": 5.3,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 245,
+        "mass_a_kg": 19.9,
+        "mass_b_kg": 19.9,
+        "special_mass_a_kg": 10.7,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 114,
+        "mass_a_kg": 4.8,
+        "mass_b_kg": 6.8,
+        "special_mass_a_kg": 3.9,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 146,
+        "mass_a_kg": 9.5,
+        "mass_b_kg": 9.5,
+        "special_mass_a_kg": 5.2,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 168,
+        "mass_a_kg": 11.3,
+        "mass_b_kg": 11.3,
+        "special_mass_a_kg": 6.2,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 178,
+        "mass_a_kg": 10.6,
+        "mass_b_kg": 13.9,
+        "special_mass_a_kg": 6.8,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 245,
+        "mass_a_kg": 23.9,
+        "mass_b_kg": 23.9,
+        "special_mass_a_kg": 13.2,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 127,
+        "mass_a_kg": 4.6,
+        "mass_b_kg": 6.3,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 140,
+        "mass_a_kg": 5.2,
+        "mass_b_kg": 7,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 194,
+        "mass_a_kg": 12.2,
+        "mass_b_kg": 12.2,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 219,
+        "mass_a_kg": 16.2,
+        "mass_b_kg": 16.2,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 273,
+        "mass_a_kg": 20.7,
+        "mass_b_kg": 20.7,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 299,
+        "mass_a_kg": 22.5,
+        "mass_b_kg": 22.5,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "short_triangle",
+        "od_mm": 324,
+        "mass_a_kg": 23.4,
+        "mass_b_kg": 23.4,
+        "source_table": "2",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 127,
+        "mass_a_kg": 5.7,
+        "mass_b_kg": 7,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 140,
+        "mass_a_kg": 6.4,
+        "mass_b_kg": 8.5,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 194,
+        "mass_a_kg": 15.5,
+        "mass_b_kg": 15.5,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "long_triangle",
+        "od_mm": 219,
+        "mass_a_kg": 21.6,
+        "mass_b_kg": 21.6,
+        "source_table": "3",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 127,
+        "mass_a_kg": 4.8,
+        "mass_b_kg": 6.6,
+        "special_mass_a_kg": 3.3,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 140,
+        "mass_a_kg": 5.3,
+        "mass_b_kg": 7.3,
+        "special_mass_a_kg": 4.1,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 194,
+        "mass_a_kg": 13.4,
+        "mass_b_kg": 13.4,
+        "special_mass_a_kg": 8,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 219,
+        "mass_a_kg": 18,
+        "mass_b_kg": 18,
+        "special_mass_a_kg": 9.6,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 273,
+        "mass_a_kg": 22.2,
+        "mass_b_kg": 22.2,
+        "special_mass_a_kg": 12,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 299,
+        "mass_a_kg": 24.1,
+        "mass_b_kg": 24.1,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottm",
+        "od_mm": 324,
+        "mass_a_kg": 25.1,
+        "mass_b_kg": 25.1,
+        "source_table": "4",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 127,
+        "mass_a_kg": 5.8,
+        "mass_b_kg": 7.9,
+        "special_mass_a_kg": 4.4,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 140,
+        "mass_a_kg": 7,
+        "mass_b_kg": 9.1,
+        "special_mass_a_kg": 5,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 194,
+        "mass_a_kg": 15.7,
+        "mass_b_kg": 15.7,
+        "special_mass_a_kg": 9.4,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 219,
+        "mass_a_kg": 21.6,
+        "mass_b_kg": 21.6,
+        "special_mass_a_kg": 11.9,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      },
+      {
+        "design_id": "ottg",
+        "od_mm": 273,
+        "mass_a_kg": 26.7,
+        "mass_b_kg": 26.7,
+        "special_mass_a_kg": 14.8,
+        "source_table": "5",
+        "source_id": "gost_632_80"
+      }
+    ],
     "strength_groups": [
       "Д",
       "К",
@@ -667,14 +949,10 @@
       "Л",
       "М",
       "Р",
-	  "Т"
+      "Т"
     ],
-
     "pipe_dimensions": [],
-
-    
     "length_options_m": [],
-
     "sources": [
       {
         "id": "gost_632_80",
