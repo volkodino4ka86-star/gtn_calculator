@@ -91,7 +91,6 @@ def generate_project_sequence(operations):
                 tool_depth_m = None
             continue
 
-        last_physical_operation = operation
         new_tool = get_tool_signature(operation)
 
         # Если инструмент находится в скважине,
@@ -118,6 +117,7 @@ def generate_project_sequence(operations):
             )
 
         current_tool = new_tool
+        last_physical_operation = operation
 
         # Если инструмента нет в скважине,
         # выполняем первоначальный или повторный спуск.
