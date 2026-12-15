@@ -59,6 +59,11 @@ def calculate_project_schedule(
     core_installation_time_hours=0.0,
     auxiliary_time_by_event_type=None,
     additional_time_hours=0.0,
+    lifting_speed_by_operation=None,
+    lowering_speed_by_operation=None,
+    core_retrieval_time_by_operation=None,
+    core_installation_time_by_operation=None,
+    auxiliary_time_by_operation=None,
 ):
     """
     Расчёт времени проектных операций и физических событий.
@@ -94,6 +99,11 @@ def calculate_project_schedule(
     auxiliary_time_by_event_type = (
         auxiliary_time_by_event_type or {}
     )
+    lifting_speed_by_operation = lifting_speed_by_operation or {}
+    lowering_speed_by_operation = lowering_speed_by_operation or {}
+    core_retrieval_time_by_operation = core_retrieval_time_by_operation or {}
+    core_installation_time_by_operation = core_installation_time_by_operation or {}
+    auxiliary_time_by_operation = auxiliary_time_by_operation or {}
 
     operations_by_id = {
         operation.id: operation
@@ -103,6 +113,7 @@ def calculate_project_schedule(
     events = build_physical_events(operations)
 
     mechanical_time = 0.0
+    mechanical_time_by_event = {}
 
     mechanical_event_types = {
         "drilling",
@@ -171,28 +182,33 @@ def calculate_project_schedule(
                 event_mechanical_time = total_operation_time
 
             mechanical_time += event_mechanical_time
+            mechanical_time_by_event[event.id] = event_mechanical_time
+            if event_type == "coring":
+                event.time_hours = float(auxiliary_time_by_operation.get(operation_id, 0.0))
+                if not math.isfinite(event.time_hours) or event.time_hours < 0:
+                    raise ValueError(f"Некорректное вспомогательное время кернового рейса {operation_id}.")
 
         elif event_type == "run_in":
 
             event.time_hours = calculate_lowering_time(
                 event.depth_m,
-                lowering_speed_m_h
+                lowering_speed_by_operation.get(operation_id, lowering_speed_m_h)
             )
 
         elif event_type == "trip_out":
 
             event.time_hours = calculate_lifting_time(
                 event.depth_m,
-                lifting_speed_m_h
+                lifting_speed_by_operation.get(operation_id, lifting_speed_m_h)
             )
 
         elif event_type == "core_retrieval":
 
-            event.time_hours = core_retrieval_time_hours
+            event.time_hours = float(core_retrieval_time_by_operation.get(operation_id, core_retrieval_time_hours))
 
         elif event_type == "core_installation":
 
-            event.time_hours = core_installation_time_hours
+            event.time_hours = float(core_installation_time_by_operation.get(operation_id, core_installation_time_hours))
 
         else:
 
@@ -223,7 +239,62 @@ def calculate_project_schedule(
 
     total_time_hours = balance["total_time_hours"]
 
+    # Хронологическая шкала: события сгруппированы по проектным операциям,
+    # а механическое время распределено по соответствующим физическим этапам.
+    timeline = []
+    elapsed_hours = 0.0
+    events_by_operation = {}
+    for event in events:
+        operation_id = event.linked_operations[0]
+        events_by_operation.setdefault(operation_id, []).append(event)
+
+    for operation in sorted(operations, key=lambda item: item.sequence):
+        operation_events = events_by_operation.get(operation.id, [])
+        if operation.operation_type == "ofr":
+            rows = [{
+                "event_type": "ofr",
+                "depth_m": None,
+                "duration_hours": float(operation.ofr_duration_hours or 0.0),
+            }]
+        else:
+            rows = []
+            for event in operation_events:
+                duration = mechanical_time_by_event.get(event.id, 0.0) + event.time_hours
+                rows.append({
+                    "event_type": event.event_type,
+                    "depth_m": event.depth_m,
+                    "duration_hours": duration,
+                })
+
+        for row in rows:
+            duration = row["duration_hours"]
+            start = elapsed_hours
+            elapsed_hours += duration
+            timeline.append({
+                "№": len(timeline) + 1,
+                "Операция": operation.id,
+                "Работа / событие": row["event_type"],
+                "Глубина, м": row["depth_m"],
+                "Длительность, ч": round(duration, 4),
+                "Начало, ч": round(start, 4),
+                "Окончание, ч": round(elapsed_hours, 4),
+            })
+
+    if additional_time_hours > 0:
+        start = elapsed_hours
+        elapsed_hours += additional_time_hours
+        timeline.append({
+            "№": len(timeline) + 1,
+            "Операция": "Дополнительное время",
+            "Работа / событие": "additional",
+            "Глубина, м": None,
+            "Длительность, ч": round(additional_time_hours, 4),
+            "Начало, ч": round(start, 4),
+            "Окончание, ч": round(elapsed_hours, 4),
+        })
+
     return {
+        "timeline": timeline,
         "events": events,
         "event_count": len(events),
         "mechanical_time_hours": mechanical_time,
