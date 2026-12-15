@@ -616,7 +616,7 @@ def render_operations_constructor():
                 saved_operation.pop("gis_methods", None)
 
             if operation_type == "ofr":
-                saved_operation.update({}
+                saved_operation.update({
                     "ofr_work_type": ofr_work_type,
                     "ofr_intervals": ofr_intervals,
                     "ofr_pumping_method": ofr_pumping_method,
