@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import streamlit as st
+import pandas as pd
 from src.gtn.integration import calculate_project_schedule
 from src.gtn.drilling import calculate_drilling_time
 from src.gtn.coring import (
@@ -86,41 +87,37 @@ def render_operations_constructor():
         "Несколько операций могут относиться к одному интервалу. Изменения сохраняются автоматически."
     )
 
-    if st.button("➕ Добавить технологическую операцию",
-                 key="gtn_add_operation",
-                 use_container_width=True):
-
-        number = st.session_state.get("gtn_next_operation_id", 1)
-        st.session_state["gtn_next_operation_id"] = number + 1
-
-        operations.append({
-            "id": f"op-{number:04d}",
-            "sequence": len(operations) + 1,
-            "operation_type": "drilling",
-            "from_m": 0.0,
-            "to_m": 100.0,
-            "tool_type": "",
-            "tool_diameter_mm": 0.0,
-            "borehole_diameter_before_mm": 0.0,
-            "borehole_diameter_after_mm": 0.0,
-            "coring_method": "conventional",
-            "core_receiver_length_m": 0.0,
-            "planned_run_length_m": 0.0,
-        })
-
-        st.rerun()
-
     for index, item in enumerate(operations):
         op_id = item["id"]
 
         label = OPERATION_LABELS.get(
             item["operation_type"], item["operation_type"]
         )
+        name_key = f"op_name_{op_id}"
+        color_key = f"op_color_{op_id}"
+        st.session_state.setdefault(name_key, item.get("name") or f"{label} №{index + 1}")
+        st.session_state.setdefault(color_key, item.get("color") or "#DCE6F1")
+        card_name = st.session_state[name_key]
+        card_color = st.session_state[color_key]
 
         with st.expander(
-            f"Операция №{index + 1}: {label} ({op_id})",
+            f"Операция №{index + 1}: {card_name} ({label})",
             expanded=True
         ):
+            st.markdown(
+                f'<div style="height:7px; background:{card_color}; '
+                'border-radius:6px; margin:0 0 12px 0;"></div>',
+                unsafe_allow_html=True,
+            )
+            st.text_input(
+                "Название операции",
+                key=name_key,
+                placeholder="Например: Бурение под направление",
+            )
+            st.color_picker(
+                "Цвет карточки и операции на графике",
+                key=color_key,
+            )
 
             operation_type = st.selectbox(
                 "Тип операции",
@@ -546,6 +543,8 @@ def render_operations_constructor():
             saved_operation.update({
                 "id": op_id,
                 "sequence": index + 1,
+                "name": st.session_state.get(name_key, "").strip() or f"{OPERATION_LABELS[operation_type]} №{index + 1}",
+                "color": st.session_state.get(color_key, "#DCE6F1"),
                 "operation_type": operation_type,
                 "from_m": float(from_m),
                 "to_m": float(to_m),
@@ -760,6 +759,31 @@ def render_operations_constructor():
                         op["sequence"] = n
                     st.rerun()
 
+    if st.button(
+        "➕ Добавить технологическую операцию",
+        key="gtn_add_operation",
+        use_container_width=True,
+    ):
+        number = st.session_state.get("gtn_next_operation_id", 1)
+        st.session_state["gtn_next_operation_id"] = number + 1
+        operations.append({
+            "id": f"op-{number:04d}",
+            "sequence": len(operations) + 1,
+            "operation_type": "drilling",
+            "name": f"Бурение №{len(operations) + 1}",
+            "color": "#DCE6F1",
+            "from_m": 0.0,
+            "to_m": 100.0,
+            "tool_type": "",
+            "tool_diameter_mm": 0.0,
+            "borehole_diameter_before_mm": 0.0,
+            "borehole_diameter_after_mm": 0.0,
+            "coring_method": "conventional",
+            "core_receiver_length_m": 0.0,
+            "planned_run_length_m": 0.0,
+        })
+        st.rerun()
+
     if operations:
         st.divider()
         st.subheader("Последовательность операций")
@@ -938,18 +962,42 @@ def render_operations_constructor():
                 "ofr": "Опытно-фильтрационные работы",
                 "additional": "Дополнительное время",
             }
-            display_timeline = [
-                {
+            operation_details = {
+                item["id"]: {
+                    "name": item.get("name") or OPERATION_LABELS.get(item["operation_type"], item["operation_type"]),
+                    "color": item.get("color") or "#DCE6F1",
+                }
+                for item in operations
+            }
+            display_timeline = []
+            for row in result["timeline"]:
+                operation_id = row["Операция"]
+                details = operation_details.get(operation_id, {
+                    "name": operation_id,
+                    "color": "#E5E7EB",
+                })
+                display_timeline.append({
                     **row,
+                    "Операция": details["name"],
                     "Работа / событие": event_labels.get(
                         row["Работа / событие"],
                         row["Работа / событие"],
                     ),
-                }
-                for row in result["timeline"]
-            ]
+                    "_color": details["color"],
+                })
+
+            timeline_df = pd.DataFrame(display_timeline)
+            row_colors = timeline_df["_color"].tolist()
+            timeline_df = timeline_df.drop(columns=["_color"])
+            styled_timeline = timeline_df.style.apply(
+                lambda row: [
+                    f"background-color: {row_colors[row.name]};"
+                    for _ in row
+                ],
+                axis=1,
+            )
             st.dataframe(
-                display_timeline,
+                styled_timeline,
                 use_container_width=True,
                 hide_index=True,
             )
