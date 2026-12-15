@@ -78,6 +78,12 @@ def generate_project_sequence(operations):
 
     for operation in ordered:
 
+        # ГИС — самостоятельное исследование. Не добавляем для него
+        # автоматические СПО и не меняем состояние бурильной колонны.
+        if operation.operation_type == "gis":
+            add_event("gis", operation)
+            continue
+
         # Перед ОФР буровой инструмент должен быть извлечён из скважины.
         # Само оборудование для ОФР пока не моделируется как отдельное СПО.
         if operation.operation_type == "ofr":
