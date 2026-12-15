@@ -76,6 +76,11 @@ def generate_project_sequence(operations):
 
     for operation in ordered:
 
+        # ОФР — самостоятельная работа по времени, а не спуск
+        # бурового инструмента. Не создаём для неё физические события.
+        if operation.operation_type == "ofr":
+            continue
+
         new_tool = get_tool_signature(operation)
 
         # Если инструмент находится в скважине,
