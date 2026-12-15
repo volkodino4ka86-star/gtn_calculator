@@ -144,3 +144,26 @@ assert abs(
 ) < 1e-9
 
 print("Раздельный учёт механического времени, СПО и Wireline проверен!")
+
+
+# Механическое время может поступать непосредственно из ProjectOperation.
+field_time_operation = ProjectOperation(
+    id="FIELD-TIME",
+    sequence=1,
+    operation_type="expansion",
+    from_m=100,
+    to_m=120,
+    tool_type="expander",
+    tool_diameter_mm=200,
+    borehole_diameter_before_mm=180,
+    borehole_diameter_after_mm=220,
+    mechanical_time_hours=4.5,
+)
+field_time_result = calculate_project_schedule(
+    [field_time_operation],
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=250,
+)
+assert field_time_result["mechanical_time_hours"] == 4.5
+assert field_time_result["total_time_hours"] > 4.5
+print("Механическое время из проектной операции проверено!")
