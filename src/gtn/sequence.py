@@ -124,14 +124,19 @@ def generate_project_sequence(operations):
 
         if not tool_in_hole:
 
+            run_in_depth = (
+                operation.to_m
+                if operation.operation_type == "perforation"
+                else operation.from_m
+            )
             add_event(
                 "run_in",
                 operation,
-                operation.to_m if operation.operation_type == "perforation" else operation.from_m
+                run_in_depth
             )
 
             tool_in_hole = True
-            tool_depth_m = operation.from_m
+            tool_depth_m = run_in_depth
 
         # Обычное бурение и расширение.
         if operation.operation_type in (
