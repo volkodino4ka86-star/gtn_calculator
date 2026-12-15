@@ -35,6 +35,7 @@ def _reset_operation_tool(op_id):
     """Сбрасывает инструмент и диаметр при смене типа операции."""
     for suffix in (
         "op_tool_select_",
+        "op_perforator_",
         "op_diameter_select_",
         "op_diameter_manual_",
         "op_diameter_custom_",
@@ -991,6 +992,7 @@ def render_operations_constructor():
                 item["id"]: {
                     "name": item.get("name") or OPERATION_LABELS.get(item["operation_type"], item["operation_type"]),
                     "color": item.get("color") or "#DCE6F1",
+                    "operation_type": item["operation_type"],
                 }
                 for item in operations
             }
@@ -1001,13 +1003,21 @@ def render_operations_constructor():
                     "name": operation_id,
                     "color": "#E5E7EB",
                 })
+                event_label = event_labels.get(
+                    row["Работа / событие"],
+                    row["Работа / событие"],
+                )
+                if details.get("operation_type") == "perforation":
+                    event_label = {
+                        "run_in": "Спуск перфоратора",
+                        "perforation": "Перфорация колонны",
+                        "trip_out": "Подъём перфоратора",
+                    }.get(row["Работа / событие"], event_label)
+
                 display_timeline.append({
                     **row,
                     "Операция": details["name"],
-                    "Работа / событие": event_labels.get(
-                        row["Работа / событие"],
-                        row["Работа / событие"],
-                    ),
+                    "Работа / событие": event_label,
                     "_color": details["color"],
                 })
 
