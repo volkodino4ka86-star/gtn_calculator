@@ -100,15 +100,20 @@ def render_operations_constructor():
         card_name = st.session_state[name_key]
         card_color = st.session_state[color_key]
 
+        st.markdown(
+            f'<div style="display:flex; align-items:center; gap:10px; '
+            f'margin: 8px 0 4px 0;">'
+            f'<span style="display:inline-block; width:14px; height:14px; '
+            f'flex:0 0 14px; border-radius:50%; background:{card_color}; '
+            f'border:1px solid rgba(0,0,0,0.18);"></span>'
+            f'<strong>Операция №{index + 1}: {card_name} ({label})</strong>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
         with st.expander(
-            f"Операция №{index + 1}: {card_name} ({label})",
+            "Параметры операции",
             expanded=True
         ):
-            st.markdown(
-                f'<div style="height:7px; background:{card_color}; '
-                'border-radius:6px; margin:0 0 12px 0;"></div>',
-                unsafe_allow_html=True,
-            )
             st.text_input(
                 "Название операции",
                 key=name_key,
