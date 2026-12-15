@@ -154,6 +154,8 @@ def build_well_timeline(steps, lifting_speed_m_h, lowering_speed_m_h,
             pull_out(step)
 
             if step.kind in {"casing", "filter"}:
+                if step.to_m > state.drilled_depth_m + 1e-6:
+                    raise ValueError("Глубина установки колонны превышает пробуренную глубину.")
                 component_id = step.component_id or step.operation_id
                 if any(c.component_id == component_id for c in state.components):
                     raise ValueError(f"Компонент {component_id} уже существует.")
@@ -188,13 +190,19 @@ def build_well_timeline(steps, lifting_speed_m_h, lowering_speed_m_h,
                 component.blanked_filter = True
 
             elif step.kind == "tamponage":
+                if step.to_m > state.drilled_depth_m + 1e-6:
+                    raise ValueError("Глубина тампонирования превышает пробуренную глубину.")
                 state.tamponed_intervals.append((step.from_m, step.to_m))
 
             elif step.kind == "ofr":
+                if not step.ofr_intervals:
+                    raise ValueError("Для ОФР необходимо задать хотя бы один интервал.")
                 if step.to_m > state.drilled_depth_m + 1e-6:
                     raise ValueError("Интервал ОФР глубже фактически пробуренной скважины.")
                 for start, end in step.ofr_intervals:
                     _validate_interval(start, end, "Интервал ОФР")
+                    if start < step.from_m or end > step.to_m:
+                        raise ValueError("Интервал ОФР выходит за границы операции.")
                     if end > state.drilled_depth_m + 1e-6:
                         raise ValueError("Интервал ОФР выходит за пробуренную глубину.")
                     if any(_overlaps(start, end, a, b)
