@@ -139,6 +139,7 @@ def calculate_project_schedule(
         "casing",
         "filter",
         "perforation",
+        "gis",
     }
 
     for event in events:
