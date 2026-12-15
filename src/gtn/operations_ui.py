@@ -25,6 +25,7 @@ OPERATION_LABELS = {
     "reaming": "Разбуривание",
     "casing": "Спуск обсадной колонны",
     "filter": "Установка фильтра",
+    "perforation": "Перфорация колонны",
     "ofr": "Опытно-фильтрационные работы",
 }
 
@@ -88,6 +89,22 @@ def render_operations_constructor():
     )
 
     for index, item in enumerate(operations):
+        # Переводим старые типы в актуальные без потери интервала и длительности.
+        if item.get("operation_type") == "filter":
+            old_default_name = f"Установка фильтра №{index + 1}"
+            item["operation_type"] = "perforation"
+            item["tool_type"] = "Кумулятивный перфоратор"
+            item["tool_diameter_mm"] = 0.0
+            if item.get("name") in (None, old_default_name):
+                item["name"] = f"Перфорация колонны №{index + 1}"
+        elif item.get("operation_type") == "reaming":
+            old_default_name = f"Разбуривание №{index + 1}"
+            item["operation_type"] = "drilling"
+            item["tool_type"] = ""
+            item["tool_diameter_mm"] = 0.0
+            if item.get("name") in (None, old_default_name):
+                item["name"] = f"Бурение №{index + 1}"
+
         op_id = item["id"]
 
         label = OPERATION_LABELS.get(
@@ -124,10 +141,13 @@ def render_operations_constructor():
                 key=color_key,
             )
 
+            available_operation_types = sorted(
+                OPERATION_TYPES - {"reaming", "filter"}
+            )
             operation_type = st.selectbox(
                 "Тип операции",
-                options=sorted(OPERATION_TYPES),
-                index=sorted(OPERATION_TYPES).index(
+                options=available_operation_types,
+                index=available_operation_types.index(
                     item["operation_type"]
                 ),
                 format_func=lambda x: OPERATION_LABELS[x],
@@ -282,110 +302,138 @@ def render_operations_constructor():
                         key=f"op_to_{op_id}",
                     )
 
-                st.markdown("**Инструмент и оборудование**")
+                if operation_type == "casing":
+                    # Для спуска обсадной колонны не выбирается буровой инструмент.
+                    tool_type = ""
+                    tool_diameter = 0.0
 
-                tool_options = tool_catalog.get(
+                elif operation_type == "perforation":
+                    st.markdown("**Тип перфоратора**")
+                    perforator_options = tool_catalog.get("perforation", [])
+                    perforator_names = [
+                        option["name"] for option in perforator_options
+                    ]
+                    if not perforator_names:
+                        raise ValueError("В справочнике не заданы типы перфораторов.")
+                    old_perforator = item.get("tool_type")
+                    selected_perforator = (
+                        old_perforator
+                        if old_perforator in perforator_names
+                        else perforator_names[0]
+                    )
+                    tool_type = st.selectbox(
+                        "Перфоратор",
+                        options=perforator_names,
+                        index=perforator_names.index(selected_perforator),
+                        key=f"op_perforator_{op_id}",
+                    )
+                    tool_diameter = 0.0
+
+                else:
+                    st.markdown("**Инструмент и оборудование**")
+
+                    tool_options = tool_catalog.get(
                     operation_type, []
-                )
+                    )
 
                 tool_names = [
-                    item["name"] for item in tool_options
+                        item["name"] for item in tool_options
                 ]
 
-                OTHER_TOOL = "Другой инструмент"
+                    OTHER_TOOL = "Другой инструмент"
 
-                tool_choices = tool_names + [OTHER_TOOL]
+                    tool_choices = tool_names + [OTHER_TOOL]
 
-                old_tool = item.get("tool_type") or ""
+                    old_tool = item.get("tool_type") or ""
 
-                selected_tool = (
+                    selected_tool = (
                     old_tool
-                    if old_tool in tool_names
-                    else OTHER_TOOL
+                        if old_tool in tool_names
+                        else OTHER_TOOL
+                            )
+
+                    selected_tool = st.selectbox(
+                        "Тип инструмента",
+                        options=tool_choices,
+                        index=tool_choices.index(selected_tool),
+                        key=f"op_tool_select_{op_id}",
+                        on_change=_reset_operation_diameter,
+                        args=(op_id,),
                 )
 
-                selected_tool = st.selectbox(
-                    "Тип инструмента",
-                    options=tool_choices,
-                    index=tool_choices.index(selected_tool),
-                    key=f"op_tool_select_{op_id}",
-                    on_change=_reset_operation_diameter,
-                    args=(op_id,),
-                )
+                    if selected_tool == OTHER_TOOL:
 
-                if selected_tool == OTHER_TOOL:
+                        tool_type = OTHER_TOOL
 
-                    tool_type = OTHER_TOOL
-
-                    tool_diameter = st.number_input(
+                            tool_diameter = st.number_input(
                         "Диаметр инструмента, мм",
                         min_value=0.0,
                         value=float(
-                            item.get("tool_diameter_mm") or 0.0
-                        ),
+                                    item.get("tool_diameter_mm") or 0.0
+                            ),
                         step=1.0,
                         key=f"op_diameter_custom_{op_id}",
                     )
 
-                else:
+                    else:
 
-                    selected_data = next(
-                        x for x in tool_options
-                        if x["name"] == selected_tool
+                        selected_data = next(
+                            x for x in tool_options
+                            if x["name"] == selected_tool
                     )
 
-                    tool_type = selected_tool
+                        tool_type = selected_tool
 
-                    if selected_data.get("sizes_from") == "bit_sizes":
+                        if selected_data.get("sizes_from") == "bit_sizes":
                         # Совместимость со старыми записями каталога.
-                        sizes = sorted({
+                            sizes = sorted({
+                                float(size)
+                                for values in bit_sizes.values()
+                                    for size in values
+                            })
+                        else:
+                            sizes = sorted({
                             float(size)
-                            for values in bit_sizes.values()
-                            for size in values
-                        })
-                    else:
-                        sizes = sorted({
-                            float(size)
-                            for size in selected_data.get("sizes_mm", [])
+                                for size in selected_data.get("sizes_mm", [])
                         })
 
-                    if sizes:
+                        if sizes:
 
-                        old_diameter = float(
+                                old_diameter = float(
                             item.get("tool_diameter_mm") or 0.0
                         )
 
-                        default_size = (
+                            default_size = (
                             old_diameter
-                            if old_diameter in sizes
-                            else sizes[0]
+                                if old_diameter in sizes
+                                else sizes[0]
                         )
 
-                        selected_size = st.selectbox(
-                            "Диаметр инструмента, мм",
-                            options=sizes,
-                            index=sizes.index(default_size),
-                            format_func=lambda x: f"{x:g} мм",
-                            key=f"op_diameter_select_{op_id}",
+                            selected_size = st.selectbox(
+                                "Диаметр инструмента, мм",
+                                options=sizes,
+                                index=sizes.index(default_size),
+                                format_func=lambda x: f"{x:g} мм",
+                                key=f"op_diameter_select_{op_id}",
                         )
 
-                        tool_diameter = float(selected_size)
+                            tool_diameter = float(selected_size)
 
-                    else:
+                        else:
 
-                        st.info(
-                            "Типоразмеры пока не внесены "
-                            "в справочник. Укажите диаметр вручную."
+                            st.info(
+                                "Типоразмеры пока не внесены "
+                                "в справочник. Укажите диаметр вручную."
                         )
 
                         tool_diameter = st.number_input(
-                            "Диаметр инструмента, мм",
-                            min_value=0.0,
-                            value=float(
+                                "Диаметр инструмента, мм",
+                                min_value=0.0,
+                                value=float(
                                 item.get("tool_diameter_mm") or 0.0
                             ),
-                            step=1.0,
-                            key=f"op_diameter_manual_{op_id}",
+                                step=1.0,
+                                key=f"op_diameter_manual_{op_id}",
                         )
 
                 mechanical_speed_m_h = 0.0
@@ -417,8 +465,15 @@ def render_operations_constructor():
                     st.caption(f"Механическое время проходки: {mechanical_time_hours:.2f} ч.")
 
                 else:
+                    duration_label = (
+                        "Продолжительность перфорации, ч"
+                        if operation_type == "perforation"
+                        else "Продолжительность спуска обсадной колонны, ч"
+                        if operation_type == "casing"
+                        else "Продолжительность технологической работы, ч"
+                    )
                     mechanical_time_hours = st.number_input(
-                        "Продолжительность технологической работы, ч",
+                        duration_label,
                         min_value=0.0,
                         value=float(item.get("mechanical_time_hours") or 0.0),
                         step=0.5,
@@ -963,6 +1018,7 @@ def render_operations_constructor():
                 "core_installation": "Установка керноприёмника",
                 "casing": "Спуск обсадной колонны",
                 "filter": "Установка фильтра",
+                "perforation": "Перфорация колонны",
                 "tool_change": "Смена инструмента",
                 "ofr": "Опытно-фильтрационные работы",
                 "additional": "Дополнительное время",
