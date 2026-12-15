@@ -50,8 +50,8 @@ class WellState:
     tamponed_intervals: list = field(default_factory=list)
 
     @property
-    def open_hole_intervals(self):
-        """Участки пробурённого ствола, не перекрытые установленными колоннами."""
+    def uncased_intervals(self):
+        """Пробурённые участки, не перекрытые установленными колоннами."""
         covered = sorted(
             (max(0.0, c.from_m), min(self.drilled_depth_m, c.to_m))
             for c in self.components
@@ -64,15 +64,34 @@ class WellState:
             else:
                 merged[-1][1] = max(merged[-1][1], end)
 
-        open_intervals = []
+        intervals = []
         cursor = 0.0
         for start, end in merged:
             if start > cursor:
-                open_intervals.append((cursor, start))
+                intervals.append((cursor, start))
             cursor = max(cursor, end)
         if cursor < self.drilled_depth_m:
-            open_intervals.append((cursor, self.drilled_depth_m))
-        return tuple(open_intervals)
+            intervals.append((cursor, self.drilled_depth_m))
+        return tuple(intervals)
+
+    @property
+    def open_hole_intervals(self):
+        """Незакреплённые и ещё не затампонированные участки ствола."""
+        result = []
+        for start, end in self.uncased_intervals:
+            cuts = sorted(
+                (max(start, a), min(end, b))
+                for a, b in self.tamponed_intervals
+                if _overlaps(start, end, a, b)
+            )
+            cursor = start
+            for cut_start, cut_end in cuts:
+                if cut_start > cursor:
+                    result.append((cursor, cut_start))
+                cursor = max(cursor, cut_end)
+            if cursor < end:
+                result.append((cursor, end))
+        return tuple(result)
 
 
 @dataclass(frozen=True)
