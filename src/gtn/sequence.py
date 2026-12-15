@@ -78,9 +78,17 @@ def generate_project_sequence(operations):
 
     for operation in ordered:
 
-        # ГИС — самостоятельное исследование. Не добавляем для него
-        # автоматические СПО и не меняем состояние бурильной колонны.
+        # Перед ГИС извлекаем оставшуюся в скважине бурильную компоновку.
+        # Собственные спуск и подъём геофизического прибора здесь не моделируются.
         if operation.operation_type == "gis":
+            if tool_in_hole and last_physical_operation is not None:
+                add_event(
+                    "trip_out",
+                    last_physical_operation,
+                    tool_depth_m
+                )
+                tool_in_hole = False
+                tool_depth_m = None
             add_event("gis", operation)
             continue
 
