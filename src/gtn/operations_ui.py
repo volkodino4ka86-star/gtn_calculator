@@ -384,6 +384,7 @@ def render_operations_constructor():
                         )
 
                 mechanical_speed_m_h = 0.0
+                mechanical_time_hours = 0.0
 
                 if operation_type == "drilling":
                     st.markdown("**Параметры бурения**")
@@ -396,6 +397,26 @@ def render_operations_constructor():
                         ),
                         step=0.5,
                         key=f"op_speed_{op_id}",
+                    )
+                    mechanical_time_hours = (to_m - from_m) / mechanical_speed_m_h
+                    st.caption(f"Механическое время бурения: {mechanical_time_hours:.2f} ч.")
+
+                elif operation_type == "coring":
+                    mechanical_time_hours = st.number_input(
+                        "Механическое время проходки, ч",
+                        min_value=0.0,
+                        value=float(item.get("mechanical_time_hours") or 0.0),
+                        step=0.5,
+                        key=f"op_mechanical_time_{op_id}",
+                    )
+
+                else:
+                    mechanical_time_hours = st.number_input(
+                        "Продолжительность технологической работы, ч",
+                        min_value=0.0,
+                        value=float(item.get("mechanical_time_hours") or 0.0),
+                        step=0.5,
+                        key=f"op_mechanical_time_{op_id}",
                     )
 
                 before_diameter = 0.0
@@ -554,12 +575,14 @@ def render_operations_constructor():
                 saved_operation.pop("ofr_duration_hours", None)
 
             # Не оставляем расчётные результаты от предыдущего типа операции.
-            saved_operation.pop("mechanical_time_hours", None)
             saved_operation.pop("coring_result", None)
             saved_operation.pop("coring_time_hours", None)
 
             if operation_type == "drilling":
                 saved_operation["mechanical_speed_m_h"] = mechanical_speed_m_h
+
+            if operation_type != "ofr":
+                saved_operation["mechanical_time_hours"] = float(mechanical_time_hours)
 
             if operation_type == "coring":
                 saved_operation.update({
@@ -598,6 +621,9 @@ def render_operations_constructor():
                 ),
                 planned_run_length_m=(
                     float(run_length) if run_length > 0 else None
+                ),
+                mechanical_time_hours=(
+                    float(mechanical_time_hours) if operation_type != "ofr" else None
                 ),
                 ofr_work_type=(
                     ofr_work_type if operation_type == "ofr" else None
@@ -661,6 +687,7 @@ def render_operations_constructor():
                             continue_after_interval=continue_after,
                         )
 
+                    saved_operation["mechanical_time_hours"] = float(mechanical_time_hours)
                     saved_operation["coring_result"] = coring_result
                     saved_operation["coring_time_hours"] = (
                         coring_result["total_time_hours"]
@@ -672,6 +699,8 @@ def render_operations_constructor():
                     )
 
                 else:
+                    if operation_type != "ofr":
+                        saved_operation["mechanical_time_hours"] = float(mechanical_time_hours)
                     st.caption("Изменения операции сохраняются автоматически.")
 
                 operations[index] = saved_operation
