@@ -6,6 +6,8 @@
 последовательность и расчёт технологического графика.
 """
 
+import math
+
 from src.gtn.sequence import generate_project_sequence
 from src.gtn.models import PhysicalEvent
 from src.gtn.schedule import (
@@ -62,26 +64,28 @@ def calculate_project_schedule(
     Расчёт времени проектных операций и физических событий.
 
     operation_time_hours:
-        {operation_id: полное время операции}
+        {operation_id: время самой технологической работы, ч}.
+        Время физических событий (СПО, извлечение и установка
+        керноприёмника) сюда не включается: оно рассчитывается отдельно.
 
-    Для колонкового бурения время распределяется
-    пропорционально длине каждого кернового рейса.
+    Для колонкового бурения время технологической работы
+    распределяется пропорционально длине каждого кернового рейса.
+    Это правило исключает повторный учёт СПО и операций с керноприёмником.
     """
 
-    if lifting_speed_m_h <= 0:
+    if not math.isfinite(float(lifting_speed_m_h)) or lifting_speed_m_h <= 0:
         raise ValueError("Скорость подъёма должна быть больше нуля.")
 
-    if lowering_speed_m_h <= 0:
+    if not math.isfinite(float(lowering_speed_m_h)) or lowering_speed_m_h <= 0:
         raise ValueError("Скорость спуска должна быть больше нуля.")
 
-    if core_retrieval_time_hours < 0:
-        raise ValueError("Время извлечения керна некорректно.")
-
-    if core_installation_time_hours < 0:
-        raise ValueError("Время установки керноприёмника некорректно.")
-
-    if additional_time_hours < 0:
-        raise ValueError("Дополнительное время некорректно.")
+    for value, label in (
+        (core_retrieval_time_hours, "Время извлечения керна"),
+        (core_installation_time_hours, "Время установки керноприёмника"),
+        (additional_time_hours, "Дополнительное время"),
+    ):
+        if not math.isfinite(float(value)) or value < 0:
+            raise ValueError(f"{label} некорректно.")
 
     if operation_time_hours is None:
         raise ValueError("Не заданы времена проектных операций.")
@@ -127,9 +131,9 @@ def calculate_project_schedule(
                 operation_time_hours[operation_id]
             )
 
-            if total_operation_time < 0:
+            if not math.isfinite(total_operation_time) or total_operation_time < 0:
                 raise ValueError(
-                    f"Отрицательное время операции {operation_id}."
+                    f"Некорректное время операции {operation_id}."
                 )
 
             if event_type == "coring":
@@ -195,7 +199,7 @@ def calculate_project_schedule(
                 )
             )
 
-            if event.time_hours < 0:
+            if not math.isfinite(event.time_hours) or event.time_hours < 0:
                 raise ValueError(
                     f"Некорректное время события {event_type}."
                 )
@@ -214,10 +218,14 @@ def calculate_project_schedule(
         additional_time_hours=additional_time_hours + ofr_time_hours
     )
 
+    total_time_hours = balance["total_time_hours"]
+
     return {
         "events": events,
         "event_count": len(events),
         "mechanical_time_hours": mechanical_time,
         "ofr_time_hours": ofr_time_hours,
+        "total_time_hours": total_time_hours,
+        "total_time_days": total_time_hours / 24.0,
         "balance": balance,
     }
