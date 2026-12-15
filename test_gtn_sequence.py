@@ -222,3 +222,27 @@ assert [event["event_type"] for event in gis_events] == ["gis"]
 assert gis_events[0]["operation_id"] == "GIS-001"
 assert gis_events[0]["depth_m"] is None
 print("ГИС формируется отдельным событием без автоматических СПО!")
+
+# Перед ГИС бурильная колонна извлекается, но СПО геофизического прибора
+# автоматически не добавляются.
+drilling_before_gis = ProjectOperation(
+    id="DR-BEFORE-GIS", sequence=1, operation_type="drilling",
+    from_m=0, to_m=150, tool_type="drill_bit", tool_diameter_mm=200,
+)
+gis_after_drilling = ProjectOperation(
+    id="GIS-AFTER-DR", sequence=2, operation_type="gis",
+    from_m=100, to_m=150, mechanical_time_hours=1.0,
+    gis_methods=["Инклинометрия"],
+)
+drilling_gis_events = generate_project_sequence([
+    drilling_before_gis, gis_after_drilling,
+])
+gis_position = next(
+    i for i, event in enumerate(drilling_gis_events)
+    if event["event_type"] == "gis"
+)
+assert drilling_gis_events[gis_position - 1]["event_type"] == "trip_out"
+assert drilling_gis_events[gis_position - 1]["operation_id"] == "DR-BEFORE-GIS"
+assert drilling_gis_events[gis_position - 1]["depth_m"] == 150
+assert gis_position == 2
+print("Извлечение бурильной колонны перед ГИС проверено!")
