@@ -161,9 +161,9 @@ def calculate_project_schedule(
 
             total_operation_time = float(supplied_time)
 
-            if not math.isfinite(total_operation_time) or total_operation_time < 0:
+            if not math.isfinite(total_operation_time) or total_operation_time <= 0:
                 raise ValueError(
-                    f"Некорректное время операции {operation_id}."
+                    f"Механическое время операции {operation_id} должно быть больше нуля."
                 )
 
             if event_type == "coring":
