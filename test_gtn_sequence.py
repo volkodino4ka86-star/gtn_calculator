@@ -152,10 +152,12 @@ expansion_index = next(
     index for index, event in enumerate(depth_tracking_events)
     if event["event_type"] == "expansion"
 )
-assert depth_tracking_events[expansion_index - 2]["event_type"] == "trip_out"
-assert depth_tracking_events[expansion_index - 2]["depth_m"] == 150
-assert depth_tracking_events[expansion_index - 1]["event_type"] == "tool_change"
-assert depth_tracking_events[expansion_index + 0]["depth_m"] == 150
+assert depth_tracking_events[expansion_index - 3]["event_type"] == "trip_out"
+assert depth_tracking_events[expansion_index - 3]["depth_m"] == 150
+assert depth_tracking_events[expansion_index - 2]["event_type"] == "tool_change"
+assert depth_tracking_events[expansion_index - 1]["event_type"] == "run_in"
+assert depth_tracking_events[expansion_index - 1]["depth_m"] == 100
+assert depth_tracking_events[expansion_index]["depth_m"] == 150
 assert depth_tracking_events[expansion_index + 1]["event_type"] == "trip_out"
 assert depth_tracking_events[expansion_index + 1]["depth_m"] == 150
 
