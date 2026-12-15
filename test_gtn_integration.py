@@ -245,3 +245,65 @@ assert abs(
 ) < 1e-4
 assert ofr_timeline_row["Начало, ч"] > 0
 print("Непрерывная шкала времени и положение ОФР проверены!")
+
+
+# Параметры СПО и вспомогательных работ колонкового бурения
+# учитываются по настройкам конкретной операции.
+conventional_detailed_result = calculate_project_schedule(
+    [conventional_coring],
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=250,
+    operation_time_hours={"CORE-CONV": 2.0},
+    lifting_speed_by_operation={"CORE-CONV": 150.0},
+    lowering_speed_by_operation={"CORE-CONV": 125.0},
+    auxiliary_time_by_operation={"CORE-CONV": 0.2},
+)
+expected_conventional_detailed_events = (
+    (5 / 150) + (10 / 150) + (5 / 125) + (2 * 0.2)
+)
+assert abs(
+    conventional_detailed_result["balance"]["event_time_hours"]
+    - expected_conventional_detailed_events
+) < 1e-9
+assert abs(
+    sum(row["Длительность, ч"] for row in conventional_detailed_result["timeline"])
+    - conventional_detailed_result["total_time_hours"]
+) < 1e-6
+
+wireline_detailed_result = calculate_project_schedule(
+    [wireline_coring],
+    lifting_speed_m_h=300,
+    lowering_speed_m_h=250,
+    operation_time_hours={"CORE-WL": 2.0},
+    core_retrieval_time_by_operation={"CORE-WL": 0.2},
+    core_installation_time_by_operation={"CORE-WL": 0.05},
+    auxiliary_time_by_operation={"CORE-WL": 0.1},
+)
+expected_wireline_detailed_events = (2 * 0.2) + 0.05 + (2 * 0.1) + (10 / 300)
+assert abs(
+    wireline_detailed_result["balance"]["event_time_hours"]
+    - expected_wireline_detailed_events
+) < 1e-9
+assert abs(
+    sum(row["Длительность, ч"] for row in wireline_detailed_result["timeline"])
+    - wireline_detailed_result["total_time_hours"]
+) < 1e-6
+print("Индивидуальные скорости СПО и вспомогательное время керновых рейсов проверены!")
+
+
+zero_duration_operation = ProjectOperation(
+    id="ZERO-DURATION", sequence=1, operation_type="drilling",
+    from_m=0, to_m=10, tool_type="drill_bit",
+    tool_diameter_mm=100, mechanical_time_hours=0.0,
+)
+try:
+    calculate_project_schedule(
+        [zero_duration_operation],
+        lifting_speed_m_h=300,
+        lowering_speed_m_h=300,
+    )
+except ValueError:
+    pass
+else:
+    raise AssertionError("Нулевая длительность технологической операции должна отклоняться.")
+print("Проверка обязательной положительной длительности пройдена!")
