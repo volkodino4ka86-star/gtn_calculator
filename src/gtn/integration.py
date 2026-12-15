@@ -294,6 +294,8 @@ def calculate_project_schedule(
                 "Длительность, ч": duration,
                 "Начало, ч": round(start, 4),
                 "Окончание, ч": round(elapsed_hours, 4),
+                "Начало, сутки": round(start / 24.0, 4),
+                "Окончание, сутки": round(elapsed_hours / 24.0, 4),
             })
 
     if additional_time_hours > 0:
@@ -307,6 +309,8 @@ def calculate_project_schedule(
             "Длительность, ч": additional_time_hours,
             "Начало, ч": round(start, 4),
             "Окончание, ч": round(elapsed_hours, 4),
+            "Начало, сутки": round(start / 24.0, 4),
+            "Окончание, сутки": round(elapsed_hours / 24.0, 4),
         })
 
     if not math.isclose(elapsed_hours, total_time_hours, rel_tol=1e-9, abs_tol=1e-6):
