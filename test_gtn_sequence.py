@@ -209,3 +209,16 @@ assert perforation_events[2]["depth_m"] == 370
 assert perforation_events[0]["operation_id"] == "PERF-001"
 assert perforation_events[2]["operation_id"] == "PERF-001"
 print("Спуск и подъём перфоратора на заданную глубину проверены!")
+
+
+# ГИС является самостоятельным событием и не создаёт автоматические СПО.
+gis_operation = ProjectOperation(
+    id="GIS-001", sequence=1, operation_type="gis",
+    from_m=100, to_m=200, mechanical_time_hours=2.5,
+    gis_methods=["Инклинометрия", "Кавернометрия"],
+)
+gis_events = generate_project_sequence([gis_operation])
+assert [event["event_type"] for event in gis_events] == ["gis"]
+assert gis_events[0]["operation_id"] == "GIS-001"
+assert gis_events[0]["depth_m"] is None
+print("ГИС формируется отдельным событием без автоматических СПО!")
