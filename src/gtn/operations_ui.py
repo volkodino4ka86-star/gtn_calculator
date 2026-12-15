@@ -776,6 +776,9 @@ def render_operations_constructor():
     if operations:
         st.divider()
         st.subheader("Непрерывный технологический график")
+        st.session_state.setdefault("gtn_schedule_lifting_speed", 300.0)
+        st.session_state.setdefault("gtn_schedule_lowering_speed", 300.0)
+        st.session_state.setdefault("gtn_schedule_additional_time", 0.0)
         st.caption(
             "Расчёт ведётся непрерывно: 24 часа в сутках, без выходных и сменных пауз. "
             "СПО рассчитываются отдельно от механического времени."
@@ -786,7 +789,6 @@ def render_operations_constructor():
             schedule_lifting_speed = st.number_input(
                 "Общая скорость подъёма, м/ч",
                 min_value=0.1,
-                value=float(st.session_state.get("gtn_schedule_lifting_speed", 300.0)),
                 step=10.0,
                 key="gtn_schedule_lifting_speed",
             )
@@ -794,7 +796,6 @@ def render_operations_constructor():
             schedule_lowering_speed = st.number_input(
                 "Общая скорость спуска, м/ч",
                 min_value=0.1,
-                value=float(st.session_state.get("gtn_schedule_lowering_speed", 300.0)),
                 step=10.0,
                 key="gtn_schedule_lowering_speed",
             )
@@ -802,7 +803,6 @@ def render_operations_constructor():
             schedule_additional_time = st.number_input(
                 "Дополнительное время, ч",
                 min_value=0.0,
-                value=float(st.session_state.get("gtn_schedule_additional_time", 0.0)),
                 step=0.5,
                 key="gtn_schedule_additional_time",
             )
@@ -920,7 +920,7 @@ def render_operations_constructor():
                 f'Физические события и вспомогательные работы: '
                 f'{result["balance"]["event_time_hours"]:.2f} ч · '
                 f'Дополнительное время: '
-                f'{result["balance"]["additional_time_hours"]:.2f} ч'
+                f'{max(0.0, result["balance"]["additional_time_hours"] - result["ofr_time_hours"]):.2f} ч'
             )
             st.markdown("**Хронологическая шкала, часы от начала строительства**")
             event_labels = {
