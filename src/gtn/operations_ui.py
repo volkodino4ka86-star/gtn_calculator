@@ -14,6 +14,7 @@ from src.gtn.coring import (
 from src.gtn.project import (
     ProjectOperation,
     OPERATION_TYPES,
+    GIS_METHODS,
     validate_project_operation,
     validate_project_operations,
 )
@@ -26,6 +27,7 @@ OPERATION_LABELS = {
     "casing": "Спуск обсадной колонны",
     "filter": "Установка фильтра",
     "perforation": "Перфорация колонны",
+    "gis": "Геофизические исследования (ГИС)",
     "ofr": "Опытно-фильтрационные работы",
 }
 
@@ -312,6 +314,20 @@ def render_operations_constructor():
                     tool_type = ""
                     tool_diameter = 0.0
 
+                elif operation_type == "gis":
+                    st.markdown("**Виды геофизических исследований**")
+                    selected_gis_methods = st.multiselect(
+                        "Методы ГИС (можно выбрать несколько)",
+                        options=GIS_METHODS,
+                        default=[
+                            method for method in item.get("gis_methods", [])
+                            if method in GIS_METHODS
+                        ],
+                        key=f"op_gis_methods_{op_id}",
+                    )
+                    tool_type = ""
+                    tool_diameter = 0.0
+
                 elif operation_type == "perforation":
                     st.markdown("**Тип перфоратора**")
                     perforator_options = tool_catalog.get("perforation", [])
@@ -435,7 +451,9 @@ def render_operations_constructor():
 
                 else:
                     duration_label = (
-                        "Продолжительность перфорации, ч"
+                        "Продолжительность ГИС, ч"
+                        if operation_type == "gis"
+                        else "Продолжительность перфорации, ч"
                         if operation_type == "perforation"
                         else "Продолжительность спуска обсадной колонны, ч"
                         if operation_type == "casing"
@@ -592,8 +610,13 @@ def render_operations_constructor():
                 "planned_run_length_m": float(run_length),
             })
 
+            if operation_type == "gis":
+                saved_operation["gis_methods"] = list(selected_gis_methods)
+            else:
+                saved_operation.pop("gis_methods", None)
+
             if operation_type == "ofr":
-                saved_operation.update({
+                saved_operation.update({}
                     "ofr_work_type": ofr_work_type,
                     "ofr_intervals": ofr_intervals,
                     "ofr_pumping_method": ofr_pumping_method,
@@ -672,6 +695,9 @@ def render_operations_constructor():
                 ),
                 ofr_duration_hours=(
                     ofr_duration_hours if operation_type == "ofr" else None
+                ),
+                gis_methods=(
+                    list(selected_gis_methods) if operation_type == "gis" else []
                 ),
             )
 
@@ -913,6 +939,9 @@ def render_operations_constructor():
                             if operation_type == "ofr" and item.get("ofr_duration_hours") is not None
                             else None
                         ),
+                        gis_methods=(
+                            list(item.get("gis_methods", [])) if operation_type == "gis" else []
+                        ),
                     )
                     project_operations.append(project_operation)
 
@@ -988,6 +1017,7 @@ def render_operations_constructor():
                 "casing": "Спуск обсадной колонны",
                 "filter": "Установка фильтра",
                 "perforation": "Перфорация колонны",
+                "gis": "Геофизические исследования",
                 "tool_change": "Смена инструмента",
                 "ofr": "Опытно-фильтрационные работы",
                 "additional": "Дополнительное время",
