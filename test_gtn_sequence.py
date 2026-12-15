@@ -178,3 +178,14 @@ initial_run_in = next(
 assert initial_run_in["depth_m"] == operations[0].from_m
 
 print("Глубина первоначального спуска проверена!")
+
+# Подъём перед сменой инструмента относится к предыдущей операции,
+# поскольку извлекается именно её компоновка.
+change_trip_out = next(
+    event for event in depth_tracking_events
+    if event["event_type"] == "trip_out"
+    and event["depth_m"] == 150
+    and event["operation_id"] == "depth_002"
+)
+assert change_trip_out["operation_id"] == "depth_002"
+print("Привязка подъёма к извлекаемой компоновке проверена!")
