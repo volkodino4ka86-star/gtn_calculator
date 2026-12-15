@@ -49,6 +49,31 @@ class WellState:
     components: list = field(default_factory=list)
     tamponed_intervals: list = field(default_factory=list)
 
+    @property
+    def open_hole_intervals(self):
+        """Участки пробурённого ствола, не перекрытые установленными колоннами."""
+        covered = sorted(
+            (max(0.0, c.from_m), min(self.drilled_depth_m, c.to_m))
+            for c in self.components
+            if c.from_m < self.drilled_depth_m and c.to_m > 0
+        )
+        merged = []
+        for start, end in covered:
+            if not merged or start > merged[-1][1]:
+                merged.append([start, end])
+            else:
+                merged[-1][1] = max(merged[-1][1], end)
+
+        open_intervals = []
+        cursor = 0.0
+        for start, end in merged:
+            if start > cursor:
+                open_intervals.append((cursor, start))
+            cursor = max(cursor, end)
+        if cursor < self.drilled_depth_m:
+            open_intervals.append((cursor, self.drilled_depth_m))
+        return tuple(open_intervals)
+
 
 @dataclass(frozen=True)
 class TimelineEntry:
