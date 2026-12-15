@@ -102,7 +102,7 @@ def generate_project_sequence(operations):
 
             add_event(
                 "trip_out",
-                operation,
+                last_physical_operation,
                 tool_depth_m
             )
 
