@@ -989,6 +989,8 @@ def render_operations_constructor():
             timeline_df = pd.DataFrame(display_timeline)
             row_colors = timeline_df["_color"].tolist()
             timeline_df = timeline_df.drop(columns=["_color"])
+            numeric_columns = timeline_df.select_dtypes(include="number").columns
+            timeline_df[numeric_columns] = timeline_df[numeric_columns].round(2)
             styled_timeline = timeline_df.style.apply(
                 lambda row: [
                     f"background-color: {row_colors[row.name]};"
