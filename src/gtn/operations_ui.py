@@ -409,6 +409,7 @@ def render_operations_constructor():
                         step=0.5,
                         key=f"op_mechanical_time_{op_id}",
                     )
+                    st.caption(f"Механическое время проходки: {mechanical_time_hours:.2f} ч.")
 
                 else:
                     mechanical_time_hours = st.number_input(
@@ -418,6 +419,7 @@ def render_operations_constructor():
                         step=0.5,
                         key=f"op_mechanical_time_{op_id}",
                     )
+                    st.caption(f"Механическое время операции: {mechanical_time_hours:.2f} ч.")
 
                 before_diameter = 0.0
                 after_diameter = 0.0
@@ -694,8 +696,9 @@ def render_operations_constructor():
                     )
                     st.caption(
                         f"Черновик обновлён автоматически. Рейсов: {run_count}. "
-                        f"Общее время: "
-                        f"{coring_result['total_time_hours']:.2f} ч."
+                        f"Время СПО и вспомогательных работ: "
+                        f"{coring_result['total_time_hours']:.2f} ч. "
+                        f"Механическое время проходки: {mechanical_time_hours:.2f} ч."
                     )
 
                 else:
