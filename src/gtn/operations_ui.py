@@ -23,6 +23,7 @@ OPERATION_LABELS = {
     "reaming": "Разбуривание",
     "casing": "Спуск обсадной колонны",
     "filter": "Установка фильтра",
+    "ofr": "Опытно-фильтрационные работы",
 }
 
 
@@ -384,14 +385,7 @@ def render_operations_constructor():
 
                 mechanical_speed_m_h = 0.0
 
-                if operation_type == "ofr":
-                    saved_operation["ofr_duration_hours"] = ofr_duration_hours
-                    st.caption(
-                        f"Продолжительность ОФР: {ofr_duration_hours:.2f} ч. "
-                        f"({duration_days:g} суток). Время учитывается один раз на всю операцию."
-                    )
-
-                elif operation_type == "drilling":
+                if operation_type == "drilling":
                     st.markdown("**Параметры бурения**")
                     mechanical_speed_m_h = st.number_input(
                         "Механическая скорость, м/ч",
@@ -625,7 +619,14 @@ def render_operations_constructor():
             try:
                 validate_project_operation(operation)
 
-                if operation_type == "drilling":
+                if operation_type == "ofr":
+                    saved_operation["ofr_duration_hours"] = ofr_duration_hours
+                    st.caption(
+                        f"Продолжительность ОФР: {ofr_duration_hours:.2f} ч. "
+                        f"({duration_days:g} суток). Время учитывается один раз на всю операцию."
+                    )
+
+                elif operation_type == "drilling":
                     mechanical_time = calculate_drilling_time(
                         to_m - from_m,
                         mechanical_speed_m_h
