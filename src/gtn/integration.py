@@ -54,7 +54,7 @@ def calculate_project_schedule(
     operations,
     lifting_speed_m_h,
     lowering_speed_m_h,
-    operation_time_hours,
+    operation_time_hours=None,
     core_retrieval_time_hours=0.0,
     core_installation_time_hours=0.0,
     auxiliary_time_by_event_type=None,
@@ -87,8 +87,7 @@ def calculate_project_schedule(
         if not math.isfinite(float(value)) or value < 0:
             raise ValueError(f"{label} некорректно.")
 
-    if operation_time_hours is None:
-        raise ValueError("Не заданы времена проектных операций.")
+    operation_time_hours = operation_time_hours or {}
 
     auxiliary_time_by_event_type = (
         auxiliary_time_by_event_type or {}
@@ -121,15 +120,17 @@ def calculate_project_schedule(
 
         if event_type in mechanical_event_types:
 
-            if operation_id not in operation_time_hours:
+            supplied_time = operation_time_hours.get(
+                operation_id,
+                getattr(operation, "mechanical_time_hours", None),
+            )
+            if supplied_time is None:
                 raise ValueError(
-                    f"Не задано плановое время операции "
+                    f"Не задано плановое механическое время операции "
                     f"{operation_id}."
                 )
 
-            total_operation_time = float(
-                operation_time_hours[operation_id]
-            )
+            total_operation_time = float(supplied_time)
 
             if not math.isfinite(total_operation_time) or total_operation_time < 0:
                 raise ValueError(
