@@ -99,11 +99,27 @@ def calculate_project_schedule(
     auxiliary_time_by_event_type = (
         auxiliary_time_by_event_type or {}
     )
-    lifting_speed_by_operation = lifting_speed_by_operation or {}
-    lowering_speed_by_operation = lowering_speed_by_operation or {}
-    core_retrieval_time_by_operation = core_retrieval_time_by_operation or {}
-    core_installation_time_by_operation = core_installation_time_by_operation or {}
-    auxiliary_time_by_operation = auxiliary_time_by_operation or {}
+    lifting_speed_by_operation = dict(lifting_speed_by_operation or {})
+    lowering_speed_by_operation = dict(lowering_speed_by_operation or {})
+    core_retrieval_time_by_operation = dict(core_retrieval_time_by_operation or {})
+    core_installation_time_by_operation = dict(core_installation_time_by_operation or {})
+    auxiliary_time_by_operation = dict(auxiliary_time_by_operation or {})
+
+    for mapping, label, allow_zero in (
+        (lifting_speed_by_operation, "Скорость подъёма", False),
+        (lowering_speed_by_operation, "Скорость спуска", False),
+        (core_retrieval_time_by_operation, "Время извлечения керна", True),
+        (core_installation_time_by_operation, "Время установки керноприёмника", True),
+        (auxiliary_time_by_operation, "Вспомогательное время рейса", True),
+    ):
+        for operation_id, value in mapping.items():
+            try:
+                numeric_value = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"{label} операции {operation_id} задано некорректно.")
+            if not math.isfinite(numeric_value) or numeric_value < 0 or (not allow_zero and numeric_value == 0):
+                raise ValueError(f"{label} операции {operation_id} задана некорректно.")
+            mapping[operation_id] = numeric_value
 
     operations_by_id = {
         operation.id: operation
