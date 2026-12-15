@@ -291,7 +291,7 @@ def calculate_project_schedule(
                 "Операция": operation.id,
                 "Работа / событие": row["event_type"],
                 "Глубина, м": row["depth_m"],
-                "Длительность, ч": round(duration, 4),
+                "Длительность, ч": duration,
                 "Начало, ч": round(start, 4),
                 "Окончание, ч": round(elapsed_hours, 4),
             })
@@ -304,10 +304,15 @@ def calculate_project_schedule(
             "Операция": "Дополнительное время",
             "Работа / событие": "additional",
             "Глубина, м": None,
-            "Длительность, ч": round(additional_time_hours, 4),
+            "Длительность, ч": additional_time_hours,
             "Начало, ч": round(start, 4),
             "Окончание, ч": round(elapsed_hours, 4),
         })
+
+    if not math.isclose(elapsed_hours, total_time_hours, rel_tol=1e-9, abs_tol=1e-6):
+        raise RuntimeError(
+            "Хронологическая шкала не совпадает с итоговым балансом времени."
+        )
 
     return {
         "timeline": timeline,
