@@ -429,6 +429,11 @@ def render_operations_constructor():
                 "planned_run_length_m": float(run_length),
             })
 
+            # Не оставляем расчётные результаты от предыдущего типа операции.
+            saved_operation.pop("mechanical_time_hours", None)
+            saved_operation.pop("coring_result", None)
+            saved_operation.pop("coring_time_hours", None)
+
             if operation_type == "drilling":
                 saved_operation["mechanical_speed_m_h"] = mechanical_speed_m_h
 
