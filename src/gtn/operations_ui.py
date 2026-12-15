@@ -99,6 +99,7 @@ def render_operations_constructor():
             item["tool_diameter_mm"] = 0.0
             if item.get("name") in (None, old_default_name):
                 item["name"] = f"Перфорация колонны №{index + 1}"
+                st.session_state.pop(f"op_name_{item['id']}", None)
         elif item.get("operation_type") == "reaming":
             st.session_state.pop(f"op_type_{item['id']}", None)
             old_default_name = f"Разбуривание №{index + 1}"
@@ -107,6 +108,7 @@ def render_operations_constructor():
             item["tool_diameter_mm"] = 0.0
             if item.get("name") in (None, old_default_name):
                 item["name"] = f"Бурение №{index + 1}"
+                st.session_state.pop(f"op_name_{item['id']}", None)
 
         op_id = item["id"]
 
