@@ -464,10 +464,25 @@
         "sizes_mm": []
       }
     ],
-    "filter": [
+    "perforation": [
       {
-        "id": "filter_equipment",
-        "name": "Фильтровая компоновка",
+        "id": "cumulative_perforator",
+        "name": "Кумулятивный перфоратор",
+        "sizes_mm": []
+      },
+      {
+        "id": "bullet_perforator",
+        "name": "Пулевой перфоратор",
+        "sizes_mm": []
+      },
+      {
+        "id": "hydrosandjet_perforator",
+        "name": "Гидропескоструйный перфоратор",
+        "sizes_mm": []
+      },
+      {
+        "id": "drilling_perforator",
+        "name": "Сверлящий перфоратор",
         "sizes_mm": []
       }
     ]
