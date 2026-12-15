@@ -52,6 +52,7 @@ def generate_project_sequence(operations):
 
     current_tool = None
     tool_in_hole = False
+    last_physical_operation = None
     event_number = 0
 
     def add_event(
@@ -76,6 +77,19 @@ def generate_project_sequence(operations):
 
     for operation in ordered:
 
+        # Перед ОФР буровой инструмент должен быть извлечён из скважины.
+        # Само оборудование для ОФР пока не моделируется как отдельное СПО.
+        if operation.operation_type == "ofr":
+            if tool_in_hole and last_physical_operation is not None:
+                add_event(
+                    "trip_out",
+                    last_physical_operation,
+                    last_physical_operation.to_m
+                )
+                tool_in_hole = False
+            continue
+
+        last_physical_operation = operation
         new_tool = get_tool_signature(operation)
 
         # Если инструмент находится в скважине,
@@ -223,12 +237,12 @@ def generate_project_sequence(operations):
     # заключительный подъём, если инструмент
     # остался в скважине.
 
-    if tool_in_hole and ordered:
+    if tool_in_hole and last_physical_operation is not None:
 
         add_event(
             "trip_out",
-            ordered[-1],
-            ordered[-1].to_m
+            last_physical_operation,
+            last_physical_operation.to_m
         )
 
     return events

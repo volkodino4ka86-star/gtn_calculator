@@ -1,5 +1,5 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 
@@ -9,13 +9,17 @@ OPERATION_TYPES = {
     "expansion",
     "reaming",
     "casing",
-    "filter"
+    "filter",
+    "ofr"
 }
 
 CORING_METHODS = {
     "conventional",
     "wireline"
 }
+
+OFR_WORK_TYPES = {"pumping", "injection"}
+OFR_PUMPING_METHODS = {"pump", "airlift"}
 
 
 @dataclass
@@ -43,6 +47,13 @@ class ProjectOperation:
     coring_method: Optional[str] = None
     core_receiver_length_m: Optional[float] = None
     planned_run_length_m: Optional[float] = None
+
+    # Опытно-фильтрационные работы
+    ofr_work_type: Optional[str] = None
+    ofr_intervals: list = field(default_factory=list)
+    ofr_pumping_method: Optional[str] = None
+    ofr_equipment_depth_m: Optional[float] = None
+    ofr_duration_hours: Optional[float] = None
 
 
 def validate_project_operation(operation):
@@ -75,6 +86,54 @@ def validate_project_operation(operation):
         raise ValueError(
             "Конечная глубина должна быть больше начальной."
         )
+
+    if operation.operation_type == "ofr":
+
+        if operation.ofr_work_type not in OFR_WORK_TYPES:
+            raise ValueError(
+                "Для ОФР необходимо выбрать опытную откачку или налив."
+            )
+
+        if not operation.ofr_intervals:
+            raise ValueError(
+                "Для ОФР необходимо указать хотя бы один интервал."
+            )
+
+        for number, interval in enumerate(operation.ofr_intervals, start=1):
+            try:
+                interval_from = float(interval["from_m"])
+                interval_to = float(interval["to_m"])
+            except (KeyError, TypeError, ValueError):
+                raise ValueError(
+                    f"Некорректно задан интервал ОФР №{number}."
+                )
+
+            if interval_from < 0 or interval_to <= interval_from:
+                raise ValueError(
+                    f"В интервале ОФР №{number} конечная глубина "
+                    "должна быть больше начальной, а начальная — неотрицательной."
+                )
+
+        if operation.ofr_duration_hours is None or operation.ofr_duration_hours <= 0:
+            raise ValueError(
+                "Продолжительность ОФР должна быть больше нуля."
+            )
+
+        if operation.ofr_work_type == "pumping":
+            if operation.ofr_pumping_method not in OFR_PUMPING_METHODS:
+                raise ValueError(
+                    "Для опытной откачки выберите насос или эрлифт."
+                )
+            if operation.ofr_equipment_depth_m is not None:
+                if operation.ofr_equipment_depth_m <= 0:
+                    raise ValueError(
+                        "Глубина установки оборудования должна быть больше нуля."
+                    )
+        else:
+            if operation.ofr_pumping_method is not None:
+                raise ValueError("Для налива способ откачки не задаётся.")
+            if operation.ofr_equipment_depth_m is not None:
+                raise ValueError("Для налива глубина оборудования не задаётся.")
 
     if operation.tool_diameter_mm is not None:
         if operation.tool_diameter_mm <= 0:

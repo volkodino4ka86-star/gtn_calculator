@@ -200,15 +200,24 @@ def calculate_project_schedule(
                     f"Некорректное время события {event_type}."
                 )
 
+    # Продолжительность ОФР учитывается один раз на всю операцию,
+    # независимо от числа интервалов, и не превращается в физические события.
+    ofr_time_hours = sum(
+        float(operation.ofr_duration_hours or 0.0)
+        for operation in operations
+        if operation.operation_type == "ofr"
+    )
+
     balance = calculate_schedule_balance(
         mechanical_time_hours=mechanical_time,
         events=events,
-        additional_time_hours=additional_time_hours
+        additional_time_hours=additional_time_hours + ofr_time_hours
     )
 
     return {
         "events": events,
         "event_count": len(events),
         "mechanical_time_hours": mechanical_time,
+        "ofr_time_hours": ofr_time_hours,
         "balance": balance,
     }

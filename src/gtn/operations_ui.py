@@ -23,6 +23,7 @@ OPERATION_LABELS = {
     "reaming": "Разбуривание",
     "casing": "Спуск обсадной колонны",
     "filter": "Установка фильтра",
+    "ofr": "Опытно-фильтрационные работы",
 }
 
 
@@ -130,121 +131,186 @@ def render_operations_constructor():
                 args=(op_id,),
             )
 
-            col1, col2 = st.columns(2)
-
-            with col1:
-                from_m = st.number_input(
-                    "Начальная глубина, м",
-                    min_value=0.0,
-                    value=float(item["from_m"]),
-                    step=1.0,
-                    key=f"op_from_{op_id}",
+            if operation_type == "ofr":
+                st.markdown("**Вид работ**")
+                work_type_options = ["pumping", "injection"]
+                saved_work_type = item.get("ofr_work_type") or "pumping"
+                ofr_work_type = st.selectbox(
+                    "Вид ОФР",
+                    options=work_type_options,
+                    index=work_type_options.index(saved_work_type)
+                    if saved_work_type in work_type_options else 0,
+                    format_func=lambda value: {
+                        "pumping": "Опытная откачка",
+                        "injection": "Налив",
+                    }[value],
+                    key=f"op_ofr_work_type_{op_id}",
                 )
 
-            with col2:
-                to_m = st.number_input(
-                    "Конечная глубина, м",
-                    min_value=0.0,
-                    value=float(item["to_m"]),
-                    step=1.0,
-                    key=f"op_to_{op_id}",
-                )
+                st.markdown("**Интервалы проведения работ**")
+                ofr_intervals = [
+                    dict(interval)
+                    for interval in item.get("ofr_intervals", [])
+                ]
+                if not ofr_intervals:
+                    ofr_intervals = [{
+                        "from_m": float(item.get("from_m") or 0.0),
+                        "to_m": float(item.get("to_m") or 100.0),
+                    }]
 
-            st.markdown("**Инструмент и оборудование**")
+                for interval_index, interval in enumerate(ofr_intervals):
+                    st.caption(f"Интервал №{interval_index + 1}")
+                    interval_col1, interval_col2, interval_col3 = st.columns([1, 1, 0.25])
+                    with interval_col1:
+                        interval["from_m"] = st.number_input(
+                            "От, м",
+                            min_value=0.0,
+                            value=float(interval.get("from_m") or 0.0),
+                            step=1.0,
+                            key=f"op_ofr_from_{op_id}_{interval_index}",
+                        )
+                    with interval_col2:
+                        interval["to_m"] = st.number_input(
+                            "До, м",
+                            min_value=0.0,
+                            value=float(interval.get("to_m") or 0.0),
+                            step=1.0,
+                            key=f"op_ofr_to_{op_id}_{interval_index}",
+                        )
+                    with interval_col3:
+                        st.write("")
+                        if len(ofr_intervals) > 1 and st.button(
+                            "✕",
+                            key=f"op_ofr_remove_{op_id}_{interval_index}",
+                            help="Удалить интервал",
+                        ):
+                            item["ofr_intervals"] = [
+                                value for number, value in enumerate(ofr_intervals)
+                                if number != interval_index
+                            ]
+                            operations[index] = item
+                            st.session_state[state_key] = operations
+                            st.rerun()
 
-            tool_options = tool_catalog.get(
-                operation_type, []
-            )
+                if st.button(
+                    "➕ Добавить интервал",
+                    key=f"op_ofr_add_interval_{op_id}",
+                ):
+                    item["ofr_intervals"] = ofr_intervals + [{
+                        "from_m": float(ofr_intervals[-1]["to_m"]),
+                        "to_m": float(ofr_intervals[-1]["to_m"]) + 10.0,
+                    }]
+                    operations[index] = item
+                    st.session_state[state_key] = operations
+                    st.rerun()
 
-            tool_names = [
-                item["name"] for item in tool_options
-            ]
+                if ofr_work_type == "pumping":
+                    st.markdown("**Способ выполнения откачки**")
+                    saved_method = item.get("ofr_pumping_method") or "pump"
+                    ofr_pumping_method = st.selectbox(
+                        "Способ откачки",
+                        options=["pump", "airlift"],
+                        index=0 if saved_method == "pump" else 1,
+                        format_func=lambda value: {
+                            "pump": "Насосом",
+                            "airlift": "Эрлифтом",
+                        }[value],
+                        key=f"op_ofr_method_{op_id}",
+                    )
+                    equipment_depth_value = st.number_input(
+                        "Глубина установки оборудования, м (если применимо)",
+                        min_value=0.0,
+                        value=float(item.get("ofr_equipment_depth_m") or 0.0),
+                        step=1.0,
+                        key=f"op_ofr_equipment_depth_{op_id}",
+                    )
+                    ofr_equipment_depth_m = (
+                        float(equipment_depth_value)
+                        if equipment_depth_value > 0 else None
+                    )
+                else:
+                    ofr_pumping_method = None
+                    ofr_equipment_depth_m = None
 
-            OTHER_TOOL = "Другой инструмент"
-
-            tool_choices = tool_names + [OTHER_TOOL]
-
-            old_tool = item.get("tool_type") or ""
-
-            selected_tool = (
-                old_tool
-                if old_tool in tool_names
-                else OTHER_TOOL
-            )
-
-            selected_tool = st.selectbox(
-                "Тип инструмента",
-                options=tool_choices,
-                index=tool_choices.index(selected_tool),
-                key=f"op_tool_select_{op_id}",
-                on_change=_reset_operation_diameter,
-                args=(op_id,),
-            )
-
-            if selected_tool == OTHER_TOOL:
-
-                tool_type = OTHER_TOOL
-
-                tool_diameter = st.number_input(
-                    "Диаметр инструмента, мм",
-                    min_value=0.0,
-                    value=float(
-                        item.get("tool_diameter_mm") or 0.0
+                st.markdown("**Продолжительность всей операции**")
+                duration_days = st.number_input(
+                    "Продолжительность, суток",
+                    min_value=0.1,
+                    value=max(
+                        0.1,
+                        float(item.get("ofr_duration_hours") or 24.0) / 24.0,
                     ),
                     step=1.0,
-                    key=f"op_diameter_custom_{op_id}",
+                    key=f"op_ofr_duration_{op_id}",
                 )
+                ofr_duration_hours = float(duration_days) * 24.0
+
+                from_m = min(float(value["from_m"]) for value in ofr_intervals)
+                to_m = max(float(value["to_m"]) for value in ofr_intervals)
+                tool_type = ""
+                tool_diameter = 0.0
+                before_diameter = 0.0
+                after_diameter = 0.0
+                coring_method = None
+                receiver_length = 0.0
+                run_length = 0.0
+                mechanical_speed_m_h = 0.0
 
             else:
+                col1, col2 = st.columns(2)
 
-                selected_data = next(
-                    x for x in tool_options
-                    if x["name"] == selected_tool
+                with col1:
+                    from_m = st.number_input(
+                        "Начальная глубина, м",
+                        min_value=0.0,
+                        value=float(item["from_m"]),
+                        step=1.0,
+                        key=f"op_from_{op_id}",
+                    )
+
+                with col2:
+                    to_m = st.number_input(
+                        "Конечная глубина, м",
+                        min_value=0.0,
+                        value=float(item["to_m"]),
+                        step=1.0,
+                        key=f"op_to_{op_id}",
+                    )
+
+                st.markdown("**Инструмент и оборудование**")
+
+                tool_options = tool_catalog.get(
+                    operation_type, []
                 )
 
-                tool_type = selected_tool
+                tool_names = [
+                    item["name"] for item in tool_options
+                ]
 
-                if selected_data.get("sizes_from") == "bit_sizes":
-                    # Совместимость со старыми записями каталога.
-                    sizes = sorted({
-                        float(size)
-                        for values in bit_sizes.values()
-                        for size in values
-                    })
-                else:
-                    sizes = sorted({
-                        float(size)
-                        for size in selected_data.get("sizes_mm", [])
-                    })
+                OTHER_TOOL = "Другой инструмент"
 
-                if sizes:
+                tool_choices = tool_names + [OTHER_TOOL]
 
-                    old_diameter = float(
-                        item.get("tool_diameter_mm") or 0.0
-                    )
+                old_tool = item.get("tool_type") or ""
 
-                    default_size = (
-                        old_diameter
-                        if old_diameter in sizes
-                        else sizes[0]
-                    )
+                selected_tool = (
+                    old_tool
+                    if old_tool in tool_names
+                    else OTHER_TOOL
+                )
 
-                    selected_size = st.selectbox(
-                        "Диаметр инструмента, мм",
-                        options=sizes,
-                        index=sizes.index(default_size),
-                        format_func=lambda x: f"{x:g} мм",
-                        key=f"op_diameter_select_{op_id}",
-                    )
+                selected_tool = st.selectbox(
+                    "Тип инструмента",
+                    options=tool_choices,
+                    index=tool_choices.index(selected_tool),
+                    key=f"op_tool_select_{op_id}",
+                    on_change=_reset_operation_diameter,
+                    args=(op_id,),
+                )
 
-                    tool_diameter = float(selected_size)
+                if selected_tool == OTHER_TOOL:
 
-                else:
-
-                    st.info(
-                        "Типоразмеры пока не внесены "
-                        "в справочник. Укажите диаметр вручную."
-                    )
+                    tool_type = OTHER_TOOL
 
                     tool_diameter = st.number_input(
                         "Диаметр инструмента, мм",
@@ -253,139 +319,200 @@ def render_operations_constructor():
                             item.get("tool_diameter_mm") or 0.0
                         ),
                         step=1.0,
-                        key=f"op_diameter_manual_{op_id}",
-                    )
-
-            mechanical_speed_m_h = 0.0
-
-            if operation_type == "drilling":
-                st.markdown("**Параметры бурения**")
-                mechanical_speed_m_h = st.number_input(
-                    "Механическая скорость, м/ч",
-                    min_value=0.1,
-                    value=max(
-                        0.1,
-                        float(item.get("mechanical_speed_m_h") or 5.0)
-                    ),
-                    step=0.5,
-                    key=f"op_speed_{op_id}",
-                )
-
-            before_diameter = 0.0
-            after_diameter = 0.0
-            coring_method = None
-            receiver_length = 0.0
-            run_length = 0.0
-
-            if operation_type == "expansion":
-                st.markdown("**Параметры расширения**")
-
-                before_diameter = st.number_input(
-                    "Исходный диаметр ствола, мм",
-                    min_value=0.0,
-                    value=float(
-                        item.get("borehole_diameter_before_mm") or 0.0
-                    ),
-                    key=f"op_before_{op_id}",
-                )
-
-                after_diameter = st.number_input(
-                    "Конечный диаметр ствола, мм",
-                    min_value=0.0,
-                    value=float(
-                        item.get("borehole_diameter_after_mm") or 0.0
-                    ),
-                    key=f"op_after_{op_id}",
-                )
-
-            if operation_type == "coring":
-                st.markdown("**Параметры колонкового бурения**")
-
-                coring_method = st.selectbox(
-                    "Способ подъёма керна",
-                    ["conventional", "wireline"],
-                    format_func=lambda x: {
-                        "conventional": "Обычный",
-                        "wireline": "Съёмный керноприёмник",
-                    }[x],
-                    index=(
-                        0 if item.get("coring_method") == "conventional"
-                        else 1
-                    ),
-                    key=f"op_coring_{op_id}",
-                )
-
-                receiver_length = st.number_input(
-                    "Длина керноприёмника, м",
-                    min_value=0.0,
-                    value=float(
-                        item.get("core_receiver_length_m") or 0.0
-                    ),
-                    key=f"op_receiver_{op_id}",
-                )
-
-                run_length = st.number_input(
-                    "Планируемая проходка за рейс, м",
-                    min_value=0.0,
-                    value=float(
-                        item.get("planned_run_length_m") or 0.0
-                    ),
-                    key=f"op_run_{op_id}",
-                )
-
-                continue_after = st.checkbox(
-                    "После кернения продолжаются работы",
-                    value=bool(item.get("continue_after_interval", False)),
-                    key=f"op_continue_{op_id}",
-                )
-
-                if coring_method == "conventional":
-                    st.markdown("**Параметры СПО**")
-
-                    lifting_speed = st.number_input(
-                        "Скорость подъёма, м/ч",
-                        min_value=0.1,
-                        value=float(item.get("lifting_speed_m_h") or 300.0),
-                        key=f"op_lift_{op_id}",
-                    )
-
-                    lowering_speed = st.number_input(
-                        "Скорость спуска, м/ч",
-                        min_value=0.1,
-                        value=float(item.get("lowering_speed_m_h") or 300.0),
-                        key=f"op_lower_{op_id}",
-                    )
-
-                    auxiliary_time = st.number_input(
-                        "Вспомогательное время на рейс, ч",
-                        min_value=0.0,
-                        value=float(item.get("auxiliary_time_per_run_hours") or 0.25),
-                        key=f"op_aux_{op_id}",
+                        key=f"op_diameter_custom_{op_id}",
                     )
 
                 else:
-                    st.markdown("**Параметры Wireline**")
 
-                    retrieval_time = st.number_input(
-                        "Время извлечения керноприёмника, ч",
-                        min_value=0.0,
-                        value=float(item.get("retrieval_time_per_run_hours") or 0.15),
-                        key=f"op_retrieval_{op_id}",
+                    selected_data = next(
+                        x for x in tool_options
+                        if x["name"] == selected_tool
                     )
 
-                    installation_time = st.number_input(
-                        "Время установки керноприёмника, ч",
-                        min_value=0.0,
-                        value=float(item.get("installation_time_per_run_hours") or 0.15),
-                        key=f"op_installation_{op_id}",
+                    tool_type = selected_tool
+
+                    if selected_data.get("sizes_from") == "bit_sizes":
+                        # Совместимость со старыми записями каталога.
+                        sizes = sorted({
+                            float(size)
+                            for values in bit_sizes.values()
+                            for size in values
+                        })
+                    else:
+                        sizes = sorted({
+                            float(size)
+                            for size in selected_data.get("sizes_mm", [])
+                        })
+
+                    if sizes:
+
+                        old_diameter = float(
+                            item.get("tool_diameter_mm") or 0.0
+                        )
+
+                        default_size = (
+                            old_diameter
+                            if old_diameter in sizes
+                            else sizes[0]
+                        )
+
+                        selected_size = st.selectbox(
+                            "Диаметр инструмента, мм",
+                            options=sizes,
+                            index=sizes.index(default_size),
+                            format_func=lambda x: f"{x:g} мм",
+                            key=f"op_diameter_select_{op_id}",
+                        )
+
+                        tool_diameter = float(selected_size)
+
+                    else:
+
+                        st.info(
+                            "Типоразмеры пока не внесены "
+                            "в справочник. Укажите диаметр вручную."
+                        )
+
+                        tool_diameter = st.number_input(
+                            "Диаметр инструмента, мм",
+                            min_value=0.0,
+                            value=float(
+                                item.get("tool_diameter_mm") or 0.0
+                            ),
+                            step=1.0,
+                            key=f"op_diameter_manual_{op_id}",
+                        )
+
+                mechanical_speed_m_h = 0.0
+
+                if operation_type == "drilling":
+                    st.markdown("**Параметры бурения**")
+                    mechanical_speed_m_h = st.number_input(
+                        "Механическая скорость, м/ч",
+                        min_value=0.1,
+                        value=max(
+                            0.1,
+                            float(item.get("mechanical_speed_m_h") or 5.0)
+                        ),
+                        step=0.5,
+                        key=f"op_speed_{op_id}",
                     )
 
-                    auxiliary_time = st.number_input(
-                        "Вспомогательное время на рейс, ч",
+                before_diameter = 0.0
+                after_diameter = 0.0
+                coring_method = None
+                receiver_length = 0.0
+                run_length = 0.0
+
+                if operation_type == "expansion":
+                    st.markdown("**Параметры расширения**")
+
+                    before_diameter = st.number_input(
+                        "Исходный диаметр ствола, мм",
                         min_value=0.0,
-                        value=float(item.get("auxiliary_time_per_run_hours") or 0.1),
-                        key=f"op_aux_{op_id}",
+                        value=float(
+                            item.get("borehole_diameter_before_mm") or 0.0
+                        ),
+                        key=f"op_before_{op_id}",
                     )
+
+                    after_diameter = st.number_input(
+                        "Конечный диаметр ствола, мм",
+                        min_value=0.0,
+                        value=float(
+                            item.get("borehole_diameter_after_mm") or 0.0
+                        ),
+                        key=f"op_after_{op_id}",
+                    )
+
+                if operation_type == "coring":
+                    st.markdown("**Параметры колонкового бурения**")
+
+                    coring_method = st.selectbox(
+                        "Способ подъёма керна",
+                        ["conventional", "wireline"],
+                        format_func=lambda x: {
+                            "conventional": "Обычный",
+                            "wireline": "Съёмный керноприёмник",
+                        }[x],
+                        index=(
+                            0 if item.get("coring_method") == "conventional"
+                            else 1
+                        ),
+                        key=f"op_coring_{op_id}",
+                    )
+
+                    receiver_length = st.number_input(
+                        "Длина керноприёмника, м",
+                        min_value=0.0,
+                        value=float(
+                            item.get("core_receiver_length_m") or 0.0
+                        ),
+                        key=f"op_receiver_{op_id}",
+                    )
+
+                    run_length = st.number_input(
+                        "Планируемая проходка за рейс, м",
+                        min_value=0.0,
+                        value=float(
+                            item.get("planned_run_length_m") or 0.0
+                        ),
+                        key=f"op_run_{op_id}",
+                    )
+
+                    continue_after = st.checkbox(
+                        "После кернения продолжаются работы",
+                        value=bool(item.get("continue_after_interval", False)),
+                        key=f"op_continue_{op_id}",
+                    )
+
+                    if coring_method == "conventional":
+                        st.markdown("**Параметры СПО**")
+
+                        lifting_speed = st.number_input(
+                            "Скорость подъёма, м/ч",
+                            min_value=0.1,
+                            value=float(item.get("lifting_speed_m_h") or 300.0),
+                            key=f"op_lift_{op_id}",
+                        )
+
+                        lowering_speed = st.number_input(
+                            "Скорость спуска, м/ч",
+                            min_value=0.1,
+                            value=float(item.get("lowering_speed_m_h") or 300.0),
+                            key=f"op_lower_{op_id}",
+                        )
+
+                        auxiliary_time = st.number_input(
+                            "Вспомогательное время на рейс, ч",
+                            min_value=0.0,
+                            value=float(item.get("auxiliary_time_per_run_hours") or 0.25),
+                            key=f"op_aux_{op_id}",
+                        )
+
+                    else:
+                        st.markdown("**Параметры Wireline**")
+
+                        retrieval_time = st.number_input(
+                            "Время извлечения керноприёмника, ч",
+                            min_value=0.0,
+                            value=float(item.get("retrieval_time_per_run_hours") or 0.15),
+                            key=f"op_retrieval_{op_id}",
+                        )
+
+                        installation_time = st.number_input(
+                            "Время установки керноприёмника, ч",
+                            min_value=0.0,
+                            value=float(item.get("installation_time_per_run_hours") or 0.15),
+                            key=f"op_installation_{op_id}",
+                        )
+
+                        auxiliary_time = st.number_input(
+                            "Вспомогательное время на рейс, ч",
+                            min_value=0.0,
+                            value=float(item.get("auxiliary_time_per_run_hours") or 0.1),
+                            key=f"op_aux_{op_id}",
+                        )
 
 
             # Все введённые значения сохраняются в черновик при каждом rerun.
@@ -410,6 +537,21 @@ def render_operations_constructor():
                 "core_receiver_length_m": float(receiver_length),
                 "planned_run_length_m": float(run_length),
             })
+
+            if operation_type == "ofr":
+                saved_operation.update({
+                    "ofr_work_type": ofr_work_type,
+                    "ofr_intervals": ofr_intervals,
+                    "ofr_pumping_method": ofr_pumping_method,
+                    "ofr_equipment_depth_m": ofr_equipment_depth_m,
+                    "ofr_duration_hours": ofr_duration_hours,
+                })
+            else:
+                saved_operation.pop("ofr_work_type", None)
+                saved_operation.pop("ofr_intervals", None)
+                saved_operation.pop("ofr_pumping_method", None)
+                saved_operation.pop("ofr_equipment_depth_m", None)
+                saved_operation.pop("ofr_duration_hours", None)
 
             # Не оставляем расчётные результаты от предыдущего типа операции.
             saved_operation.pop("mechanical_time_hours", None)
@@ -457,12 +599,34 @@ def render_operations_constructor():
                 planned_run_length_m=(
                     float(run_length) if run_length > 0 else None
                 ),
+                ofr_work_type=(
+                    ofr_work_type if operation_type == "ofr" else None
+                ),
+                ofr_intervals=(
+                    ofr_intervals if operation_type == "ofr" else []
+                ),
+                ofr_pumping_method=(
+                    ofr_pumping_method if operation_type == "ofr" else None
+                ),
+                ofr_equipment_depth_m=(
+                    ofr_equipment_depth_m if operation_type == "ofr" else None
+                ),
+                ofr_duration_hours=(
+                    ofr_duration_hours if operation_type == "ofr" else None
+                ),
             )
 
             try:
                 validate_project_operation(operation)
 
-                if operation_type == "drilling":
+                if operation_type == "ofr":
+                    saved_operation["ofr_duration_hours"] = ofr_duration_hours
+                    st.caption(
+                        f"Продолжительность ОФР: {ofr_duration_hours:.2f} ч. "
+                        f"({duration_days:g} суток). Время учитывается один раз на всю операцию."
+                    )
+
+                elif operation_type == "drilling":
                     mechanical_time = calculate_drilling_time(
                         to_m - from_m,
                         mechanical_speed_m_h
