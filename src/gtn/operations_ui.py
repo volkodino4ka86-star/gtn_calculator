@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import streamlit as st
+from src.gtn.integration import calculate_project_schedule
 from src.gtn.drilling import calculate_drilling_time
 from src.gtn.coring import (
     calculate_core_runs,
@@ -769,4 +770,160 @@ def render_operations_constructor():
 
     else:
         st.info("Технологические операции пока не добавлены.")
+
+    if operations:
+        st.divider()
+        st.subheader("Непрерывный технологический график")
+        st.caption(
+            "Расчёт ведётся непрерывно: 24 часа в сутках, без выходных и сменных пауз. "
+            "СПО рассчитываются отдельно от механического времени."
+        )
+
+        speed_col1, speed_col2, extra_col = st.columns(3)
+        with speed_col1:
+            schedule_lifting_speed = st.number_input(
+                "Общая скорость подъёма, м/ч",
+                min_value=0.1,
+                value=float(st.session_state.get("gtn_schedule_lifting_speed", 300.0)),
+                step=10.0,
+                key="gtn_schedule_lifting_speed",
+            )
+        with speed_col2:
+            schedule_lowering_speed = st.number_input(
+                "Общая скорость спуска, м/ч",
+                min_value=0.1,
+                value=float(st.session_state.get("gtn_schedule_lowering_speed", 300.0)),
+                step=10.0,
+                key="gtn_schedule_lowering_speed",
+            )
+        with extra_col:
+            schedule_additional_time = st.number_input(
+                "Дополнительное время, ч",
+                min_value=0.0,
+                value=float(st.session_state.get("gtn_schedule_additional_time", 0.0)),
+                step=0.5,
+                key="gtn_schedule_additional_time",
+            )
+
+        if st.button("Рассчитать непрерывный график", key="gtn_calculate_schedule"):
+            try:
+                project_operations = []
+                lifting_by_operation = {}
+                lowering_by_operation = {}
+                retrieval_by_operation = {}
+                installation_by_operation = {}
+                auxiliary_by_operation = {}
+
+                for item in operations:
+                    operation_type = item["operation_type"]
+                    project_operation = ProjectOperation(
+                        id=item["id"],
+                        sequence=int(item["sequence"]),
+                        operation_type=operation_type,
+                        from_m=float(item["from_m"]),
+                        to_m=float(item["to_m"]),
+                        tool_type=item.get("tool_type") or None,
+                        tool_diameter_mm=(
+                            float(item["tool_diameter_mm"])
+                            if item.get("tool_diameter_mm") else None
+                        ),
+                        borehole_diameter_before_mm=(
+                            float(item["borehole_diameter_before_mm"])
+                            if item.get("borehole_diameter_before_mm") else None
+                        ),
+                        borehole_diameter_after_mm=(
+                            float(item["borehole_diameter_after_mm"])
+                            if item.get("borehole_diameter_after_mm") else None
+                        ),
+                        coring_method=item.get("coring_method") if operation_type == "coring" else None,
+                        core_receiver_length_m=(
+                            float(item["core_receiver_length_m"])
+                            if operation_type == "coring" and item.get("core_receiver_length_m") else None
+                        ),
+                        planned_run_length_m=(
+                            float(item["planned_run_length_m"])
+                            if operation_type == "coring" and item.get("planned_run_length_m") else None
+                        ),
+                        mechanical_time_hours=(
+                            float(item["mechanical_time_hours"])
+                            if operation_type != "ofr" and item.get("mechanical_time_hours") is not None
+                            else None
+                        ),
+                        ofr_work_type=item.get("ofr_work_type") if operation_type == "ofr" else None,
+                        ofr_intervals=item.get("ofr_intervals", []) if operation_type == "ofr" else [],
+                        ofr_pumping_method=item.get("ofr_pumping_method") if operation_type == "ofr" else None,
+                        ofr_equipment_depth_m=item.get("ofr_equipment_depth_m") if operation_type == "ofr" else None,
+                        ofr_duration_hours=(
+                            float(item["ofr_duration_hours"])
+                            if operation_type == "ofr" and item.get("ofr_duration_hours") is not None
+                            else None
+                        ),
+                    )
+                    project_operations.append(project_operation)
+
+                    if operation_type == "coring":
+                        if item.get("coring_method") == "conventional":
+                            lifting_by_operation[item["id"]] = float(
+                                item.get("lifting_speed_m_h") or schedule_lifting_speed
+                            )
+                            lowering_by_operation[item["id"]] = float(
+                                item.get("lowering_speed_m_h") or schedule_lowering_speed
+                            )
+                        else:
+                            retrieval_by_operation[item["id"]] = float(
+                                item.get("retrieval_time_per_run_hours") or 0.0
+                            )
+                            installation_by_operation[item["id"]] = float(
+                                item.get("installation_time_per_run_hours") or 0.0
+                            )
+                        auxiliary_by_operation[item["id"]] = float(
+                            item.get("auxiliary_time_per_run_hours") or 0.0
+                        )
+
+                result = calculate_project_schedule(
+                    project_operations,
+                    lifting_speed_m_h=schedule_lifting_speed,
+                    lowering_speed_m_h=schedule_lowering_speed,
+                    additional_time_hours=schedule_additional_time,
+                    lifting_speed_by_operation=lifting_by_operation,
+                    lowering_speed_by_operation=lowering_by_operation,
+                    core_retrieval_time_by_operation=retrieval_by_operation,
+                    core_installation_time_by_operation=installation_by_operation,
+                    auxiliary_time_by_operation=auxiliary_by_operation,
+                )
+
+                st.session_state["gtn_schedule_result"] = result
+                st.success("Непрерывный график рассчитан.")
+            except (ValueError, TypeError, KeyError) as error:
+                st.error(f"Не удалось рассчитать график: {error}")
+
+        result = st.session_state.get("gtn_schedule_result")
+        if result:
+            metric1, metric2, metric3 = st.columns(3)
+            metric1.metric(
+                "Общее время",
+                f'{result["total_time_hours"]:.2f} ч'
+            )
+            metric2.metric(
+                "Непрерывные сутки",
+                f'{result["total_time_days"]:.2f}'
+            )
+            metric3.metric(
+                "Механическое время",
+                f'{result["mechanical_time_hours"]:.2f} ч'
+            )
+
+            st.caption(
+                f'ОФР: {result["ofr_time_hours"]:.2f} ч · '
+                f'Физические события и вспомогательные работы: '
+                f'{result["balance"]["event_time_hours"]:.2f} ч · '
+                f'Дополнительное время: '
+                f'{result["balance"]["additional_time_hours"]:.2f} ч'
+            )
+            st.markdown("**Хронологическая шкала, часы от начала строительства**")
+            st.dataframe(
+                result["timeline"],
+                use_container_width=True,
+                hide_index=True,
+            )
 
