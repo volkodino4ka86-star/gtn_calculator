@@ -3852,10 +3852,10 @@ if st.session_state["gtn_active_section"] == "geology":
                     # Дополнительные характеристики, которые не помещаются
                     # в основную таблицу: включения, примеси, прослои и линзы.
                     for rock_id in lithology_ids:
-                        with st.expander(
-                            f"Дополнительные особенности · {lithology_options[rock_id]}",
-                            expanded=False
-                        ):
+                        with st.container(border=True):
+                            st.markdown(
+                                f"**Дополнительные особенности · {lithology_options[rock_id]}**"
+                            )
                                 # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
                                 # -----------------------------------------
 
