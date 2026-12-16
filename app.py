@@ -3376,28 +3376,23 @@ if st.session_state["gtn_active_section"] == "geology":
                 else f"Слой {i + 1}"
             )
 
-            with st.container(border=True):
+            with st.expander(
+                f"Интервал {i + 1}  ·  {layer_title}  ·  "
+                f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м",
+                expanded=False
+            ):
 
-                title_col, delete_col = st.columns([6, 1], gap="small")
-
-                with title_col:
-                    st.markdown(
-                        f"### Интервал {i + 1}  ·  {layer_title}  ·  "
-                        f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
-                    )
-
-                with delete_col:
-                    if st.button(
-                        "Удалить",
-                        key=f"geo_delete_layer_{layer_id}",
-                        use_container_width=True
-                    ):
-                        st.session_state["geology_layers"] = [
-                            item
-                            for item in st.session_state["geology_layers"]
-                            if item.get("id") != layer_id
-                        ]
-                        st.rerun()
+                if st.button(
+                    "🗑 Удалить этот интервал",
+                    key=f"geo_delete_layer_{layer_id}",
+                    use_container_width=True
+                ):
+                    st.session_state["geology_layers"] = [
+                        item
+                        for item in st.session_state["geology_layers"]
+                        if item.get("id") != layer_id
+                    ]
+                    st.rerun()
 
                 with st.expander("Паспорт интервала", expanded=True):
                     col1, col2 = st.columns(2)
