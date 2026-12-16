@@ -3331,58 +3331,6 @@ if st.session_state["gtn_active_section"] == "geology":
 
         st.subheader("Конструктор геологических слоёв")
 
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            if st.button(
-                "➕ Добавить слой",
-                use_container_width=True
-            ):
-
-                layers = st.session_state["geology_layers"]
-
-                last_depth = (
-                    float(layers[-1]["to_m"])
-                    if layers else 0.0
-                )
-
-                layers.append({
-                    "id": make_layer_id(len(layers)),
-                    "from_m": last_depth,
-                    "to_m": min(last_depth + 100, float(total_depth)),
-                    "stratigraphy_id": None,
-                    "stratigraphic_index": None,
-                    "lithology_ids": [],
-                    "lithology_conditions": {},
-                    "lithology_composition": {},
-                    "drillability": {
-                        "display": "",
-                        "category_ids": [],
-                        "status": "project_input"
-                    },
-                    "rock_properties": {},
-                    "reservoir_properties": {},
-                    "water_bearing": "unknown",
-                    "hydrogeological_role": "unknown",
-                    "fracture": {},
-                    "cavernosity": None,
-                    "complications": []
-                })
-
-                st.rerun()
-
-        with col2:
-
-            if st.button(
-                "➖ Удалить последний слой",
-                use_container_width=True,
-                disabled=not st.session_state["geology_layers"]
-            ):
-
-                st.session_state["geology_layers"].pop()
-                st.rerun()
-
         # ---------------------------------------------
         # Редактирование слоёв
         # ---------------------------------------------
@@ -3428,70 +3376,105 @@ if st.session_state["gtn_active_section"] == "geology":
                 else f"Слой {i + 1}"
             )
 
-            with st.expander(
-                f'{layer_title}: '
-                f'{layer["from_m"]:.0f}–{layer["to_m"]:.0f} м',
-                expanded=False
-            ):
+            with st.container(border=True):
 
-                col1, col2 = st.columns(2)
-
-                with col1:
-
-                    from_m = st.number_input(
-                        "Кровля слоя, м",
-                        min_value=0.0,
-                        value=float(layer["from_m"]),
-                        step=10.0,
-                        key=f"geo_from_{layer_id}"
-                    )
-
-                with col2:
-
-                    to_m = st.number_input(
-                        "Подошва слоя, м",
-                        min_value=0.0,
-                        value=float(layer["to_m"]),
-                        step=10.0,
-                        key=f"geo_to_{layer_id}"
-                    )
-
-                # Стратиграфический индекс
-
-                old_stratigraphic_index = (
-                    layer.get("stratigraphic_index")
+                title_col, toggle_col, delete_col = st.columns(
+                    [5.5, 1.5, 1],
+                    gap="small"
                 )
 
-                if not old_stratigraphic_index:
+                with title_col:
+                    st.markdown(
+                        f"### Интервал {i + 1}  ·  {layer_title}  ·  "
+                        f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
+                    )
+
+                expanded_key = f"geo_layer_expanded_{layer_id}"
+                with toggle_col:
+                    st.checkbox(
+                        "Раскрыть параметры",
+                        key=expanded_key
+                    )
+
+                with delete_col:
+                    if st.button(
+                        "Удалить",
+                        key=f"geo_delete_layer_{layer_id}",
+                        use_container_width=True
+                    ):
+                        st.session_state["geology_layers"] = [
+                            item
+                            for item in st.session_state["geology_layers"]
+                            if item.get("id") != layer_id
+                        ]
+                        st.rerun()
+
+                if not st.session_state.get(expanded_key, False):
+                    # Сохраняем исходный слой в модели, даже когда карточка
+                    # свёрнута и её поля временно не отображаются.
+                    edited_layers.append(layer.copy())
+                    continue
+
+                with st.expander("Паспорт интервала", expanded=True):
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+
+                        from_m = st.number_input(
+                            "Кровля слоя, м",
+                            min_value=0.0,
+                            value=float(layer["from_m"]),
+                            step=10.0,
+                            key=f"geo_from_{layer_id}"
+                        )
+
+                    with col2:
+
+                        to_m = st.number_input(
+                            "Подошва слоя, м",
+                            min_value=0.0,
+                            value=float(layer["to_m"]),
+                            step=10.0,
+                            key=f"geo_to_{layer_id}"
+                        )
+
+                    # Стратиграфический индекс
 
                     old_stratigraphic_index = (
-                        stratigraphy_code_by_id.get(
-                            layer.get("stratigraphy_id"),
-                            ""
-                        )
+                        layer.get("stratigraphic_index")
                     )
 
-                stratigraphic_index = st.text_input(
-                    "Стратиграфический индекс",
-                    value=old_stratigraphic_index or "",
-                    placeholder="Например, Q₄, N₁, K₂",
-                    key=f"geo_strat_index_{layer_id}"
-                )
+                    if not old_stratigraphic_index:
 
-                # Литология
+                        old_stratigraphic_index = (
+                            stratigraphy_code_by_id.get(
+                                layer.get("stratigraphy_id"),
+                                ""
+                            )
+                        )
 
-                old_lithology = layer.get("lithology_ids", [])
+                    stratigraphic_index = st.text_input(
+                        "Стратиграфический индекс",
+                        value=old_stratigraphic_index or "",
+                        placeholder="Например, Q₄, N₁, K₂",
+                        key=f"geo_strat_index_{layer_id}"
+                    )
 
-                lithology_ids = st.multiselect(
-                    "Литологический состав",
-                    options=list(lithology_options.keys()),
-                    default=[
-                        x for x in old_lithology
-                        if x in lithology_options
-                    ],
-                    format_func=lambda x: lithology_options[x],
-                    key=f"geo_lith_{layer_id}"
-                )
+                with st.expander("Литологический состав", expanded=True):
+                    # Литология
+
+                    old_lithology = layer.get("lithology_ids", [])
+
+                    lithology_ids = st.multiselect(
+                        "Литологический состав",
+                        options=list(lithology_options.keys()),
+                        default=[
+                            x for x in old_lithology
+                            if x in lithology_options
+                        ],
+                        format_func=lambda x: lithology_options[x],
+                        key=f"geo_lith_{layer_id}"
+                    )
 
                 # -----------------------------------------
                 # Предварительные рекомендации по буримости
@@ -3627,634 +3610,628 @@ if st.session_state["gtn_active_section"] == "geology":
                                     )
 
 
-                # -----------------------------------------
-                # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
-                # -----------------------------------------
+                with st.expander("Состав и строение пород", expanded=False):
+                    # -----------------------------------------
+                    # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
+                    # -----------------------------------------
 
-                old_lithology_composition = layer.get(
-                    "lithology_composition",
-                    {}
-                )
+                    old_lithology_composition = layer.get(
+                        "lithology_composition",
+                        {}
+                    )
 
-                if not isinstance(old_lithology_composition, dict):
-                    old_lithology_composition = {}
+                    if not isinstance(old_lithology_composition, dict):
+                        old_lithology_composition = {}
 
-                old_lithology_conditions = layer.get(
-                    "lithology_conditions",
-                    {}
-                )
+                    old_lithology_conditions = layer.get(
+                        "lithology_conditions",
+                        {}
+                    )
 
-                if not isinstance(old_lithology_conditions, dict):
-                    old_lithology_conditions = {}
+                    if not isinstance(old_lithology_conditions, dict):
+                        old_lithology_conditions = {}
 
-                # Удаляем состояние полей исключённых пород
+                    # Удаляем состояние полей исключённых пород
 
-                for rock_id in lithology_options:
-                    if rock_id not in lithology_ids:
-                        st.session_state.pop(
-                            f"geo_composition_{layer_id}_{rock_id}",
-                            None
+                    for rock_id in lithology_options:
+                        if rock_id not in lithology_ids:
+                            st.session_state.pop(
+                                f"geo_composition_{layer_id}_{rock_id}",
+                                None
+                            )
+
+                    edited_lithology_composition = {}
+
+                    # Загружаем справочник характеристик пород
+
+                    condition_catalog = geo_db.get_reference(
+                        "lithology"
+                    ).get("condition_properties", {})
+
+                    # Сохраняем характеристики только выбранных пород
+                    # Сохраняем ранее введённые примеси
+
+                    old_inclusions = old_lithology_conditions.get(
+                        "__inclusions__",
+                        []
+                    )
+
+                    if not isinstance(old_inclusions, list):
+                        old_inclusions = []
+
+                    # Загружаем справочник обломочных включений
+
+                    inclusion_catalog = {
+                        item["id"]: item
+                        for item in geo_db.get_inclusion_types()
+                    }
+
+                    # Правила допустимых включений для каждой породы
+
+                    inclusion_rules_by_host = {
+                        rule["host_rock_id"]: rule.get(
+                            "inclusions", []
+                        )
+                        for rule in geo_db.get_inclusion_rules()
+                    }
+
+                    # Справочник размерных фракций
+
+                    fraction_groups = {
+                        group["id"]: group
+                        for group in geo_db.get_grain_size_fractions()
+                    }
+                    edited_lithology_conditions = {
+                        rock_id: dict(
+                            old_lithology_conditions.get(rock_id, {})
+                        )
+                        for rock_id in lithology_ids
+                        if isinstance(
+                            old_lithology_conditions.get(rock_id, {}),
+                            dict
+                        )
+                    }
+
+                    # -----------------------------------------
+                    # ПОДГОТОВКА ПРОСЛОЁВ И ЛИНЗ
+                    # -----------------------------------------
+
+                    interbed_structures = {
+                        item["id"]: item
+                        for item in geo_db.get_interbed_structures()
+                    }
+
+                    interbed_rules_by_host = {
+                        rule["host_rock_id"]: rule.get(
+                            "structures", []
+                        )
+                        for rule in geo_db.get_interbed_rules()
+                    }
+
+                    old_interbeds = old_lithology_conditions.get(
+                        "__interbeds__",
+                        []
+                    )
+
+                    if not isinstance(old_interbeds, list):
+                        old_interbeds = []
+
+                    remove_interbed_uid = None
+
+                    # Компактная таблица литологического состава
+                    if lithology_ids:
+
+                        st.markdown("#### Литологический состав и характеристики пород")
+
+                        table_properties = [
+                            (property_id, property_data)
+                            for property_id, property_data in condition_catalog.items()
+                            if property_data.get("type") == "select"
+                            and property_data.get("values")
+                            and any(
+                                rock_id in property_data.get("applicable_rocks", [])
+                                for rock_id in lithology_ids
+                            )
+                        ]
+
+                        header_columns = st.columns(
+                            [1.25, 0.85] + [1.2] * len(table_properties),
+                            gap="small"
                         )
 
-                edited_lithology_composition = {}
+                        header_columns[0].markdown("**Порода**")
+                        header_columns[1].markdown("**Содержание, %**")
 
-                # Загружаем справочник характеристик пород
-
-                condition_catalog = geo_db.get_reference(
-                    "lithology"
-                ).get("condition_properties", {})
-
-                # Сохраняем характеристики только выбранных пород
-                # Сохраняем ранее введённые примеси
-
-                old_inclusions = old_lithology_conditions.get(
-                    "__inclusions__",
-                    []
-                )
-
-                if not isinstance(old_inclusions, list):
-                    old_inclusions = []
-
-                edited_inclusions = []
-                # Загружаем справочник обломочных включений
-
-                inclusion_catalog = {
-                    item["id"]: item
-                    for item in geo_db.get_inclusion_types()
-                }
-
-                # Правила допустимых включений для каждой породы
-
-                inclusion_rules_by_host = {
-                    rule["host_rock_id"]: rule.get(
-                        "inclusions", []
-                    )
-                    for rule in geo_db.get_inclusion_rules()
-                }
-
-                # Справочник размерных фракций
-
-                fraction_groups = {
-                    group["id"]: group
-                    for group in geo_db.get_grain_size_fractions()
-                }
-                edited_lithology_conditions = {
-                    rock_id: dict(
-                        old_lithology_conditions.get(rock_id, {})
-                    )
-                    for rock_id in lithology_ids
-                    if isinstance(
-                        old_lithology_conditions.get(rock_id, {}),
-                        dict
-                    )
-                }
-
-                # -----------------------------------------
-                # ПОДГОТОВКА ПРОСЛОЁВ И ЛИНЗ
-                # -----------------------------------------
-
-                interbed_structures = {
-                    item["id"]: item
-                    for item in geo_db.get_interbed_structures()
-                }
-
-                interbed_rules_by_host = {
-                    rule["host_rock_id"]: rule.get(
-                        "structures", []
-                    )
-                    for rule in geo_db.get_interbed_rules()
-                }
-
-                old_interbeds = old_lithology_conditions.get(
-                    "__interbeds__",
-                    []
-                )
-
-                if not isinstance(old_interbeds, list):
-                    old_interbeds = []
-
-                edited_interbeds = []
-                remove_interbed_uid = None
-
-                available_interbed_hosts = [
-                    rock_id
-                    for rock_id in lithology_ids
-                    if rock_id in interbed_rules_by_host
-                ]
-
-                # Формируем отдельную карточку каждой породы
-
-                if lithology_ids:
-
-                    st.markdown("#### Литологический состав и характеристики пород")
-
-                    for rock_id in lithology_ids:
-
-                        with st.container(border=True):
-
-                            st.markdown(
-                                f"### {lithology_options[rock_id]}"
+                        for property_index, (property_id, property_data) in enumerate(table_properties):
+                            header_columns[property_index + 2].markdown(
+                                f"**{property_data.get('name', property_id)}**"
                             )
 
-                            # Процентное содержание породы
+                        st.divider()
+
+                        for rock_id in lithology_ids:
+
+                            row_columns = st.columns(
+                                [1.25, 0.85] + [1.2] * len(table_properties),
+                                gap="small"
+                            )
+
+                            row_columns[0].markdown(
+                                f"**{lithology_options[rock_id]}**"
+                            )
 
                             stored_percentage = float(
-                                old_lithology_composition.get(
-                                    rock_id,
-                                    0.0
-                                )
+                                old_lithology_composition.get(rock_id, 0.0)
                             )
 
-                            percentage = st.number_input(
+                            percentage = row_columns[1].number_input(
                                 "Содержание в слое, %",
                                 min_value=0.0,
                                 max_value=100.0,
                                 value=stored_percentage,
                                 step=1.0,
                                 format="%.1f",
-                                key=(
-                                    f"geo_composition_{layer_id}_"
-                                    f"{rock_id}"
-                                )
+                                key=f"geo_composition_{layer_id}_{rock_id}",
+                                label_visibility="collapsed"
                             )
 
-                            edited_lithology_composition[rock_id] = (
-                                float(percentage)
-                            )
-
-                            st.divider()
-
-                            # Характеристики состояния породы
-
-                            applicable_properties = [
-                                (property_id, property_data)
-                                for property_id, property_data
-                                in condition_catalog.items()
-                                if rock_id in property_data.get(
-                                    "applicable_rocks",
-                                    []
-                                )
-                            ]
+                            edited_lithology_composition[rock_id] = float(percentage)
 
                             rock_condition_values = dict(
-                                edited_lithology_conditions.get(
-                                    rock_id,
-                                    {}
-                                )
+                                edited_lithology_conditions.get(rock_id, {})
                             )
 
-                            for property_id, property_data in applicable_properties:
+                            for property_index, (property_id, property_data) in enumerate(table_properties):
 
-                                property_name = property_data.get(
-                                    "name",
-                                    property_id
-                                )
+                                cell = row_columns[property_index + 2]
+                                property_name = property_data.get("name", property_id)
+                                property_values = property_data.get("values", [])
 
-                                property_values = property_data.get(
-                                    "values",
-                                    []
-                                )
-
-                                if property_data.get("type") != "select":
+                                if rock_id not in property_data.get("applicable_rocks", []):
+                                    cell.caption("—")
                                     continue
 
-                                if not property_values:
-                                    continue
-
-                                stored_value = rock_condition_values.get(
-                                    property_id
-                                )
-
-                                options = [
-                                    "Не задано"
-                                ] + property_values
-
+                                stored_value = rock_condition_values.get(property_id)
+                                options = ["Не задано"] + property_values
                                 selected_index = (
                                     options.index(stored_value)
                                     if stored_value in property_values
                                     else 0
                                 )
 
-                                selected_value = st.selectbox(
+                                selected_value = cell.selectbox(
                                     property_name,
                                     options=options,
                                     index=selected_index,
-                                    key=(
-                                        f"geo_condition_{layer_id}_"
-                                        f"{rock_id}_{property_id}"
-                                    )
+                                    key=f"geo_condition_{layer_id}_{rock_id}_{property_id}",
+                                    label_visibility="collapsed"
                                 )
 
                                 if selected_value == "Не задано":
-
-                                    rock_condition_values.pop(
-                                        property_id,
-                                        None
-                                    )
-
+                                    rock_condition_values.pop(property_id, None)
                                 else:
-
-                                    rock_condition_values[property_id] = (
-                                        selected_value
-                                    )
+                                    rock_condition_values[property_id] = selected_value
 
                             if rock_condition_values:
-
-                                edited_lithology_conditions[rock_id] = (
-                                    rock_condition_values
-                                )
-
+                                edited_lithology_conditions[rock_id] = rock_condition_values
                             else:
+                                edited_lithology_conditions.pop(rock_id, None)
 
-                                edited_lithology_conditions.pop(
-                                    rock_id,
+                        st.caption(
+                            "Для пород, к которым параметр неприменим, ячейка оставлена пустой."
+                        )
+
+                    feature_hosts = [
+                        rock_id for rock_id in lithology_ids
+                        if (
+                            inclusion_rules_by_host.get(rock_id)
+                            or interbed_rules_by_host.get(rock_id)
+                            or any(
+                                item.get("host_rock_id") == rock_id
+                                for item in old_inclusions + old_interbeds
+                            )
+                        )
+                    ]
+                    features_rock_id = None
+                    if feature_hosts:
+                        feature_title_col, feature_select_col = st.columns([1.2, 2.0], gap="medium")
+                        feature_title_col.markdown("#### Дополнительные особенности пород")
+                        features_rock_id = feature_select_col.selectbox(
+                            "Порода",
+                            options=feature_hosts,
+                            format_func=lambda x: lithology_options[x],
+                            key=f"geo_features_host_{layer_id}"
+                        )
+
+                    edited_inclusions = [
+                        item for item in old_inclusions
+                        if item.get("host_rock_id") != features_rock_id
+                    ]
+                    edited_interbeds = [
+                        item for item in old_interbeds
+                        if item.get("host_rock_id") != features_rock_id
+                    ]
+
+                    # Дополнительные характеристики, которые не помещаются
+                    # в основную таблицу: включения, примеси, прослои и линзы.
+                    for rock_id in ([features_rock_id] if features_rock_id else []):
+                        # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
+                        # -----------------------------------------
+
+                        allowed_inclusions = inclusion_rules_by_host.get(
+                            rock_id,
+                            []
+                        )
+
+                        allowed_ids = [
+                            item if isinstance(item, str)
+                            else item.get("id")
+                            for item in allowed_inclusions
+                        ]
+
+                        allowed_ids = [
+                            item_id
+                            for item_id in allowed_ids
+                            if item_id in inclusion_catalog
+                        ]
+
+                        if allowed_ids:
+
+                            st.divider()
+                            st.markdown("**Обломочные включения и примеси**")
+
+                            previous_host_inclusions = [
+                                item
+                                for item in old_inclusions
+                                if item.get("host_rock_id") == rock_id
+                            ]
+
+                            selected_inclusions = st.multiselect(
+                                "Наличие включений",
+                                options=allowed_ids,
+                                default=[
+                                    item["id"]
+                                    for item in previous_host_inclusions
+                                    if item.get("id") in allowed_ids
+                                ],
+                                format_func=lambda x: inclusion_catalog[x]["name"],
+                                key=f"geo_inclusions_{layer_id}_{rock_id}"
+                            )
+
+                            for inclusion_id in selected_inclusions:
+
+                                inclusion = inclusion_catalog[inclusion_id]
+
+                                size_group_id = inclusion.get("size_group")
+                                selected_fraction = None
+
+                                if size_group_id:
+
+                                    fraction_group = fraction_groups.get(
+                                        size_group_id,
+                                        {}
+                                    )
+
+                                    fractions = fraction_group.get(
+                                        "fractions",
+                                        []
+                                    )
+
+                                    if fractions:
+
+                                        fraction_labels = {}
+
+                                        for fraction in fractions:
+
+                                            min_mm = fraction.get("min_mm")
+                                            max_mm = fraction.get("max_mm")
+
+                                            if min_mm is not None and max_mm is not None:
+                                                size_text = (
+                                                    f"{min_mm:g}–{max_mm:g} мм"
+                                                )
+                                            elif min_mm is not None:
+                                                size_text = f"более {min_mm:g} мм"
+                                            elif max_mm is not None:
+                                                size_text = f"до {max_mm:g} мм"
+                                            else:
+                                                size_text = ""
+
+                                            fraction_labels[fraction["id"]] = (
+                                                f'{fraction["name"]} ({size_text})'
+                                            )
+
+                                        previous_fraction = next(
+                                            (
+                                                item.get("fraction_id")
+                                                for item in previous_host_inclusions
+                                                if item.get("id") == inclusion_id
+                                            ),
+                                            None
+                                        )
+
+                                        fraction_ids = [
+                                            item["id"]
+                                            for item in fractions
+                                        ]
+
+                                        fraction_index = (
+                                            fraction_ids.index(previous_fraction)
+                                            if previous_fraction in fraction_ids
+                                            else 0
+                                        )
+
+                                        selected_fraction = st.selectbox(
+                                            f'Фракция: {inclusion["name"]}',
+                                            options=fraction_ids,
+                                            index=fraction_index,
+                                            format_func=lambda x: fraction_labels[x],
+                                            key=(
+                                                f"geo_inclusion_fraction_"
+                                                f"{layer_id}_{rock_id}_"
+                                                f"{inclusion_id}"
+                                            )
+                                        )
+
+                                rule_status = next(
+                                    (
+                                        item.get("status")
+                                        for item in allowed_inclusions
+                                        if isinstance(item, dict)
+                                        and item.get("id") == inclusion_id
+                                    ),
                                     None
                                 )
 
-                            # -----------------------------------------
-                            # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
-                            # -----------------------------------------
+                                edited_inclusions.append({
+                                    "host_rock_id": rock_id,
+                                    "id": inclusion_id,
+                                    "fraction_id": selected_fraction,
+                                    "status": rule_status or "requires_review"
+                                })
 
-                            allowed_inclusions = inclusion_rules_by_host.get(
-                                rock_id,
-                                []
-                            )
+                        # -----------------------------------------
+                        # ПРОСЛОИ И ЛИНЗЫ
+                        # -----------------------------------------
 
-                            allowed_ids = [
-                                item if isinstance(item, str)
-                                else item.get("id")
-                                for item in allowed_inclusions
+                        host_structures = interbed_rules_by_host.get(
+                            rock_id,
+                            []
+                        )
+
+                        if host_structures:
+
+                            st.divider()
+                            st.markdown("**Прослои и линзы**")
+
+                            host_interbeds = [
+                                item
+                                for item in old_interbeds
+                                if item.get("host_rock_id") == rock_id
                             ]
 
-                            allowed_ids = [
-                                item_id
-                                for item_id in allowed_ids
-                                if item_id in inclusion_catalog
-                            ]
+                            for interbed_index, old_interbed in enumerate(
+                                host_interbeds
+                            ):
 
-                            if allowed_ids:
-
-                                st.divider()
-                                st.markdown("**Обломочные включения и примеси**")
-
-                                previous_host_inclusions = [
-                                    item
-                                    for item in old_inclusions
-                                    if item.get("host_rock_id") == rock_id
-                                ]
-
-                                selected_inclusions = st.multiselect(
-                                    "Наличие включений",
-                                    options=allowed_ids,
-                                    default=[
-                                        item["id"]
-                                        for item in previous_host_inclusions
-                                        if item.get("id") in allowed_ids
-                                    ],
-                                    format_func=lambda x: inclusion_catalog[x]["name"],
-                                    key=f"geo_inclusions_{layer_id}_{rock_id}"
+                                uid = old_interbed.get(
+                                    "uid",
+                                    interbed_index + 1
                                 )
 
-                                for inclusion_id in selected_inclusions:
-
-                                    inclusion = inclusion_catalog[inclusion_id]
-
-                                    size_group_id = inclusion.get("size_group")
-                                    selected_fraction = None
-
-                                    if size_group_id:
-
-                                        fraction_group = fraction_groups.get(
-                                            size_group_id,
-                                            {}
-                                        )
-
-                                        fractions = fraction_group.get(
-                                            "fractions",
-                                            []
-                                        )
-
-                                        if fractions:
-
-                                            fraction_labels = {}
-
-                                            for fraction in fractions:
-
-                                                min_mm = fraction.get("min_mm")
-                                                max_mm = fraction.get("max_mm")
-
-                                                if min_mm is not None and max_mm is not None:
-                                                    size_text = (
-                                                        f"{min_mm:g}–{max_mm:g} мм"
-                                                    )
-                                                elif min_mm is not None:
-                                                    size_text = f"более {min_mm:g} мм"
-                                                elif max_mm is not None:
-                                                    size_text = f"до {max_mm:g} мм"
-                                                else:
-                                                    size_text = ""
-
-                                                fraction_labels[fraction["id"]] = (
-                                                    f'{fraction["name"]} ({size_text})'
-                                                )
-
-                                            previous_fraction = next(
-                                                (
-                                                    item.get("fraction_id")
-                                                    for item in previous_host_inclusions
-                                                    if item.get("id") == inclusion_id
-                                                ),
-                                                None
-                                            )
-
-                                            fraction_ids = [
-                                                item["id"]
-                                                for item in fractions
-                                            ]
-
-                                            fraction_index = (
-                                                fraction_ids.index(previous_fraction)
-                                                if previous_fraction in fraction_ids
-                                                else 0
-                                            )
-
-                                            selected_fraction = st.selectbox(
-                                                f'Фракция: {inclusion["name"]}',
-                                                options=fraction_ids,
-                                                index=fraction_index,
-                                                format_func=lambda x: fraction_labels[x],
-                                                key=(
-                                                    f"geo_inclusion_fraction_"
-                                                    f"{layer_id}_{rock_id}_"
-                                                    f"{inclusion_id}"
-                                                )
-                                            )
-
-                                    rule_status = next(
-                                        (
-                                            item.get("status")
-                                            for item in allowed_inclusions
-                                            if isinstance(item, dict)
-                                            and item.get("id") == inclusion_id
-                                        ),
-                                        None
-                                    )
-
-                                    edited_inclusions.append({
-                                        "host_rock_id": rock_id,
-                                        "id": inclusion_id,
-                                        "fraction_id": selected_fraction,
-                                        "status": rule_status or "requires_review"
-                                    })
-
-                            # -----------------------------------------
-                            # ПРОСЛОИ И ЛИНЗЫ
-                            # -----------------------------------------
-
-                            host_structures = interbed_rules_by_host.get(
-                                rock_id,
-                                []
-                            )
-
-                            if host_structures:
-
-                                st.divider()
-                                st.markdown("**Прослои и линзы**")
-
-                                host_interbeds = [
-                                    item
-                                    for item in old_interbeds
-                                    if item.get("host_rock_id") == rock_id
+                                structure_ids = [
+                                    item["type"]
+                                    for item in host_structures
+                                    if item.get("type") in interbed_structures
                                 ]
 
-                                for interbed_index, old_interbed in enumerate(
-                                    host_interbeds
-                                ):
+                                if not structure_ids:
+                                    continue
 
-                                    uid = old_interbed.get(
-                                        "uid",
-                                        interbed_index + 1
-                                    )
+                                structure_id = old_interbed.get(
+                                    "structure_id"
+                                )
 
-                                    structure_ids = [
-                                        item["type"]
-                                        for item in host_structures
-                                        if item.get("type") in interbed_structures
-                                    ]
+                                if structure_id not in structure_ids:
+                                    structure_id = structure_ids[0]
 
-                                    if not structure_ids:
-                                        continue
+                                structure_col, rock_col = st.columns(2)
 
-                                    structure_id = old_interbed.get(
-                                        "structure_id"
-                                    )
+                                with structure_col:
 
-                                    if structure_id not in structure_ids:
-                                        structure_id = structure_ids[0]
-
-                                    structure_col, rock_col = st.columns(2)
-
-                                    with structure_col:
-
-                                        structure_id = st.selectbox(
-                                            "Тип структуры",
-                                            options=structure_ids,
-                                            index=structure_ids.index(structure_id),
-                                            format_func=lambda x: (
-                                                interbed_structures[x]["name"]
-                                            ),
-                                            key=(
-                                                f"geo_interbed_structure_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-                                    structure_rule = next(
-                                        item
-                                        for item in host_structures
-                                        if item["type"] == structure_id
-                                    )
-
-                                    allowed_rocks = [
-                                        item
-                                        for item in structure_rule.get(
-                                            "allowed_rocks", []
-                                        )
-                                        if item in lithology_options
-                                    ]
-
-                                    if not allowed_rocks:
-                                        continue
-
-                                    interbed_rock_id = old_interbed.get(
-                                        "lithology_id"
-                                    )
-
-                                    if interbed_rock_id not in allowed_rocks:
-                                        interbed_rock_id = allowed_rocks[0]
-
-                                    with rock_col:
-
-                                        interbed_rock_id = st.selectbox(
-                                            "Порода",
-                                            options=allowed_rocks,
-                                            format_func=lambda x: (
-                                                lithology_options[x]
-                                            ),
-                                            index=allowed_rocks.index(
-                                                interbed_rock_id
-                                            ),
-                                            key=(
-                                                f"geo_interbed_rock_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-                                    st.caption(
-                                        f"Основная порода: "
-                                        f"{lithology_options[rock_id]}"
-                                    )
-
-                                    stored_from = float(
-                                        old_interbed.get("from_m", from_m)
-                                    )
-
-                                    stored_from = min(
-                                        max(stored_from, float(from_m)),
-                                        float(to_m)
-                                    )
-
-                                    depth_col1, depth_col2 = st.columns(2)
-
-                                    with depth_col1:
-
-                                        interbed_from = st.number_input(
-                                            "Кровля, м",
-                                            min_value=float(from_m),
-                                            max_value=float(to_m),
-                                            value=stored_from,
-                                            step=0.1,
-                                            format="%.2f",
-                                            key=(
-                                                f"geo_interbed_from_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-                                    stored_to = float(
-                                        old_interbed.get(
-                                            "to_m",
-                                            min(
-                                                interbed_from + 1.0,
-                                                float(to_m)
-                                            )
-                                        )
-                                    )
-
-                                    stored_to = min(
-                                        max(stored_to, interbed_from),
-                                        float(to_m)
-                                    )
-
-                                    with depth_col2:
-
-                                        interbed_to = st.number_input(
-                                            "Подошва, м",
-                                            min_value=float(interbed_from),
-                                            max_value=float(to_m),
-                                            value=stored_to,
-                                            step=0.1,
-                                            format="%.2f",
-                                            key=(
-                                                f"geo_interbed_to_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-
-                                    if st.button(
-                                        "Удалить прослой / линзу",
+                                    structure_id = st.selectbox(
+                                        "Тип структуры",
+                                        options=structure_ids,
+                                        index=structure_ids.index(structure_id),
+                                        format_func=lambda x: (
+                                            interbed_structures[x]["name"]
+                                        ),
                                         key=(
-                                            f"geo_interbed_delete_"
+                                            f"geo_interbed_structure_"
                                             f"{layer_id}_{uid}"
                                         )
-                                    ):
-                                        edited_interbeds = [
-                                            item
-                                            for item in old_interbeds
-                                            if item.get("uid") != uid
-                                        ]
+                                    )
 
-                                        edited_lithology_conditions[
-                                            "__interbeds__"
-                                        ] = edited_interbeds
+                                structure_rule = next(
+                                    item
+                                    for item in host_structures
+                                    if item["type"] == structure_id
+                                )
 
-                                        st.session_state["geology_layers"][i][
-                                            "lithology_conditions"
-                                        ] = edited_lithology_conditions
+                                allowed_rocks = [
+                                    item
+                                    for item in structure_rule.get(
+                                        "allowed_rocks", []
+                                    )
+                                    if item in lithology_options
+                                ]
 
-                                        st.rerun()
+                                if not allowed_rocks:
+                                    continue
 
+                                interbed_rock_id = old_interbed.get(
+                                    "lithology_id"
+                                )
 
-                                    edited_interbeds.append({
-                                        "uid": uid,
-                                        "host_rock_id": rock_id,
-                                        "structure_id": structure_id,
-                                        "lithology_id": interbed_rock_id,
-                                        "from_m": float(interbed_from),
-                                        "to_m": float(interbed_to)
-                                    })
+                                if interbed_rock_id not in allowed_rocks:
+                                    interbed_rock_id = allowed_rocks[0]
+
+                                with rock_col:
+
+                                    interbed_rock_id = st.selectbox(
+                                        "Порода",
+                                        options=allowed_rocks,
+                                        format_func=lambda x: (
+                                            lithology_options[x]
+                                        ),
+                                        index=allowed_rocks.index(
+                                            interbed_rock_id
+                                        ),
+                                        key=(
+                                            f"geo_interbed_rock_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
+                                st.caption(
+                                    f"Основная порода: "
+                                    f"{lithology_options[rock_id]}"
+                                )
+
+                                stored_from = float(
+                                    old_interbed.get("from_m", from_m)
+                                )
+
+                                stored_from = min(
+                                    max(stored_from, float(from_m)),
+                                    float(to_m)
+                                )
+
+                                depth_col1, depth_col2 = st.columns(2)
+
+                                with depth_col1:
+
+                                    interbed_from = st.number_input(
+                                        "Кровля, м",
+                                        min_value=float(from_m),
+                                        max_value=float(to_m),
+                                        value=stored_from,
+                                        step=0.1,
+                                        format="%.2f",
+                                        key=(
+                                            f"geo_interbed_from_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
+                                stored_to = float(
+                                    old_interbed.get(
+                                        "to_m",
+                                        min(
+                                            interbed_from + 1.0,
+                                            float(to_m)
+                                        )
+                                    )
+                                )
+
+                                stored_to = min(
+                                    max(stored_to, interbed_from),
+                                    float(to_m)
+                                )
+
+                                with depth_col2:
+
+                                    interbed_to = st.number_input(
+                                        "Подошва, м",
+                                        min_value=float(interbed_from),
+                                        max_value=float(to_m),
+                                        value=stored_to,
+                                        step=0.1,
+                                        format="%.2f",
+                                        key=(
+                                            f"geo_interbed_to_"
+                                            f"{layer_id}_{uid}"
+                                        )
+                                    )
+
 
                                 if st.button(
-                                    "➕ Добавить прослой или линзу",
-                                    key=f"geo_interbed_add_{layer_id}_{rock_id}"
+                                    "Удалить прослой / линзу",
+                                    key=(
+                                        f"geo_interbed_delete_"
+                                        f"{layer_id}_{uid}"
+                                    )
                                 ):
-
-                                    default_structure = host_structures[0]
-
-                                    default_rocks = [
+                                    edited_interbeds = [
                                         item
-                                        for item in default_structure.get(
-                                            "allowed_rocks", []
-                                        )
-                                        if item in lithology_options
+                                        for item in old_interbeds
+                                        if item.get("uid") != uid
                                     ]
 
-                                    if default_rocks:
+                                    edited_lithology_conditions[
+                                        "__interbeds__"
+                                    ] = edited_interbeds
 
-                                        next_uid = max(
-                                            [
-                                                int(item.get("uid", 0))
-                                                for item in old_interbeds
-                                            ],
-                                            default=0
-                                        ) + 1
+                                    st.session_state["geology_layers"][i][
+                                        "lithology_conditions"
+                                    ] = edited_lithology_conditions
 
-                                        edited_interbeds.append({
-                                            "uid": next_uid,
-                                            "host_rock_id": rock_id,
-                                            "structure_id": default_structure["type"],
-                                            "lithology_id": default_rocks[0],
-                                            "from_m": float(from_m),
-                                            "to_m": min(
-                                                float(from_m) + 1.0,
-                                                float(to_m)
-                                            )
-                                        })
+                                    st.rerun()
 
-                                        edited_lithology_conditions[
-                                            "__interbeds__"
-                                        ] = edited_interbeds + [
-                                            item
+
+                                edited_interbeds.append({
+                                    "uid": uid,
+                                    "host_rock_id": rock_id,
+                                    "structure_id": structure_id,
+                                    "lithology_id": interbed_rock_id,
+                                    "from_m": float(interbed_from),
+                                    "to_m": float(interbed_to)
+                                })
+
+                            if st.button(
+                                "➕ Добавить прослой или линзу",
+                                key=f"geo_interbed_add_{layer_id}_{rock_id}"
+                            ):
+
+                                default_structure = host_structures[0]
+
+                                default_rocks = [
+                                    item
+                                    for item in default_structure.get(
+                                        "allowed_rocks", []
+                                    )
+                                    if item in lithology_options
+                                ]
+
+                                if default_rocks:
+
+                                    next_uid = max(
+                                        [
+                                            int(item.get("uid", 0))
                                             for item in old_interbeds
-                                            if item.get("host_rock_id") != rock_id
-                                        ]
+                                        ],
+                                        default=0
+                                    ) + 1
 
-                                        st.session_state["geology_layers"][i][
-                                            "lithology_conditions"
-                                        ] = edited_lithology_conditions
+                                    edited_interbeds.append({
+                                        "uid": next_uid,
+                                        "host_rock_id": rock_id,
+                                        "structure_id": default_structure["type"],
+                                        "lithology_id": default_rocks[0],
+                                        "from_m": float(from_m),
+                                        "to_m": min(
+                                            float(from_m) + 1.0,
+                                            float(to_m)
+                                        )
+                                    })
 
-                                        st.rerun()
+                                    edited_lithology_conditions["__interbeds__"] = edited_interbeds
+
+                                    st.session_state["geology_layers"][i][
+                                        "lithology_conditions"
+                                    ] = edited_lithology_conditions
+
+                                    st.rerun()
 
                 # Сохраняем примеси всех выбранных пород
 
@@ -4267,32 +4244,6 @@ if st.session_state["gtn_active_section"] == "geology":
                 edited_lithology_conditions["__interbeds__"] = (
                     edited_interbeds
                 )
-                # Проверка процентного состава
-
-                total_percentage = round(
-                    sum(edited_lithology_composition.values()),
-                    1
-                )
-
-                st.metric(
-                    "Суммарное содержание пород",
-                    f"{total_percentage:.1f}%"
-                )
-
-                if abs(total_percentage - 100.0) > 0.05:
-
-                    st.warning(
-                        f"Сумма содержания составляет "
-                        f"{total_percentage:.1f}%. "
-                        "Для полного состава необходимо 100%."
-                    )
-
-                else:
-
-                    st.success(
-                        "Состав пород составляет 100%."
-                    )
-
                 # Обновляем состав слоя
 
                 layer["lithology_composition"] = (
@@ -4301,500 +4252,503 @@ if st.session_state["gtn_active_section"] == "geology":
 
 
 
-                # -----------------------------------------
-                # Категории пород по буримости
-                # -----------------------------------------
+                with st.expander("Буримость и физико-механические свойства", expanded=False):
+                    # -----------------------------------------
+                    # Категории пород по буримости
+                    # -----------------------------------------
 
 
 
-                old_drillability = layer.get(
-                    "drillability", {}
-                )
+                    old_drillability = layer.get(
+                        "drillability", {}
+                    )
 
-                old_categories = old_drillability.get(
-                    "category_ids", []
-                )
+                    old_categories = old_drillability.get(
+                        "category_ids", []
+                    )
 
-                old_display = old_drillability.get(
-                    "display", ""
-                )
+                    old_display = old_drillability.get(
+                        "display", ""
+                    )
 
-                migrated_categories = []
+                    migrated_categories = []
 
-                # Перенос старых самостоятельных категорий
-                for old_category in old_categories:
+                    # Перенос старых самостоятельных категорий
+                    for old_category in old_categories:
 
-                    if old_category in drillability_options:
+                        if old_category in drillability_options:
 
-                        migrated_categories.append(
-                            old_category
-                        )
+                            migrated_categories.append(
+                                old_category
+                            )
 
-                    elif old_category in drillability_legacy_map:
+                        elif old_category in drillability_legacy_map:
+
+                            migrated_categories.extend(
+                                drillability_legacy_map[old_category]
+                            )
+
+                    # Перенос старого текстового значения
+                    if not old_categories and old_display:
 
                         migrated_categories.extend(
-                            drillability_legacy_map[old_category]
+                            drillability_legacy_map.get(
+                                old_display,
+                                [old_display]
+                                if old_display in drillability_options
+                                else []
+                            )
                         )
 
-                # Перенос старого текстового значения
-                if not old_categories and old_display:
+                    migrated_categories = list(dict.fromkeys(
+                        category
+                        for category in migrated_categories
+                        if category in drillability_options
+                    ))
 
-                    migrated_categories.extend(
-                        drillability_legacy_map.get(
-                            old_display,
-                            [old_display]
-                            if old_display in drillability_options
-                            else []
-                        )
+                    drillability_ids = st.multiselect(
+                        "Категории пород по буримости",
+                        options=list(drillability_options.keys()),
+                        default=migrated_categories,
+                        format_func=lambda x: drillability_options[x],
+                        key=f"geo_drill_categories_v4_{layer_id}"
                     )
 
-                migrated_categories = list(dict.fromkeys(
-                    category
-                    for category in migrated_categories
-                    if category in drillability_options
-                ))
-
-                drillability_ids = st.multiselect(
-                    "Категории пород по буримости",
-                    options=list(drillability_options.keys()),
-                    default=migrated_categories,
-                    format_func=lambda x: drillability_options[x],
-                    key=f"geo_drill_categories_v4_{layer_id}"
-                )
-
-                drillability_display = ", ".join(
-                    drillability_options[x]
-                    for x in drillability_ids
-                )
-
-
-
-
-                # -----------------------------------------
-                # Физико-механические свойства
-                # -----------------------------------------
-
-                st.markdown("#### Физико-механические свойства")
-
-                rock_properties = dict(
-                    layer.get("rock_properties", {})
-                )
-
-                # Перенос старой прочности в новый идентификатор
-
-                legacy_strength = rock_properties.pop(
-                    "strength_mpa",
-                    None
-                )
-
-                if (
-                    "uniaxial_compressive_strength"
-                    not in rock_properties
-                    and legacy_strength is not None
-                ):
-                    rock_properties[
-                        "uniaxial_compressive_strength"
-                    ] = legacy_strength
-
-                # Загружаем справочник свойств
-
-                rock_property_groups = geo_db.get_rock_properties()
-
-                rock_property_catalog = [
-                    prop
-                    for group in rock_property_groups
-                    for prop in group.get("properties", [])
-                ]
-
-                unit_labels = {
-                    "kg/m3": "кг/м³",
-                    "%": "%",
-                    "MPa": "МПа",
-                    "GPa": "ГПа",
-                    "dimensionless": "безразмерный",
-                    "class": ""
-                }
-
-                active_properties = [
-                    prop
-                    for prop in rock_property_catalog
-                    if prop["id"] in rock_properties
-                ]
-
-                edited_rock_properties = dict(rock_properties)
-
-                remove_property_id = None
-
-                # Отображение добавленных свойств
-
-                if not active_properties:
-                    st.caption(
-                        "Физико-механические свойства пока не добавлены."
+                    drillability_display = ", ".join(
+                        drillability_options[x]
+                        for x in drillability_ids
                     )
 
-                for prop in active_properties:
 
-                    property_id = prop["id"]
-                    property_name = prop.get("name", property_id)
-                    property_unit = prop.get("unit", "")
 
-                    unit_label = unit_labels.get(
-                        property_unit,
-                        property_unit
+
+                    # -----------------------------------------
+                    # Физико-механические свойства
+                    # -----------------------------------------
+
+                    st.markdown("#### Физико-механические свойства")
+
+                    rock_properties = dict(
+                        layer.get("rock_properties", {})
                     )
 
-                    field_label = (
-                        f"{property_name}, {unit_label}"
-                        if unit_label
-                        else property_name
-                    )
+                    # Перенос старой прочности в новый идентификатор
 
-                    version_key = (
-                        f"geo_rock_prop_version_{layer_id}_{property_id}"
-                    )
-
-                    if version_key not in st.session_state:
-                        st.session_state[version_key] = 0
-
-                    widget_key = (
-                        f"geo_rock_prop_{layer_id}_{property_id}_"
-                        f"{st.session_state[version_key]}"
-                    )
-
-                    prop_col, remove_col = st.columns([5, 1])
-
-                    with prop_col:
-
-                        if property_unit == "class":
-
-                            class_options = (
-                                ["Не задано"]
-                                + prop.get("allowed_values", [])
-                            )
-
-                            stored_value = rock_properties.get(
-                                property_id
-                            )
-
-                            class_index = (
-                                class_options.index(stored_value)
-                                if stored_value in class_options
-                                else 0
-                            )
-
-                            selected_value = st.selectbox(
-                                field_label,
-                                options=class_options,
-                                index=class_index,
-                                key=widget_key
-                            )
-
-                            edited_rock_properties[property_id] = (
-                                None
-                                if selected_value == "Не задано"
-                                else selected_value
-                            )
-
-                        else:
-
-
-                            stored_value = rock_properties.get(
-                                property_id
-                            )
-
-                            if stored_value is None:
-                                stored_value = prop.get("default")
-
-                            if stored_value is None:
-                                min_value = prop.get("min")
-
-                                stored_value = (
-                                    float(min_value)
-                                    if min_value is not None
-                                    else 0.0
-                                )
-
-
-                            if property_id == "density":
-                                step_value = 50.0
-                            elif property_unit == "GPa":
-                                step_value = 0.1
-                            elif property_id == "poisson_ratio":
-                                step_value = 0.01
-                            else:
-                                step_value = 1.0
-
-                            number_kwargs = {
-                                "label": field_label,
-                                "value": float(stored_value),
-                                "step": step_value,
-                                "key": widget_key
-                            }
-
-                            if prop.get("min") is not None:
-                                number_kwargs["min_value"] = float(
-                                    prop["min"]
-                                )
-
-                            if prop.get("max") is not None:
-                                number_kwargs["max_value"] = float(
-                                    prop["max"]
-                                )
-
-                            edited_rock_properties[property_id] = (
-                                st.number_input(**number_kwargs)
-                            )
-
-                    with remove_col:
-
-                        if st.button(
-                            "Удалить",
-                            key=f"geo_remove_prop_{layer_id}_{property_id}"
-                        ):
-                            remove_property_id = property_id
-
-                # Удаление выбранного свойства
-
-                if remove_property_id is not None:
-
-                    edited_rock_properties.pop(
-                        remove_property_id,
+                    legacy_strength = rock_properties.pop(
+                        "strength_mpa",
                         None
                     )
 
-                    version_key = (
-                        f"geo_rock_prop_version_"
-                        f"{layer_id}_{remove_property_id}"
-                    )
+                    if (
+                        "uniaxial_compressive_strength"
+                        not in rock_properties
+                        and legacy_strength is not None
+                    ):
+                        rock_properties[
+                            "uniaxial_compressive_strength"
+                        ] = legacy_strength
 
-                    st.session_state[version_key] = (
-                        int(st.session_state[version_key]) + 1
-                    )
+                    # Загружаем справочник свойств
 
-                    st.session_state["geology_layers"][i][
-                        "rock_properties"
-                    ] = edited_rock_properties
+                    rock_property_groups = geo_db.get_rock_properties()
 
-                    st.rerun()
-
-                # Формирование списка доступных свойств
-
-                available_properties = [
-                    prop
-                    for prop in rock_property_catalog
-                    if prop["id"] not in edited_rock_properties
-                ]
-
-                if available_properties:
-
-                    available_ids = [
-                        prop["id"]
-                        for prop in available_properties
+                    rock_property_catalog = [
+                        prop
+                        for group in rock_property_groups
+                        for prop in group.get("properties", [])
                     ]
 
-                    available_names = {
-                        prop["id"]: prop.get("name", prop["id"])
-                        for prop in available_properties
+                    unit_labels = {
+                        "kg/m3": "кг/м³",
+                        "%": "%",
+                        "MPa": "МПа",
+                        "GPa": "ГПа",
+                        "dimensionless": "безразмерный",
+                        "class": ""
                     }
 
-                    add_version_key = (
-                        f"geo_add_prop_version_{layer_id}"
-                    )
+                    active_properties = [
+                        prop
+                        for prop in rock_property_catalog
+                        if prop["id"] in rock_properties
+                    ]
 
-                    if add_version_key not in st.session_state:
-                        st.session_state[add_version_key] = 0
+                    edited_rock_properties = dict(rock_properties)
 
-                    add_widget_key = (
-                        f"geo_add_prop_select_{layer_id}_"
-                        f"{st.session_state[add_version_key]}"
-                    )
+                    remove_property_id = None
 
-                    add_col, add_button_col = st.columns([4, 1])
+                    # Отображение добавленных свойств
 
-                    with add_col:
-
-                        selected_property_id = st.selectbox(
-                            "Выберите свойство",
-                            options=available_ids,
-                            format_func=lambda x: available_names[x],
-                            key=add_widget_key
+                    if not active_properties:
+                        st.caption(
+                            "Физико-механические свойства пока не добавлены."
                         )
 
-                    with add_button_col:
+                    for prop in active_properties:
 
-                        if st.button(
-                            "Добавить свойство",
-                            key=(
-                                f"geo_add_prop_button_{layer_id}_"
-                                f"{st.session_state[add_version_key]}"
-                            ),
-                            use_container_width=True
-                        ):
+                        property_id = prop["id"]
+                        property_name = prop.get("name", property_id)
+                        property_unit = prop.get("unit", "")
 
-                            edited_rock_properties[
-                                selected_property_id
-                            ] = None
+                        unit_label = unit_labels.get(
+                            property_unit,
+                            property_unit
+                        )
 
-                            st.session_state["geology_layers"][i][
-                                "rock_properties"
-                            ] = edited_rock_properties
+                        field_label = (
+                            f"{property_name}, {unit_label}"
+                            if unit_label
+                            else property_name
+                        )
 
-                            st.session_state[add_version_key] += 1
+                        version_key = (
+                            f"geo_rock_prop_version_{layer_id}_{property_id}"
+                        )
 
-                            st.rerun()
+                        if version_key not in st.session_state:
+                            st.session_state[version_key] = 0
 
-                else:
+                        widget_key = (
+                            f"geo_rock_prop_{layer_id}_{property_id}_"
+                            f"{st.session_state[version_key]}"
+                        )
 
-                    st.caption(
-                        "Все свойства из справочника добавлены."
+                        prop_col, remove_col = st.columns([5, 1])
+
+                        with prop_col:
+
+                            if property_unit == "class":
+
+                                class_options = (
+                                    ["Не задано"]
+                                    + prop.get("allowed_values", [])
+                                )
+
+                                stored_value = rock_properties.get(
+                                    property_id
+                                )
+
+                                class_index = (
+                                    class_options.index(stored_value)
+                                    if stored_value in class_options
+                                    else 0
+                                )
+
+                                selected_value = st.selectbox(
+                                    field_label,
+                                    options=class_options,
+                                    index=class_index,
+                                    key=widget_key
+                                )
+
+                                edited_rock_properties[property_id] = (
+                                    None
+                                    if selected_value == "Не задано"
+                                    else selected_value
+                                )
+
+                            else:
+
+
+                                stored_value = rock_properties.get(
+                                    property_id
+                                )
+
+                                if stored_value is None:
+                                    stored_value = prop.get("default")
+
+                                if stored_value is None:
+                                    min_value = prop.get("min")
+
+                                    stored_value = (
+                                        float(min_value)
+                                        if min_value is not None
+                                        else 0.0
+                                    )
+
+
+                                if property_id == "density":
+                                    step_value = 50.0
+                                elif property_unit == "GPa":
+                                    step_value = 0.1
+                                elif property_id == "poisson_ratio":
+                                    step_value = 0.01
+                                else:
+                                    step_value = 1.0
+
+                                number_kwargs = {
+                                    "label": field_label,
+                                    "value": float(stored_value),
+                                    "step": step_value,
+                                    "key": widget_key
+                                }
+
+                                if prop.get("min") is not None:
+                                    number_kwargs["min_value"] = float(
+                                        prop["min"]
+                                    )
+
+                                if prop.get("max") is not None:
+                                    number_kwargs["max_value"] = float(
+                                        prop["max"]
+                                    )
+
+                                edited_rock_properties[property_id] = (
+                                    st.number_input(**number_kwargs)
+                                )
+
+                        with remove_col:
+
+                            if st.button(
+                                "Удалить",
+                                key=f"geo_remove_prop_{layer_id}_{property_id}"
+                            ):
+                                remove_property_id = property_id
+
+                    # Удаление выбранного свойства
+
+                    if remove_property_id is not None:
+
+                        edited_rock_properties.pop(
+                            remove_property_id,
+                            None
+                        )
+
+                        version_key = (
+                            f"geo_rock_prop_version_"
+                            f"{layer_id}_{remove_property_id}"
+                        )
+
+                        st.session_state[version_key] = (
+                            int(st.session_state[version_key]) + 1
+                        )
+
+                        st.session_state["geology_layers"][i][
+                            "rock_properties"
+                        ] = edited_rock_properties
+
+                        st.rerun()
+
+                    # Формирование списка доступных свойств
+
+                    available_properties = [
+                        prop
+                        for prop in rock_property_catalog
+                        if prop["id"] not in edited_rock_properties
+                    ]
+
+                    if available_properties:
+
+                        available_ids = [
+                            prop["id"]
+                            for prop in available_properties
+                        ]
+
+                        available_names = {
+                            prop["id"]: prop.get("name", prop["id"])
+                            for prop in available_properties
+                        }
+
+                        add_version_key = (
+                            f"geo_add_prop_version_{layer_id}"
+                        )
+
+                        if add_version_key not in st.session_state:
+                            st.session_state[add_version_key] = 0
+
+                        add_widget_key = (
+                            f"geo_add_prop_select_{layer_id}_"
+                            f"{st.session_state[add_version_key]}"
+                        )
+
+                        add_col, add_button_col = st.columns([4, 1])
+
+                        with add_col:
+
+                            selected_property_id = st.selectbox(
+                                "Выберите свойство",
+                                options=available_ids,
+                                format_func=lambda x: available_names[x],
+                                key=add_widget_key
+                            )
+
+                        with add_button_col:
+
+                            if st.button(
+                                "Добавить свойство",
+                                key=(
+                                    f"geo_add_prop_button_{layer_id}_"
+                                    f"{st.session_state[add_version_key]}"
+                                ),
+                                use_container_width=True
+                            ):
+
+                                edited_rock_properties[
+                                    selected_property_id
+                                ] = None
+
+                                st.session_state["geology_layers"][i][
+                                    "rock_properties"
+                                ] = edited_rock_properties
+
+                                st.session_state[add_version_key] += 1
+
+                                st.rerun()
+
+                    else:
+
+                        st.caption(
+                            "Все свойства из справочника добавлены."
+                        )
+
+
+                with st.expander("Гидрогеологические условия", expanded=False):
+                    # -----------------------------------------
+                    # Водоносность и пластовые характеристики
+                    # -----------------------------------------
+
+                    st.markdown("#### Водоносность и пластовые характеристики")
+
+                    water_options = {
+                        "unknown": "Не определена",
+                        "dry": "Не водоносный",
+                        "water_bearing": "Водоносный",
+                        "oil_bearing": "Нефтеносный",
+                        "gas_bearing": "Газоносный"
+                    }
+
+                    old_water = layer.get(
+                        "water_bearing", "unknown"
                     )
 
+                    water_keys = list(water_options.keys())
 
-                # -----------------------------------------
-                # Водоносность и пластовые характеристики
-                # -----------------------------------------
+                    water_bearing = st.selectbox(
+                        "Характеристика пласта",
+                        options=water_keys,
+                        format_func=lambda x: water_options[x],
+                        index=(
+                            water_keys.index(old_water)
+                            if old_water in water_keys else 0
+                        ),
+                        key=f"geo_water_{layer_id}"
+                    )
+                    # -----------------------------------------
+                    # Гидрогеологическая роль
+                    # -----------------------------------------
 
-                st.markdown("#### Водоносность и пластовые характеристики")
-
-                water_options = {
-                    "unknown": "Не определена",
-                    "dry": "Не водоносный",
-                    "water_bearing": "Водоносный",
-                    "oil_bearing": "Нефтеносный",
-                    "gas_bearing": "Газоносный"
-                }
-
-                old_water = layer.get(
-                    "water_bearing", "unknown"
-                )
-
-                water_keys = list(water_options.keys())
-
-                water_bearing = st.selectbox(
-                    "Характеристика пласта",
-                    options=water_keys,
-                    format_func=lambda x: water_options[x],
-                    index=(
-                        water_keys.index(old_water)
-                        if old_water in water_keys else 0
-                    ),
-                    key=f"geo_water_{layer_id}"
-                )
-                # -----------------------------------------
-                # Гидрогеологическая роль
-                # -----------------------------------------
-
-                old_hydro_role = layer.get(
-                    "hydrogeological_role",
-                    "unknown"
-                )
-
-                hydro_role_keys = list(
-                    HYDROGEOLOGICAL_ROLES.keys()
-                )
-
-                hydrogeological_role = st.selectbox(
-                    "Гидрогеологическая роль",
-                    options=hydro_role_keys,
-                    format_func=lambda x: HYDROGEOLOGICAL_ROLES[x],
-                    index=(
-                        hydro_role_keys.index(old_hydro_role)
-                        if old_hydro_role in hydro_role_keys
-                        else hydro_role_keys.index("unknown")
-                    ),
-                    key=f"geo_hydro_role_{layer_id}"
-                )
-                reservoir = dict(
-                    layer.get("reservoir_properties", {})
-                )
-
-                res_col1, res_col2 = st.columns(2)
-
-                with res_col1:
-                    pressure = st.number_input(
-                        "Пластовое давление, МПа",
-                        min_value=0.0,
-                        value=float(reservoir.get("pressure_mpa", 0.0)),
-                        step=0.1,
-                        key=f"geo_pressure_{layer_id}"
+                    old_hydro_role = layer.get(
+                        "hydrogeological_role",
+                        "unknown"
                     )
 
-                with res_col2:
-                    temperature = st.number_input(
-                        "Пластовая температура, °C",
-                        value=float(reservoir.get("temperature_c", 0.0)),
-                        step=1.0,
-                        key=f"geo_temperature_{layer_id}"
+                    hydro_role_keys = list(
+                        HYDROGEOLOGICAL_ROLES.keys()
                     )
 
-                # -----------------------------------------
-                # Трещиноватость и кавернозность
-                # -----------------------------------------
+                    hydrogeological_role = st.selectbox(
+                        "Гидрогеологическая роль",
+                        options=hydro_role_keys,
+                        format_func=lambda x: HYDROGEOLOGICAL_ROLES[x],
+                        index=(
+                            hydro_role_keys.index(old_hydro_role)
+                            if old_hydro_role in hydro_role_keys
+                            else hydro_role_keys.index("unknown")
+                        ),
+                        key=f"geo_hydro_role_{layer_id}"
+                    )
+                    reservoir = dict(
+                        layer.get("reservoir_properties", {})
+                    )
 
-                st.markdown("#### Трещиноватость и кавернозность")
+                    res_col1, res_col2 = st.columns(2)
 
-                raw_fracture = layer.get("fracture", {})
+                    with res_col1:
+                        pressure = st.number_input(
+                            "Пластовое давление, МПа",
+                            min_value=0.0,
+                            value=float(reservoir.get("pressure_mpa", 0.0)),
+                            step=0.1,
+                            key=f"geo_pressure_{layer_id}"
+                        )
 
-                if isinstance(raw_fracture, dict):
-                    fracture_data = raw_fracture.copy()
-                elif isinstance(raw_fracture, str):
-                    fracture_data = {"degree": raw_fracture}
-                else:
-                    fracture_data = {}
+                    with res_col2:
+                        temperature = st.number_input(
+                            "Пластовая температура, °C",
+                            value=float(reservoir.get("temperature_c", 0.0)),
+                            step=1.0,
+                            key=f"geo_temperature_{layer_id}"
+                        )
 
-                fracture_options = {
-                    "unknown": "Не определена",
-                    "none": "Отсутствует",
-                    "weak": "Слабая",
-                    "medium": "Средняя",
-                    "strong": "Сильная"
-                }
+                with st.expander("Особенности и геологические осложнения", expanded=False):
+                    # -----------------------------------------
+                    # Трещиноватость и кавернозность
+                    # -----------------------------------------
 
-                old_fracture = fracture_data.get(
-                    "degree", "unknown"
-                )
+                    st.markdown("#### Трещиноватость и кавернозность")
 
-                fracture_keys = list(fracture_options.keys())
+                    raw_fracture = layer.get("fracture", {})
 
-                fracture_degree = st.selectbox(
-                    "Степень трещиноватости",
-                    options=fracture_keys,
-                    format_func=lambda x: fracture_options[x],
-                    index=(
-                        fracture_keys.index(old_fracture)
-                        if old_fracture in fracture_keys else 0
-                    ),
-                    key=f"geo_fracture_{layer_id}"
-                )
+                    if isinstance(raw_fracture, dict):
+                        fracture_data = raw_fracture.copy()
+                    elif isinstance(raw_fracture, str):
+                        fracture_data = {"degree": raw_fracture}
+                    else:
+                        fracture_data = {}
 
-                cavernosity = st.number_input(
-                    "Коэффициент кавернозности",
-                    min_value=1.0,
-                    max_value=3.0,
-                    value=float(layer.get("cavernosity") or 1.0),
-                    step=0.05,
-                    key=f"geo_cavernosity_{layer_id}"
-                )
+                    fracture_options = {
+                        "unknown": "Не определена",
+                        "none": "Отсутствует",
+                        "weak": "Слабая",
+                        "medium": "Средняя",
+                        "strong": "Сильная"
+                    }
 
-                # -----------------------------------------
-                # Осложнения и примечания
-                # -----------------------------------------
+                    old_fracture = fracture_data.get(
+                        "degree", "unknown"
+                    )
 
-                st.markdown("#### Геологические осложнения")
+                    fracture_keys = list(fracture_options.keys())
 
-                complications = st.text_area(
-                    "Описание осложнений",
-                    value=", ".join(
-                        layer.get("complications", [])
-                    ),
-                    key=f"geo_complications_{layer_id}"
-                )
+                    fracture_degree = st.selectbox(
+                        "Степень трещиноватости",
+                        options=fracture_keys,
+                        format_func=lambda x: fracture_options[x],
+                        index=(
+                            fracture_keys.index(old_fracture)
+                            if old_fracture in fracture_keys else 0
+                        ),
+                        key=f"geo_fracture_{layer_id}"
+                    )
 
-                notes = st.text_area(
-                    "Примечания к слою",
-                    value=layer.get("notes") or "",
-                    key=f"geo_notes_{layer_id}"
-                )
+                    cavernosity = st.number_input(
+                        "Коэффициент кавернозности",
+                        min_value=1.0,
+                        max_value=3.0,
+                        value=float(layer.get("cavernosity") or 1.0),
+                        step=0.05,
+                        key=f"geo_cavernosity_{layer_id}"
+                    )
+
+                    # -----------------------------------------
+                    # Осложнения и примечания
+                    # -----------------------------------------
+
+                    st.markdown("#### Геологические осложнения")
+
+                    complications = st.text_area(
+                        "Описание осложнений",
+                        value=", ".join(
+                            layer.get("complications", [])
+                        ),
+                        key=f"geo_complications_{layer_id}"
+                    )
+
+                    notes = st.text_area(
+                        "Примечания к слою",
+                        value=layer.get("notes") or "",
+                        key=f"geo_notes_{layer_id}"
+                    )
 
                 # -----------------------------------------
                 # Сборка изменённого слоя
@@ -4843,6 +4797,101 @@ if st.session_state["gtn_active_section"] == "geology":
 
                     "notes": notes
                 })
+
+        # ---------------------------------------------
+        # Добавление нового пустого слоя
+        # ---------------------------------------------
+
+        existing_layer_ids = [
+            str(item.get("id"))
+            for item in edited_layers
+        ]
+
+        layer_labels = {
+            item["id"]: (
+                f'Интервал {index + 1} · '
+                f'{float(item["from_m"]):.2f}–'
+                f'{float(item["to_m"]):.2f} м'
+            )
+            for index, item in enumerate(edited_layers)
+        }
+
+        add_col, target_col, insert_col = st.columns([1.4, 2.2, 1.6])
+
+        with add_col:
+            add_to_end = st.button(
+                "➕ Добавить слой",
+                use_container_width=True,
+                key="geo_add_layer_bottom"
+            )
+
+        with target_col:
+            target_layer_id = st.selectbox(
+                "Добавить перед интервалом",
+                options=existing_layer_ids,
+                format_func=lambda value: layer_labels[value],
+                index=0 if existing_layer_ids else None,
+                placeholder="Выберите слой",
+                key="geo_insert_before_target",
+                disabled=not existing_layer_ids
+            )
+
+        with insert_col:
+            add_before = st.button(
+                "Добавить перед выбранным",
+                use_container_width=True,
+                key="geo_add_layer_before",
+                disabled=not existing_layer_ids
+            )
+
+        if add_to_end or add_before:
+            existing_ids = {
+                str(item.get("id"))
+                for item in edited_layers
+            }
+
+            new_number = 1
+            new_layer_id = f"layer_added_{new_number:03d}"
+            while new_layer_id in existing_ids:
+                new_number += 1
+                new_layer_id = f"layer_added_{new_number:03d}"
+
+            new_layer = {
+                "id": new_layer_id,
+                "from_m": 0.0,
+                "to_m": 0.0,
+                "stratigraphy_id": None,
+                "stratigraphic_index": None,
+                "lithology_ids": [],
+                "lithology_conditions": {},
+                "lithology_composition": {},
+                "drillability": {
+                    "display": "",
+                    "category_ids": [],
+                    "status": "project_input"
+                },
+                "rock_properties": {},
+                "reservoir_properties": {},
+                "water_bearing": "unknown",
+                "hydrogeological_role": "unknown",
+                "fracture": {},
+                "cavernosity": None,
+                "complications": [],
+                "notes": ""
+            }
+
+            if add_before and target_layer_id is not None:
+                target_index = next(
+                    index
+                    for index, item in enumerate(edited_layers)
+                    if item.get("id") == target_layer_id
+                )
+                edited_layers.insert(target_index, new_layer)
+            else:
+                edited_layers.append(new_layer)
+
+            st.session_state["geology_layers"] = edited_layers
+            st.rerun()
 
         # ---------------------------------------------
         # Проверка и формирование геологического разреза
@@ -5104,6 +5153,11 @@ if st.session_state["gtn_active_section"] == "geology":
             for item in geo_db.get_lithology()
         }
 
+        stratigraphic_code_by_id = {
+            item["id"]: item.get("code", item["id"])
+            for item in geo_db.get_stratigraphy()
+        }
+
         inclusion_name_by_id = {
             item["id"]: item["name"]
             for item in geo_db.get_inclusion_types()
@@ -5136,6 +5190,38 @@ if st.session_state["gtn_active_section"] == "geology":
                     item.get("name", item["type"])
                 )
 
+        # Отображаем интервалы строго по глубине: порядок карточек
+        # не должен влиять на видимость подписей и границ.
+        display_layers = sorted(
+            section.layers,
+            key=lambda item: (item.from_m, item.to_m)
+        )
+
+        # Проверяем процентный состав до построения разреза.
+        invalid_compositions = []
+        for layer in display_layers:
+            selected_rocks = [
+                rock_id for rock_id in layer.lithology_ids
+                if rock_id in lithology_name_by_id
+            ]
+            if selected_rocks:
+                total_percent = sum(
+                    float((layer.lithology_composition or {}).get(rock_id, 0) or 0)
+                    for rock_id in selected_rocks
+                )
+                if abs(total_percent - 100.0) > 0.05:
+                    invalid_compositions.append(
+                        f"{layer.from_m:g}–{layer.to_m:g} м: {total_percent:.1f}%"
+                    )
+
+        if invalid_compositions:
+            st.warning(
+                "Нельзя корректно построить литологическую штриховку: "
+                "сумма содержания пород должна составлять 100%. "
+                "Исправьте состав в следующих слоях: "
+                + "; ".join(invalid_compositions)
+            )
+
         # ---------------------------------------------
         # Создание трёх графических областей
         # ---------------------------------------------
@@ -5159,37 +5245,33 @@ if st.session_state["gtn_active_section"] == "geology":
         ax_desc = fig.add_subplot(gs[0, 2])
 
         # ---------------------------------------------
-        # Цвета геологических слоёв
+        # Нейтральная чёрно-белая основа разреза.
+        # Цветовая стратиграфическая шкала будет добавлена после
+        # подтверждения привязки индексов к нормативной легенде.
         # ---------------------------------------------
 
-        colors = [
-            "#E6C28B",
-            "#B8A080",
-            "#A5B8C8",
-            "#D9D0B8",
-            "#8FA6A0",
-            "#C5A3A3",
-            "#B5B5D5",
-            "#D6B87C"
-        ]
+        lithology_background = "#FFFFFF"
 
         # ---------------------------------------------
         # Предварительные графические обозначения пород
         # ---------------------------------------------
 
+        # Монохромные условные знаки литологии.
+        # Перед заявлением о полном соответствии ГОСТ требуется
+        # сверка каждого знака с официальной таблицей стандарта.
         lithology_hatches = {
             "sand": "...",
             "sand_loose": "...",
-            "clay": "----",
-            "clay_loose": "----",
-            "sandy_loam": "-..",
-            "loam": "--..",
-            "gravel": "o",
+            "clay": "---",
+            "clay_loose": "---",
+            "sandy_loam": "..-",
+            "loam": ".-.",
+            "gravel": "o.",
             "sandstone": "///",
-            "siltstone": "---",
+            "siltstone": "--.",
             "argillite": "xxx",
             "conglomerate": "O.",
-            "breccia": "++",
+            "breccia": "+.",
             "limestone": "++",
             "dolomite": "xx",
             "marl": "-/",
@@ -5200,9 +5282,9 @@ if st.session_state["gtn_active_section"] == "geology":
             "basalt": "xxx",
             "diabase": "++",
             "quartzite": "///",
-            "gneiss": "\\\\\\",
+            "gneiss": "\\\\\\\\",
             "crystalline_schist": "|||",
-            "peat": "...",
+            "peat": "....",
             "lignite": "oo",
             "hard_coal": "xx"
         }
@@ -5290,14 +5372,19 @@ if st.session_state["gtn_active_section"] == "geology":
         # Формирование таблицы геологических слоёв
         # ---------------------------------------------
 
-        for layer in section.layers:
+        for layer in display_layers:
 
             top = layer.from_m
             bottom = layer.to_m
             thickness = bottom - top
 
             stratigraphic_index = (
-                layer.stratigraphic_index or ""
+                layer.stratigraphic_index
+                or stratigraphic_code_by_id.get(
+                    layer.stratigraphy_id,
+                    ""
+                )
+                or ""
             )
 
             if show_absolute_marks:
@@ -5340,138 +5427,73 @@ if st.session_state["gtn_active_section"] == "geology":
                     value,
                     ha="center",
                     va="center",
-                    fontsize=9,
-                    zorder=3
+                    fontsize=8,
+                    zorder=3,
+                    clip_on=False
                 )
 
         # ---------------------------------------------
         # Масштабируемое отображение литологии
         # ---------------------------------------------
 
-        for i, layer in enumerate(section.layers):
+        # Нейтральная белая основа без цветового кодирования слоёв.
+        for layer in display_layers:
 
             top = layer.from_m
             bottom = layer.to_m
             thickness = bottom - top
 
-            base_color = colors[i % len(colors)]
-
-            # Фоновая заливка слоя
-
             base_rect = patches.Rectangle(
                 (0, top),
                 1,
                 thickness,
-                facecolor=base_color,
+                facecolor="white",
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
             )
-
             ax.add_patch(base_rect)
-
-            # Получаем состав пород в порядке пользователя
 
             rock_ids = [
                 rock_id
                 for rock_id in layer.lithology_ids
                 if rock_id in lithology_name_by_id
             ]
-
             composition = layer.lithology_composition or {}
 
-            valid_rocks = [
-                rock_id
+            # Каждая порода занимает часть мощности слоя,
+            # пропорциональную своему процентному содержанию.
+            # Порядок полос строго соответствует порядку lithology_ids.
+            positive_rocks = [
+                (rock_id, float(composition.get(rock_id, 0) or 0))
                 for rock_id in rock_ids
-                if float(composition.get(rock_id, 0)) > 0
+                if float(composition.get(rock_id, 0) or 0) > 0
             ]
+            composition_total = sum(
+                percentage for _, percentage in positive_rocks
+            )
 
-            # Определяем породы для графического отображения
+            # Некорректный состав не нормируем автоматически:
+            # при сумме, отличной от 100%, штриховку не рисуем.
+            if positive_rocks and abs(composition_total - 100.0) <= 0.05:
+                zone_top = top
 
-            visible_rocks = []
+                for rock_id, percentage in positive_rocks:
+                    zone_thickness = thickness * percentage / 100.0
+                    zone_bottom = zone_top + zone_thickness
 
-            if valid_rocks:
-
-                # Если слой занимает 5% или менее
-                # всей глубины скважины
-
-                if thickness / float(total_depth) <= 0.05:
-
-                    dominant_rock = max(
-                        valid_rocks,
-                        key=lambda rock_id: float(
-                            composition.get(rock_id, 0)
-                        )
-                    )
-
-                    visible_rocks = [dominant_rock]
-
-                else:
-
-                    # Сохраняем порядок выбора пород
-                    # и исключаем доли менее 15%
-
-                    visible_rocks = [
-                        rock_id
-                        for rock_id in valid_rocks
-                        if float(
-                            composition.get(rock_id, 0)
-                        ) >= 15.0
-                    ]
-
-                    # Если ни одна порода не достигла 15%
-
-                    if not visible_rocks:
-
-                        dominant_rock = max(
-                            valid_rocks,
-                            key=lambda rock_id: float(
-                                composition.get(rock_id, 0)
-                            )
-                        )
-
-                        visible_rocks = [dominant_rock]
-
-            # -----------------------------------------
-            # Распределение видимых пород по мощности
-            # -----------------------------------------
-
-            if visible_rocks:
-
-                visible_total = sum(
-                    float(composition.get(rock_id, 0))
-                    for rock_id in visible_rocks
-                )
-
-                current_depth = top
-
-                for rock_id in visible_rocks:
-
-                    percentage = float(
-                        composition.get(rock_id, 0)
-                    )
-
-                    segment_thickness = (
-                        thickness * percentage / visible_total
-                    )
-
-                    segment_rect = patches.Rectangle(
-                        (0, current_depth),
+                    rock_rect = patches.Rectangle(
+                        (0, zone_top),
                         1,
-                        segment_thickness,
-                        facecolor=base_color,
+                        zone_thickness,
+                        facecolor="none",
                         edgecolor="black",
-                        hatch=lithology_hatches.get(
-                            rock_id,
-                            "..."
-                        ),
-                        linewidth=0.5,
+                        hatch=lithology_hatches.get(rock_id, "..."),
+                        linewidth=0.25,
                         zorder=2
                     )
-
-                    ax.add_patch(segment_rect)
-
-                    current_depth += segment_thickness
+                    ax.add_patch(rock_rect)
+                    zone_top = zone_bottom
 
             # -----------------------------------------
             # Гидрогеологическая штриховка поверх литологии
@@ -5531,7 +5553,7 @@ if st.session_state["gtn_active_section"] == "geology":
             pad=10
         )
 
-        layer_count = len(section.layers)
+        layer_count = len(display_layers)
 
         ax_desc.set_xlim(0, 1)
 
@@ -5547,7 +5569,7 @@ if st.session_state["gtn_active_section"] == "geology":
         # Формирование описания каждого слоя
         # ---------------------------------------------
 
-        for i, layer in enumerate(section.layers):
+        for i, layer in enumerate(display_layers):
 
             description_lines = []
 
@@ -5908,7 +5930,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
         geology_summary = []
 
-        for layer in section.layers:
+        for layer in display_layers:
 
                     geology_summary.append({
                 "Слой": layer.id,
