@@ -5242,7 +5242,7 @@ if st.session_state["gtn_active_section"] == "geology":
             sharey=ax_table
         )
 
-        ax_desc = fig.add_subplot(gs[0, 2])
+        ax_desc = fig.add_subplot(gs[0, 2], sharey=ax_table)
 
         # ---------------------------------------------
         # Нейтральная чёрно-белая основа разреза.
@@ -5797,7 +5797,7 @@ if st.session_state["gtn_active_section"] == "geology":
         # ---------------------------------------------
 
         ax_desc.set_ylim(
-            layer_count,
+            float(total_depth),
             0
         )
 
