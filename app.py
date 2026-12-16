@@ -5153,6 +5153,11 @@ if st.session_state["gtn_active_section"] == "geology":
             for item in geo_db.get_lithology()
         }
 
+        stratigraphic_code_by_id = {
+            item["id"]: item.get("code", item["id"])
+            for item in geo_db.get_stratigraphy()
+        }
+
         inclusion_name_by_id = {
             item["id"]: item["name"]
             for item in geo_db.get_inclusion_types()
@@ -5342,7 +5347,12 @@ if st.session_state["gtn_active_section"] == "geology":
             thickness = bottom - top
 
             stratigraphic_index = (
-                layer.stratigraphic_index or ""
+                layer.stratigraphic_index
+                or stratigraphic_code_by_id.get(
+                    layer.stratigraphy_id,
+                    ""
+                )
+                or ""
             )
 
             if show_absolute_marks:
@@ -5385,8 +5395,9 @@ if st.session_state["gtn_active_section"] == "geology":
                     value,
                     ha="center",
                     va="center",
-                    fontsize=9,
-                    zorder=3
+                    fontsize=8,
+                    zorder=3,
+                    clip_on=False
                 )
 
         # ---------------------------------------------
