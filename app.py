@@ -3392,9 +3392,8 @@ if st.session_state["gtn_active_section"] == "geology":
                 expanded_key = f"geo_layer_expanded_{layer_id}"
                 with toggle_col:
                     st.checkbox(
-                        "Раскрыть",
-                        key=expanded_key,
-                        value=st.session_state.get(expanded_key, False)
+                        "Раскрыть параметры",
+                        key=expanded_key
                     )
 
                 with delete_col:
@@ -3411,6 +3410,9 @@ if st.session_state["gtn_active_section"] == "geology":
                         st.rerun()
 
                 if not st.session_state.get(expanded_key, False):
+                    # Сохраняем исходный слой в модели, даже когда карточка
+                    # свёрнута и её поля временно не отображаются.
+                    edited_layers.append(layer.copy())
                     continue
 
                 with st.expander("Паспорт интервала", expanded=True):
