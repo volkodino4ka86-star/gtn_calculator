@@ -3331,58 +3331,6 @@ if st.session_state["gtn_active_section"] == "geology":
 
         st.subheader("Конструктор геологических слоёв")
 
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            if st.button(
-                "➕ Добавить слой",
-                use_container_width=True
-            ):
-
-                layers = st.session_state["geology_layers"]
-
-                last_depth = (
-                    float(layers[-1]["to_m"])
-                    if layers else 0.0
-                )
-
-                layers.append({
-                    "id": make_layer_id(len(layers)),
-                    "from_m": last_depth,
-                    "to_m": min(last_depth + 100, float(total_depth)),
-                    "stratigraphy_id": None,
-                    "stratigraphic_index": None,
-                    "lithology_ids": [],
-                    "lithology_conditions": {},
-                    "lithology_composition": {},
-                    "drillability": {
-                        "display": "",
-                        "category_ids": [],
-                        "status": "project_input"
-                    },
-                    "rock_properties": {},
-                    "reservoir_properties": {},
-                    "water_bearing": "unknown",
-                    "hydrogeological_role": "unknown",
-                    "fracture": {},
-                    "cavernosity": None,
-                    "complications": []
-                })
-
-                st.rerun()
-
-        with col2:
-
-            if st.button(
-                "➖ Удалить последний слой",
-                use_container_width=True,
-                disabled=not st.session_state["geology_layers"]
-            ):
-
-                st.session_state["geology_layers"].pop()
-                st.rerun()
-
         # ---------------------------------------------
         # Редактирование слоёв
         # ---------------------------------------------
@@ -3430,10 +3378,26 @@ if st.session_state["gtn_active_section"] == "geology":
 
             with st.container(border=True):
 
-                st.markdown(
-                    f"### Интервал {i + 1}  ·  {layer_title}  ·  "
-                    f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
-                )
+                title_col, delete_col = st.columns([6, 1], gap="small")
+
+                with title_col:
+                    st.markdown(
+                        f"### Интервал {i + 1}  ·  {layer_title}  ·  "
+                        f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
+                    )
+
+                with delete_col:
+                    if st.button(
+                        "Удалить",
+                        key=f"geo_delete_layer_{layer_id}",
+                        use_container_width=True
+                    ):
+                        st.session_state["geology_layers"] = [
+                            item
+                            for item in st.session_state["geology_layers"]
+                            if item.get("id") != layer_id
+                        ]
+                        st.rerun()
 
                 with st.expander("Паспорт интервала", expanded=True):
                     col1, col2 = st.columns(2)
@@ -4817,6 +4781,46 @@ if st.session_state["gtn_active_section"] == "geology":
 
                     "notes": notes
                 })
+
+        # ---------------------------------------------
+        # Добавление нового слоя
+        # ---------------------------------------------
+
+        if st.button(
+            "➕ Добавить геологический слой",
+            use_container_width=True,
+            key="geo_add_layer_bottom"
+        ):
+            layers = st.session_state["geology_layers"]
+
+            last_depth = (
+                float(layers[-1]["to_m"])
+                if layers else 0.0
+            )
+
+            layers.append({
+                "id": make_layer_id(len(layers)),
+                "from_m": last_depth,
+                "to_m": min(last_depth + 100, float(total_depth)),
+                "stratigraphy_id": None,
+                "stratigraphic_index": None,
+                "lithology_ids": [],
+                "lithology_conditions": {},
+                "lithology_composition": {},
+                "drillability": {
+                    "display": "",
+                    "category_ids": [],
+                    "status": "project_input"
+                },
+                "rock_properties": {},
+                "reservoir_properties": {},
+                "water_bearing": "unknown",
+                "hydrogeological_role": "unknown",
+                "fracture": {},
+                "cavernosity": None,
+                "complications": []
+            })
+            st.rerun()
 
         # ---------------------------------------------
         # Проверка и формирование геологического разреза
