@@ -3435,7 +3435,7 @@ if st.session_state["gtn_active_section"] == "geology":
                     f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
                 )
 
-                with st.expander("Паспорт интервала", expanded=True):
+                with st.expander(f"Паспорт интервала · {i + 1}", expanded=True):
                     col1, col2 = st.columns(2)
 
                     with col1:
@@ -3480,7 +3480,7 @@ if st.session_state["gtn_active_section"] == "geology":
                         key=f"geo_strat_index_{layer_id}"
                     )
 
-                with st.expander("Литологический состав", expanded=True):
+                with st.expander(f"Литологический состав · {i + 1}", expanded=True):
                     # Литология
 
                     old_lithology = layer.get("lithology_ids", [])
@@ -3630,7 +3630,7 @@ if st.session_state["gtn_active_section"] == "geology":
                                     )
 
 
-                with st.expander("Состав и строение пород", expanded=False):
+                with st.expander(f"Состав и строение пород · {i + 1}", expanded=False):
                     # -----------------------------------------
                     # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
                     # -----------------------------------------
@@ -4305,7 +4305,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
 
 
-                with st.expander("Буримость и физико-механические свойства", expanded=False):
+                with st.expander(f"Буримость и физико-механические свойства · {i + 1}", expanded=False):
                     # -----------------------------------------
                     # Категории пород по буримости
                     # -----------------------------------------
@@ -4655,7 +4655,7 @@ if st.session_state["gtn_active_section"] == "geology":
                         )
 
 
-                with st.expander("Гидрогеологические условия", expanded=False):
+                with st.expander(f"Гидрогеологические условия · {i + 1}", expanded=False):
                     # -----------------------------------------
                     # Водоносность и пластовые характеристики
                     # -----------------------------------------
@@ -4733,7 +4733,7 @@ if st.session_state["gtn_active_section"] == "geology":
                             key=f"geo_temperature_{layer_id}"
                         )
 
-                with st.expander("Особенности и геологические осложнения", expanded=False):
+                with st.expander(f"Особенности и геологические осложнения · {i + 1}", expanded=False):
                     # -----------------------------------------
                     # Трещиноватость и кавернозность
                     # -----------------------------------------
