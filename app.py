@@ -5197,6 +5197,31 @@ if st.session_state["gtn_active_section"] == "geology":
             key=lambda item: (item.from_m, item.to_m)
         )
 
+        # Проверяем процентный состав до построения разреза.
+        invalid_compositions = []
+        for layer in display_layers:
+            selected_rocks = [
+                rock_id for rock_id in layer.lithology_ids
+                if rock_id in lithology_name_by_id
+            ]
+            if selected_rocks:
+                total_percent = sum(
+                    float((layer.lithology_composition or {}).get(rock_id, 0) or 0)
+                    for rock_id in selected_rocks
+                )
+                if abs(total_percent - 100.0) > 0.05:
+                    invalid_compositions.append(
+                        f"{layer.from_m:g}–{layer.to_m:g} м: {total_percent:.1f}%"
+                    )
+
+        if invalid_compositions:
+            st.warning(
+                "Нельзя корректно построить литологическую штриховку: "
+                "сумма содержания пород должна составлять 100%. "
+                "Исправьте состав в следующих слоях: "
+                + "; ".join(invalid_compositions)
+            )
+
         # ---------------------------------------------
         # Создание трёх графических областей
         # ---------------------------------------------
@@ -5450,35 +5475,39 @@ if st.session_state["gtn_active_section"] == "geology":
             ]
             composition = layer.lithology_composition or {}
 
-            # Процентный состав не переводим в условную мощность полос:
-            # проценты описывают смесь, а не порядок залегания пород.
-            # Все компоненты с положительным содержанием показываются
-            # совместным рисунком на всей мощности интервала.
-            visible_rocks = [
-                rock_id
+            # Каждая порода занимает часть мощности слоя,
+            # пропорциональную своему процентному содержанию.
+            # Порядок полос строго соответствует порядку lithology_ids.
+            positive_rocks = [
+                (rock_id, float(composition.get(rock_id, 0) or 0))
                 for rock_id in rock_ids
                 if float(composition.get(rock_id, 0) or 0) > 0
             ]
+            composition_total = sum(
+                percentage for _, percentage in positive_rocks
+            )
 
-            if not visible_rocks and rock_ids:
-                visible_rocks = [rock_ids[0]]
+            # Некорректный состав не нормируем автоматически:
+            # при сумме, отличной от 100%, штриховку не рисуем.
+            if positive_rocks and abs(composition_total - 100.0) <= 0.05:
+                zone_top = top
 
-            if visible_rocks:
-                combined_hatch = "".join(
-                    lithology_hatches.get(rock_id, "...")
-                    for rock_id in visible_rocks
-                )
-                lithology_rect = patches.Rectangle(
-                    (0, top),
-                    1,
-                    thickness,
-                    facecolor="none",
-                    edgecolor="black",
-                    hatch=combined_hatch,
-                    linewidth=0.35,
-                    zorder=2
-                )
-                ax.add_patch(lithology_rect)
+                for rock_id, percentage in positive_rocks:
+                    zone_thickness = thickness * percentage / 100.0
+                    zone_bottom = zone_top + zone_thickness
+
+                    rock_rect = patches.Rectangle(
+                        (0, zone_top),
+                        1,
+                        zone_thickness,
+                        facecolor="none",
+                        edgecolor="black",
+                        hatch=lithology_hatches.get(rock_id, "..."),
+                        linewidth=0.25,
+                        zorder=2
+                    )
+                    ax.add_patch(rock_rect)
+                    zone_top = zone_bottom
 
             # -----------------------------------------
             # Гидрогеологическая штриховка поверх литологии
