@@ -5208,37 +5208,33 @@ if st.session_state["gtn_active_section"] == "geology":
         ax_desc = fig.add_subplot(gs[0, 2])
 
         # ---------------------------------------------
-        # Цвета геологических слоёв
+        # Нейтральная чёрно-белая основа разреза.
+        # Цветовая стратиграфическая шкала будет добавлена после
+        # подтверждения привязки индексов к нормативной легенде.
         # ---------------------------------------------
 
-        colors = [
-            "#E6C28B",
-            "#B8A080",
-            "#A5B8C8",
-            "#D9D0B8",
-            "#8FA6A0",
-            "#C5A3A3",
-            "#B5B5D5",
-            "#D6B87C"
-        ]
+        lithology_background = "#FFFFFF"
 
         # ---------------------------------------------
         # Предварительные графические обозначения пород
         # ---------------------------------------------
 
+        # Монохромные условные знаки литологии.
+        # Перед заявлением о полном соответствии ГОСТ требуется
+        # сверка каждого знака с официальной таблицей стандарта.
         lithology_hatches = {
             "sand": "...",
             "sand_loose": "...",
-            "clay": "----",
-            "clay_loose": "----",
-            "sandy_loam": "-..",
-            "loam": "--..",
-            "gravel": "o",
+            "clay": "---",
+            "clay_loose": "---",
+            "sandy_loam": "..-",
+            "loam": ".-.",
+            "gravel": "o.",
             "sandstone": "///",
-            "siltstone": "---",
+            "siltstone": "--.",
             "argillite": "xxx",
             "conglomerate": "O.",
-            "breccia": "++",
+            "breccia": "+.",
             "limestone": "++",
             "dolomite": "xx",
             "marl": "-/",
@@ -5249,9 +5245,9 @@ if st.session_state["gtn_active_section"] == "geology":
             "basalt": "xxx",
             "diabase": "++",
             "quartzite": "///",
-            "gneiss": "\\\\\\",
+            "gneiss": "\\\\\\\\",
             "crystalline_schist": "|||",
-            "peat": "...",
+            "peat": "....",
             "lignite": "oo",
             "hard_coal": "xx"
         }
@@ -5339,7 +5335,7 @@ if st.session_state["gtn_active_section"] == "geology":
         # Формирование таблицы геологических слоёв
         # ---------------------------------------------
 
-        for layer in section.layers:
+        for layer in display_layers:
 
             top = layer.from_m
             bottom = layer.to_m
@@ -5397,130 +5393,59 @@ if st.session_state["gtn_active_section"] == "geology":
         # Масштабируемое отображение литологии
         # ---------------------------------------------
 
-        for i, layer in enumerate(section.layers):
+        for layer in display_layers:
 
             top = layer.from_m
             bottom = layer.to_m
             thickness = bottom - top
 
-            base_color = colors[i % len(colors)]
-
-            # Фоновая заливка слоя
-
             base_rect = patches.Rectangle(
                 (0, top),
                 1,
                 thickness,
-                facecolor=base_color,
+                facecolor=lithology_background,
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
             )
-
             ax.add_patch(base_rect)
-
-            # Получаем состав пород в порядке пользователя
 
             rock_ids = [
                 rock_id
                 for rock_id in layer.lithology_ids
                 if rock_id in lithology_name_by_id
             ]
-
             composition = layer.lithology_composition or {}
 
-            valid_rocks = [
+            # Процентный состав не переводим в условную мощность полос:
+            # проценты описывают смесь, а не порядок залегания пород.
+            # Все компоненты с положительным содержанием показываются
+            # совместным рисунком на всей мощности интервала.
+            visible_rocks = [
                 rock_id
                 for rock_id in rock_ids
-                if float(composition.get(rock_id, 0)) > 0
+                if float(composition.get(rock_id, 0) or 0) > 0
             ]
 
-            # Определяем породы для графического отображения
-
-            visible_rocks = []
-
-            if valid_rocks:
-
-                # Если слой занимает 5% или менее
-                # всей глубины скважины
-
-                if thickness / float(total_depth) <= 0.05:
-
-                    dominant_rock = max(
-                        valid_rocks,
-                        key=lambda rock_id: float(
-                            composition.get(rock_id, 0)
-                        )
-                    )
-
-                    visible_rocks = [dominant_rock]
-
-                else:
-
-                    # Сохраняем порядок выбора пород
-                    # и исключаем доли менее 15%
-
-                    visible_rocks = [
-                        rock_id
-                        for rock_id in valid_rocks
-                        if float(
-                            composition.get(rock_id, 0)
-                        ) >= 15.0
-                    ]
-
-                    # Если ни одна порода не достигла 15%
-
-                    if not visible_rocks:
-
-                        dominant_rock = max(
-                            valid_rocks,
-                            key=lambda rock_id: float(
-                                composition.get(rock_id, 0)
-                            )
-                        )
-
-                        visible_rocks = [dominant_rock]
-
-            # -----------------------------------------
-            # Распределение видимых пород по мощности
-            # -----------------------------------------
+            if not visible_rocks and rock_ids:
+                visible_rocks = [rock_ids[0]]
 
             if visible_rocks:
-
-                visible_total = sum(
-                    float(composition.get(rock_id, 0))
+                combined_hatch = "".join(
+                    lithology_hatches.get(rock_id, "...")
                     for rock_id in visible_rocks
                 )
-
-                current_depth = top
-
-                for rock_id in visible_rocks:
-
-                    percentage = float(
-                        composition.get(rock_id, 0)
-                    )
-
-                    segment_thickness = (
-                        thickness * percentage / visible_total
-                    )
-
-                    segment_rect = patches.Rectangle(
-                        (0, current_depth),
-                        1,
-                        segment_thickness,
-                        facecolor=base_color,
-                        edgecolor="black",
-                        hatch=lithology_hatches.get(
-                            rock_id,
-                            "..."
-                        ),
-                        linewidth=0.5,
-                        zorder=2
-                    )
-
-                    ax.add_patch(segment_rect)
-
-                    current_depth += segment_thickness
+                lithology_rect = patches.Rectangle(
+                    (0, top),
+                    1,
+                    thickness,
+                    facecolor="none",
+                    edgecolor="black",
+                    hatch=combined_hatch,
+                    linewidth=0.35,
+                    zorder=2
+                )
+                ax.add_patch(lithology_rect)
 
             # -----------------------------------------
             # Гидрогеологическая штриховка поверх литологии
@@ -5580,7 +5505,7 @@ if st.session_state["gtn_active_section"] == "geology":
             pad=10
         )
 
-        layer_count = len(section.layers)
+        layer_count = len(display_layers)
 
         ax_desc.set_xlim(0, 1)
 
@@ -5596,7 +5521,7 @@ if st.session_state["gtn_active_section"] == "geology":
         # Формирование описания каждого слоя
         # ---------------------------------------------
 
-        for i, layer in enumerate(section.layers):
+        for i, layer in enumerate(display_layers):
 
             description_lines = []
 
@@ -5957,7 +5882,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
         geology_summary = []
 
-        for layer in section.layers:
+        for layer in display_layers:
 
                     geology_summary.append({
                 "Слой": layer.id,
