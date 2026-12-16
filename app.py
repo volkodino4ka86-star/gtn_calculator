@@ -3679,7 +3679,6 @@ if st.session_state["gtn_active_section"] == "geology":
                     if not isinstance(old_inclusions, list):
                         old_inclusions = []
 
-                    edited_inclusions = []
                     # Загружаем справочник обломочных включений
 
                     inclusion_catalog = {
@@ -3737,13 +3736,36 @@ if st.session_state["gtn_active_section"] == "geology":
                     if not isinstance(old_interbeds, list):
                         old_interbeds = []
 
-                    edited_interbeds = []
                     remove_interbed_uid = None
 
-                    available_interbed_hosts = [
-                        rock_id
-                        for rock_id in lithology_ids
-                        if rock_id in interbed_rules_by_host
+                    feature_hosts = [
+                        rock_id for rock_id in lithology_ids
+                        if (
+                            inclusion_rules_by_host.get(rock_id)
+                            or interbed_rules_by_host.get(rock_id)
+                            or any(
+                                item.get("host_rock_id") == rock_id
+                                for item in old_inclusions + old_interbeds
+                            )
+                        )
+                    ]
+                    features_rock_id = None
+                    if feature_hosts:
+                        st.markdown("#### Дополнительные особенности пород")
+                        features_rock_id = st.selectbox(
+                            "Порода",
+                            options=feature_hosts,
+                            format_func=lambda x: lithology_options[x],
+                            key=f"geo_features_host_{layer_id}"
+                        )
+
+                    edited_inclusions = [
+                        item for item in old_inclusions
+                        if item.get("host_rock_id") != features_rock_id
+                    ]
+                    edited_interbeds = [
+                        item for item in old_interbeds
+                        if item.get("host_rock_id") != features_rock_id
                     ]
 
                     # Компактная таблица литологического состава
@@ -3851,7 +3873,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
                     # Дополнительные характеристики, которые не помещаются
                     # в основную таблицу: включения, примеси, прослои и линзы.
-                    for rock_id in lithology_ids:
+                    for rock_id in ([features_rock_id] if features_rock_id else []):
                         with st.container(border=True):
                             st.markdown(
                                 f"**Дополнительные особенности · {lithology_options[rock_id]}**"
@@ -4226,13 +4248,7 @@ if st.session_state["gtn_active_section"] == "geology":
                                             )
                                         })
 
-                                        edited_lithology_conditions[
-                                            "__interbeds__"
-                                        ] = edited_interbeds + [
-                                            item
-                                            for item in old_interbeds
-                                            if item.get("host_rock_id") != rock_id
-                                        ]
+                                        edited_lithology_conditions["__interbeds__"] = edited_interbeds
 
                                         st.session_state["geology_layers"][i][
                                             "lithology_conditions"
@@ -4251,33 +4267,7 @@ if st.session_state["gtn_active_section"] == "geology":
                 edited_lithology_conditions["__interbeds__"] = (
                     edited_interbeds
                 )
-                # Проверка процентного состава
-
-                total_percentage = round(
-                    sum(edited_lithology_composition.values()),
-                    1
-                )
-
-                st.metric(
-                    "Суммарное содержание пород",
-                    f"{total_percentage:.1f}%"
-                )
-
-                if abs(total_percentage - 100.0) > 0.05:
-
-                    st.warning(
-                        f"Сумма содержания составляет "
-                        f"{total_percentage:.1f}%. "
-                        "Для полного состава необходимо 100%."
-                    )
-
-                else:
-
-                    st.success(
-                        "Состав пород составляет 100%."
-                    )
-
-                # Обновляем состав слоя
+undefined                # Обновляем состав слоя
 
                 layer["lithology_composition"] = (
                     edited_lithology_composition
