@@ -3337,7 +3337,6 @@ if st.session_state["gtn_active_section"] == "geology":
         # ---------------------------------------------
 
         edited_layers = []
-        insert_layer_request = None
 
         for i, layer in enumerate(
             st.session_state["geology_layers"]
@@ -3445,64 +3444,6 @@ if st.session_state["gtn_active_section"] == "geology":
                         placeholder="Например, Q₄, N₁, K₂",
                         key=f"geo_strat_index_{layer_id}"
                     )
-
-                with st.expander(
-                    "Вставить пропущенный слой в этот интервал",
-                    expanded=False
-                ):
-                    if float(to_m) <= float(from_m):
-                        st.warning(
-                            "Сначала задайте корректные границы исходного интервала."
-                        )
-                    else:
-                        interval_thickness = float(to_m) - float(from_m)
-                        default_insert_from = (
-                            float(from_m) + interval_thickness / 3
-                        )
-                        default_insert_to = (
-                            float(from_m) + interval_thickness * 2 / 3
-                        )
-
-                        insert_col1, insert_col2 = st.columns(2)
-
-                        with insert_col1:
-                            insert_from_m = st.number_input(
-                                "Кровля нового слоя, м",
-                                min_value=0.0,
-                                max_value=float(total_depth),
-                                value=float(default_insert_from),
-                                step=0.1,
-                                format="%.2f",
-                                key=f"geo_insert_from_{layer_id}"
-                            )
-
-                        with insert_col2:
-                            insert_to_m = st.number_input(
-                                "Подошва нового слоя, м",
-                                min_value=0.0,
-                                max_value=float(total_depth),
-                                value=float(default_insert_to),
-                                step=0.1,
-                                format="%.2f",
-                                key=f"geo_insert_to_{layer_id}"
-                            )
-
-                        st.caption(
-                            f"Исходный интервал: {float(from_m):.2f}–"
-                            f"{float(to_m):.2f} м. Новый слой должен "
-                            "полностью находиться внутри него."
-                        )
-
-                        if st.button(
-                            "Вставить новый слой",
-                            key=f"geo_insert_layer_{layer_id}",
-                            use_container_width=True
-                        ):
-                            insert_layer_request = {
-                                "layer_id": layer_id,
-                                "from_m": float(insert_from_m),
-                                "to_m": float(insert_to_m)
-                            }
 
                 with st.expander("Литологический состав", expanded=True):
                     # Литология
@@ -4843,125 +4784,67 @@ if st.session_state["gtn_active_section"] == "geology":
                 })
 
         # ---------------------------------------------
-        # Вставка пропущенного слоя внутрь существующего
+        # Добавление нового пустого слоя
         # ---------------------------------------------
 
-        if insert_layer_request is not None:
-            target_index = next(
-                (
-                    index
-                    for index, item in enumerate(edited_layers)
-                    if item.get("id") == insert_layer_request["layer_id"]
-                ),
-                None
+        existing_layer_ids = [
+            str(item.get("id"))
+            for item in edited_layers
+        ]
+
+        layer_labels = {
+            item["id"]: (
+                f'Интервал {index + 1} · '
+                f'{float(item["from_m"]):.2f}–'
+                f'{float(item["to_m"]):.2f} м'
+            )
+            for index, item in enumerate(edited_layers)
+        }
+
+        add_col, target_col, insert_col = st.columns([1.4, 2.2, 1.6])
+
+        with add_col:
+            add_to_end = st.button(
+                "➕ Добавить слой",
+                use_container_width=True,
+                key="geo_add_layer_bottom"
             )
 
-            if target_index is None:
-                st.error(
-                    "Не удалось найти исходный интервал для вставки слоя."
-                )
-            else:
-                parent_layer = edited_layers[target_index]
-                parent_from = float(parent_layer["from_m"])
-                parent_to = float(parent_layer["to_m"])
-                new_from = float(insert_layer_request["from_m"])
-                new_to = float(insert_layer_request["to_m"])
-
-                if not (
-                    parent_from < new_from < new_to < parent_to
-                ):
-                    st.error(
-                        "Границы нового слоя должны находиться строго "
-                        "внутри исходного интервала, а подошва должна "
-                        "быть глубже кровли."
-                    )
-                else:
-                    existing_ids = {
-                        str(item.get("id"))
-                        for item in edited_layers
-                    }
-
-                    suffix = 1
-                    while (
-                        f'{parent_layer["id"]}_part_{suffix}' in existing_ids
-                    ):
-                        suffix += 1
-
-                    lower_layer_id = (
-                        f'{parent_layer["id"]}_part_{suffix}'
-                    )
-
-                    new_layer_id = f"inserted_layer_{suffix}"
-                    while new_layer_id in existing_ids:
-                        suffix += 1
-                        new_layer_id = f"inserted_layer_{suffix}"
-
-                    upper_layer = copy.deepcopy(parent_layer)
-                    upper_layer["to_m"] = new_from
-
-                    lower_layer = copy.deepcopy(parent_layer)
-                    lower_layer["id"] = lower_layer_id
-                    lower_layer["from_m"] = new_to
-
-                    inserted_layer = {
-                        "id": new_layer_id,
-                        "from_m": new_from,
-                        "to_m": new_to,
-                        "stratigraphy_id": None,
-                        "stratigraphic_index": None,
-                        "lithology_ids": [],
-                        "lithology_conditions": {},
-                        "lithology_composition": {},
-                        "drillability": {
-                            "display": "",
-                            "category_ids": [],
-                            "status": "project_input"
-                        },
-                        "rock_properties": {},
-                        "reservoir_properties": {},
-                        "water_bearing": "unknown",
-                        "hydrogeological_role": "unknown",
-                        "fracture": {},
-                        "cavernosity": None,
-                        "complications": [],
-                        "notes": ""
-                    }
-
-                    edited_layers[target_index:target_index + 1] = [
-                        upper_layer,
-                        inserted_layer,
-                        lower_layer
-                    ]
-
-                    st.session_state["geology_layers"] = edited_layers
-
-                    st.success(
-                        f"Интервал {parent_from:.2f}–{parent_to:.2f} м "
-                        f"разделён. Добавлен новый слой "
-                        f"{new_from:.2f}–{new_to:.2f} м."
-                    )
-                    st.rerun()
-
-        # ---------------------------------------------
-        # Добавление нового слоя
-        # ---------------------------------------------
-
-        if st.button(
-            "➕ Добавить геологический слой",
-            use_container_width=True,
-            key="geo_add_layer_bottom"
-        ):
-            layers = st.session_state["geology_layers"]
-
-            last_depth = (
-                float(layers[-1]["to_m"])
-                if layers else 0.0
+        with target_col:
+            target_layer_id = st.selectbox(
+                "Добавить перед интервалом",
+                options=existing_layer_ids,
+                format_func=lambda value: layer_labels[value],
+                index=0 if existing_layer_ids else None,
+                placeholder="Выберите слой",
+                key="geo_insert_before_target",
+                disabled=not existing_layer_ids
             )
 
-            layers.append({
-                "id": make_layer_id(len(layers)),
-                "from_m": last_depth,
-                "to_m": min(last_depth + 100, float(total_depth)),
+        with insert_col:
+            add_before = st.button(
+                "Добавить перед выбранным",
+                use_container_width=True,
+                key="geo_add_layer_before",
+                disabled=not existing_layer_ids
+            )
+
+        if add_to_end or add_before:
+            existing_ids = {
+                str(item.get("id"))
+                for item in edited_layers
+            }
+
+            new_number = 1
+            new_layer_id = f"layer_added_{new_number:03d}"
+            while new_layer_id in existing_ids:
+                new_number += 1
+                new_layer_id = f"layer_added_{new_number:03d}"
+
+            new_layer = {
+                "id": new_layer_id,
+                "from_m": 0.0,
+                "to_m": 0.0,
                 "stratigraphy_id": None,
                 "stratigraphic_index": None,
                 "lithology_ids": [],
@@ -4978,8 +4861,21 @@ if st.session_state["gtn_active_section"] == "geology":
                 "hydrogeological_role": "unknown",
                 "fracture": {},
                 "cavernosity": None,
-                "complications": []
-            })
+                "complications": [],
+                "notes": ""
+            }
+
+            if add_before and target_layer_id is not None:
+                target_index = next(
+                    index
+                    for index, item in enumerate(edited_layers)
+                    if item.get("id") == target_layer_id
+                )
+                edited_layers.insert(target_index, new_layer)
+            else:
+                edited_layers.append(new_layer)
+
+            st.session_state["geology_layers"] = edited_layers
             st.rerun()
 
         # ---------------------------------------------
