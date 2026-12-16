@@ -5544,264 +5544,196 @@ if st.session_state["gtn_active_section"] == "geology":
             pad=10
         )
         # ---------------------------------------------
-        # Текстовая колонка геологического состава
-        # ---------------------------------------------
-
+        # Текстовая колонка литологического описания.
+        # Вертикальная шкала совпадает с таблицей и литологической колонкой:
+        # каждый прямоугольник занимает фактическую мощность своего слоя.
         ax_desc.set_title(
             "Литологическое описание",
             fontsize=10,
             pad=10
         )
-
-        layer_count = len(display_layers)
-
         ax_desc.set_xlim(0, 1)
-
-        ax_desc.set_ylim(
-            layer_count,
-            0
-        )
-
+        ax_desc.set_ylim(float(total_depth), 0)
         ax_desc.set_xticks([])
-        ax_desc.set_yticks([])
+        ax_desc.tick_params(axis="y", left=False, labelleft=False)
 
-        # ---------------------------------------------
-        # Формирование описания каждого слоя
-        # ---------------------------------------------
-
-        for i, layer in enumerate(display_layers):
-
-            description_lines = []
+        # Формируем описание каждого слоя в порядке глубины.
+        for layer in display_layers:
+            top = float(layer.from_m)
+            bottom = float(layer.to_m)
+            thickness = max(0.0, bottom - top)
+            if thickness <= 0:
+                continue
 
             rock_ids = [
                 rock_id
                 for rock_id in layer.lithology_ids
                 if rock_id in lithology_name_by_id
             ]
-
             composition = layer.lithology_composition or {}
-
             conditions = layer.lithology_conditions or {}
 
-            # -----------------------------------------
-            # Основной литологический состав
-            # -----------------------------------------
+            # Основные породы перечисляются в одну строку.
+            # Значения характеристик добавляются непосредственно к названию.
+            rock_descriptions = []
+            for rock_id in rock_ids:
+                try:
+                    percentage = float(composition.get(rock_id, 0) or 0)
+                except (TypeError, ValueError):
+                    percentage = 0.0
+                if percentage <= 0:
+                    continue
 
-            description_lines.append(
-                "ОСНОВНОЙ СОСТАВ:"
-            )
+                rock_name = lithology_name_by_id[rock_id].lower()
+                rock_conditions = conditions.get(rock_id, {})
+                property_phrases = []
 
-            if rock_ids:
+                if isinstance(rock_conditions, dict):
+                    for property_id, value in rock_conditions.items():
+                        if value is None or value == "" or value == []:
+                            continue
 
-                for rock_id in rock_ids:
+                        property_data = condition_catalog.get(property_id, {})
+                        property_name = str(
+                            property_data.get("name", property_id)
+                        ).lower()
 
-                    percentage = float(
-                        composition.get(rock_id, 0)
-                    )
+                        if isinstance(value, (list, tuple, set)):
+                            value_text = ", ".join(str(item) for item in value if item)
+                        elif isinstance(value, dict):
+                            value_text = ", ".join(
+                                str(item) for item in value.values() if item
+                            )
+                        else:
+                            value_text = str(value)
 
-                    if percentage <= 0:
-                        continue
+                        if not value_text:
+                            continue
 
-                    rock_name = lithology_name_by_id[rock_id]
-
-                    description_lines.append(
-                        f"• {rock_name} — {percentage:g}%"
-                    )
-
-                    # Характеристики конкретной породы
-
-                    rock_conditions = conditions.get(
-                        rock_id,
-                        {}
-                    )
-
-                    if isinstance(rock_conditions, dict):
-
-                        for property_id, value in rock_conditions.items():
-
-                            property_data = condition_catalog.get(
-                                property_id,
-                                {}
+                        value_text = value_text.strip()
+                        # Эти значения являются готовыми описательными
+                        # прилагательными: "крупнозернистый", "тугопластичная".
+                        if property_id in {
+                            "grain_size",
+                            "consistency",
+                            "density_state",
+                            "weathering",
+                        }:
+                            property_phrases.append(value_text.lower())
+                        elif property_id == "cementation":
+                            property_phrases.append(
+                                f"{value_text.lower()} цементация"
+                            )
+                        else:
+                            property_phrases.append(
+                                f"{property_name}: {value_text.lower()}"
                             )
 
-                            property_name = property_data.get(
-                                "name",
-                                property_id
-                            )
+                rock_text = rock_name
+                if property_phrases:
+                    rock_text += " " + ", ".join(property_phrases)
+                rock_text += f" ({percentage:g}%)"
+                rock_descriptions.append(rock_text)
 
-                            description_lines.append(
-                                f"  {property_name}: {value}"
-                            )
-
+            description_lines = []
+            if rock_descriptions:
+                description_lines.append("; ".join(rock_descriptions))
             else:
+                description_lines.append("Литологический состав не указан")
 
+            # Дополнительные особенности сохраняются в описании,
+            # но не меняют вертикальную высоту основного слоя.
+            inclusions = conditions.get("__inclusions__", [])
+            inclusion_descriptions = []
+            for inclusion in inclusions:
+                if not isinstance(inclusion, dict):
+                    continue
+                inclusion_name = inclusion_name_by_id.get(
+                    inclusion.get("id"),
+                    inclusion.get("id", "Неизвестное включение")
+                )
+                host_name = lithology_name_by_id.get(
+                    inclusion.get("host_rock_id"), ""
+                )
+                fraction_name = fraction_name_by_id.get(
+                    inclusion.get("fraction_id"), ""
+                )
+                inclusion_text = inclusion_name
+                if fraction_name:
+                    inclusion_text += f" ({fraction_name})"
+                if host_name:
+                    inclusion_text += f" в породе: {host_name}"
+                inclusion_descriptions.append(inclusion_text)
+
+            if inclusion_descriptions:
                 description_lines.append(
-                    "Литологический состав не указан"
+                    "Примеси и включения: " + "; ".join(inclusion_descriptions)
                 )
 
-            # -----------------------------------------
-            # Обломочные включения и примеси
-            # -----------------------------------------
-
-            inclusions = conditions.get(
-                "__inclusions__",
-                []
+            interbeds = conditions.get("__interbeds__", [])
+            interbed_descriptions = []
+            sorted_interbeds = sorted(
+                [item for item in interbeds if isinstance(item, dict)],
+                key=lambda item: float(item.get("from_m", 0) or 0)
             )
+            for interbed in sorted_interbeds:
+                interbed_rock_name = lithology_name_by_id.get(
+                    interbed.get("lithology_id"),
+                    interbed.get("lithology_id", "Неизвестная порода")
+                )
+                structure_name = interbed_structure_names.get(
+                    interbed.get("structure_id"),
+                    "Прослой / линза"
+                )
+                interbed_from = float(interbed.get("from_m", 0) or 0)
+                interbed_to = float(interbed.get("to_m", 0) or 0)
+                interbed_text = (
+                    f"{structure_name.lower()}: {interbed_rock_name.lower()} "
+                    f"{interbed_from:.2f}–{interbed_to:.2f} м"
+                )
+                host_rock_name = lithology_name_by_id.get(
+                    interbed.get("host_rock_id"), ""
+                )
+                if host_rock_name:
+                    interbed_text += f" в породе: {host_rock_name.lower()}"
+                interbed_descriptions.append(interbed_text)
 
-            host_inclusions = [
-                item
-                for item in inclusions
-                if isinstance(item, dict)
-            ]
-
-            if host_inclusions:
-
-                description_lines.append("")
+            if interbed_descriptions:
                 description_lines.append(
-                    "ПРИМЕСИ И ВКЛЮЧЕНИЯ:"
+                    "Прослои и линзы: " + "; ".join(interbed_descriptions)
                 )
 
-                for inclusion in host_inclusions:
-
-                    inclusion_name = inclusion_name_by_id.get(
-                        inclusion.get("id"),
-                        inclusion.get("id", "Неизвестное включение")
-                    )
-
-                    host_name = lithology_name_by_id.get(
-                        inclusion.get("host_rock_id"),
-                        ""
-                    )
-
-                    fraction_id = inclusion.get("fraction_id")
-
-                    fraction_name = fraction_name_by_id.get(
-                        fraction_id,
-                        ""
-                    )
-
-                    inclusion_text = inclusion_name
-
-                    if fraction_name:
-                        inclusion_text += (
-                            f" ({fraction_name})"
-                        )
-
-                    if host_name:
-                        inclusion_text += (
-                            f" — в породе: {host_name}"
-                        )
-
-                    description_lines.append(
-                        f"• {inclusion_text}"
-                    )
-
-            # -----------------------------------------
-            # Прослои и линзы
-            # -----------------------------------------
-
-            interbeds = conditions.get(
-                "__interbeds__",
-                []
-            )
-
-            if interbeds:
-
-                description_lines.append("")
-                description_lines.append(
-                    "ПРОСЛОИ И ЛИНЗЫ:"
-                )
-
-                sorted_interbeds = sorted(
-                    [
-                        item
-                        for item in interbeds
-                        if isinstance(item, dict)
-                    ],
-                    key=lambda item: float(
-                        item.get("from_m", 0)
-                    )
-                )
-
-                for interbed in sorted_interbeds:
-
-                    interbed_rock_name = lithology_name_by_id.get(
-                        interbed.get("lithology_id"),
-                        interbed.get("lithology_id", "Неизвестная порода")
-                    )
-
-                    host_rock_name = lithology_name_by_id.get(
-                        interbed.get("host_rock_id"),
-                        ""
-                    )
-
-                    structure_id = interbed.get(
-                        "structure_id"
-                    )
-
-                    structure_name = interbed_structure_names.get(
-                        structure_id,
-                        "Прослой / линза"
-                    )
-
-                    interbed_from = float(
-                        interbed.get("from_m", 0)
-                    )
-
-                    interbed_to = float(
-                        interbed.get("to_m", 0)
-                    )
-
-                    description_lines.append(
-                        f"• {structure_name}: {interbed_rock_name}"
-                    )
-
-                    description_lines.append(
-                        f"  {interbed_from:.2f}–{interbed_to:.2f} м"
-                    )
-
-                    if host_rock_name:
-
-                        description_lines.append(
-                            f"  Основная порода: {host_rock_name}"
-                        )
-
-            # -----------------------------------------
-            # Границы строки описания
-            # -----------------------------------------
-
+            # Границы описания точно совпадают с кровлей и подошвой слоя.
             row_rect = patches.Rectangle(
-                (0, i),
+                (0, top),
                 1,
-                1,
+                thickness,
                 facecolor="#FFFFFF",
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
             )
-
             ax_desc.add_patch(row_rect)
 
-            # -----------------------------------------
-            # Вывод текстового описания
-            # -----------------------------------------
-
-            description_text = "\n".join(
-                description_lines
+            description_text = "\\n".join(description_lines)
+            # Размер шрифта немного уменьшается для тонких интервалов.
+            fontsize = min(
+                7.0,
+                max(4.5, 7.0 * (thickness / 30.0) ** 0.25)
             )
-
             ax_desc.text(
                 0.025,
-                i + 0.5,
+                top + thickness / 2,
                 description_text,
                 ha="left",
                 va="center",
-                fontsize=7,
+                fontsize=fontsize,
                 color="black",
                 wrap=True,
+                clip_on=True,
                 zorder=2
             )
-        # ---------------------------------------------
+
         # Общая шкала глубин
         # ---------------------------------------------
 
