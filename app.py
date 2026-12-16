@@ -3376,23 +3376,42 @@ if st.session_state["gtn_active_section"] == "geology":
                 else f"Слой {i + 1}"
             )
 
-            with st.expander(
-                f"Интервал {i + 1}  ·  {layer_title}  ·  "
-                f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м",
-                expanded=False
-            ):
+            with st.container(border=True):
 
-                if st.button(
-                    "🗑 Удалить этот интервал",
-                    key=f"geo_delete_layer_{layer_id}",
-                    use_container_width=True
-                ):
-                    st.session_state["geology_layers"] = [
-                        item
-                        for item in st.session_state["geology_layers"]
-                        if item.get("id") != layer_id
-                    ]
-                    st.rerun()
+                title_col, toggle_col, delete_col = st.columns(
+                    [5.5, 1.5, 1],
+                    gap="small"
+                )
+
+                with title_col:
+                    st.markdown(
+                        f"### Интервал {i + 1}  ·  {layer_title}  ·  "
+                        f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
+                    )
+
+                expanded_key = f"geo_layer_expanded_{layer_id}"
+                with toggle_col:
+                    st.checkbox(
+                        "Раскрыть",
+                        key=expanded_key,
+                        value=st.session_state.get(expanded_key, False)
+                    )
+
+                with delete_col:
+                    if st.button(
+                        "Удалить",
+                        key=f"geo_delete_layer_{layer_id}",
+                        use_container_width=True
+                    ):
+                        st.session_state["geology_layers"] = [
+                            item
+                            for item in st.session_state["geology_layers"]
+                            if item.get("id") != layer_id
+                        ]
+                        st.rerun()
+
+                if not st.session_state.get(expanded_key, False):
+                    continue
 
                 with st.expander("Паспорт интервала", expanded=True):
                     col1, col2 = st.columns(2)
