@@ -4267,7 +4267,7 @@ if st.session_state["gtn_active_section"] == "geology":
                 edited_lithology_conditions["__interbeds__"] = (
                     edited_interbeds
                 )
-undefined                # Обновляем состав слоя
+                # Обновляем состав слоя
 
                 layer["lithology_composition"] = (
                     edited_lithology_composition
