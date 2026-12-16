@@ -1930,528 +1930,347 @@ if st.session_state["gtn_active_section"] == "construction":
 
                 st.markdown("**Параметры конструкции**")
 
-                col1, col2 = st.columns(2)
+                with st.expander("Паспорт интервала", expanded=True):
+                    col1, col2 = st.columns(2)
 
-                with col1:
-                    filter_types_key = f"filter_types_{filter_id}"
+                    with col1:
+                        filter_types_key = f"filter_types_{filter_id}"
 
-                    if filter_types_key not in st.session_state:
-                        st.session_state[filter_types_key] = (
-                            filter_item.get("filter_types", ["screen"])
+                        if filter_types_key not in st.session_state:
+                            st.session_state[filter_types_key] = (
+                                filter_item.get("filter_types", ["screen"])
+                            )
+
+                        selected_types = st.multiselect(
+                            "Конструкция фильтра",
+                            options=list(FILTER_TYPES.keys()),
+                            format_func=lambda x: FILTER_TYPES[x],
+                            key=filter_types_key
                         )
 
-                    selected_types = st.multiselect(
-                        "Конструкция фильтра",
-                        options=list(FILTER_TYPES.keys()),
-                        format_func=lambda x: FILTER_TYPES[x],
-                        key=filter_types_key
+                    with col2:
+                        perforation_method = st.selectbox(
+                            "Способ перфорации",
+                            options=list(PERFORATION_METHODS.keys()),
+                            format_func=lambda x: PERFORATION_METHODS[x],
+                            index=list(PERFORATION_METHODS.keys()).index(
+                                filter_item.get("perforation_method", "none")
+                            ),
+                            key=f"filter_perforation_{filter_id}"
+                        )
+
+                    installation_method = st.text_input(
+                        "Метод установки / выполнения работ",
+                        value=filter_item.get("installation_method", ""),
+                        key=f"filter_installation_{filter_id}",
+                        placeholder="Например: перфорация после спуска колонны"
                     )
 
-                with col2:
-                    perforation_method = st.selectbox(
-                        "Способ перфорации",
-                        options=list(PERFORATION_METHODS.keys()),
-                        format_func=lambda x: PERFORATION_METHODS[x],
-                        index=list(PERFORATION_METHODS.keys()).index(
-                            filter_item.get("perforation_method", "none")
-                        ),
-                        key=f"filter_perforation_{filter_id}"
+                else:
+                    st.info(
+                        "Отстойник не требует выбора конструкции фильтра."
                     )
 
-                installation_method = st.text_input(
-                    "Метод установки / выполнения работ",
-                    value=filter_item.get("installation_method", ""),
-                    key=f"filter_installation_{filter_id}",
-                    placeholder="Например: перфорация после спуска колонны"
+                description = st.text_area(
+                    "Примечания",
+                    value=filter_item.get("description", ""),
+                    key=f"filter_description_{filter_id}",
+                    height=80
                 )
 
-            else:
-                st.info(
-                    "Отстойник не требует выбора конструкции фильтра."
-                )
+                # Краткая информация об интервале
+                if to_m > from_m:
+                    st.caption(
+                        f"Длина участка: {to_m - from_m:g} м"
+                    )
+                else:
+                    st.warning(
+                        "Конец участка должен быть глубже его начала."
+                    )
 
-            description = st.text_area(
-                "Примечания",
-                value=filter_item.get("description", ""),
-                key=f"filter_description_{filter_id}",
-                height=80
-            )
+                st.markdown("---")
 
-            # Краткая информация об интервале
-            if to_m > from_m:
-                st.caption(
-                    f"Длина участка: {to_m - from_m:g} м"
-                )
-            else:
-                st.warning(
-                    "Конец участка должен быть глубже его начала."
-                )
+                if st.button(
+                    "🗑 Удалить участок",
+                    key=f"filter_delete_{filter_id}",
+                    use_container_width=True
+                ):
+                    st.session_state["well_filters"] = [
+                        item
+                        for item in st.session_state["well_filters"]
+                        if item["id"] != filter_id
+                    ]
+                    st.rerun()
 
-            st.markdown("---")
+                filter_data.append({
+                    "id": filter_id,
+                    "section_type": section_type,
+                    "filter_types": selected_types,
+                    "from_m": from_m,
+                    "to_m": to_m,
+                    "perforation_method": perforation_method,
+                    "installation_method": installation_method,
+                    "description": description
+                })
 
-            if st.button(
-                "🗑 Удалить участок",
-                key=f"filter_delete_{filter_id}",
-                use_container_width=True
-            ):
-                st.session_state["well_filters"] = [
-                    item
-                    for item in st.session_state["well_filters"]
-                    if item["id"] != filter_id
-                ]
-                st.rerun()
+        # Сохраняем актуальные значения
+        st.session_state["well_filters"] = filter_data
 
-            filter_data.append({
-                "id": filter_id,
-                "section_type": section_type,
-                "filter_types": selected_types,
-                "from_m": from_m,
-                "to_m": to_m,
-                "perforation_method": perforation_method,
-                "installation_method": installation_method,
-                "description": description
-            })
+        st.markdown("")
 
-    # Сохраняем актуальные значения
-    st.session_state["well_filters"] = filter_data
-
-    st.markdown("")
-
-    if st.button(
-        "➕ Добавить фильтровый участок",
-        use_container_width=True,
-    ):
-        new_id = st.session_state["next_filter_id"]
-
-        st.session_state["well_filters"].append({
-            "id": new_id,
-            "section_type": "filter",
-            "filter_types": ["screen"],
-            "from_m": 0.0,
-            "to_m": 100.0,
-            "perforation_method": "none",
-            "installation_method": "",
-            "description": ""
-        })
-
-        st.session_state["next_filter_id"] += 1
-        st.rerun()
-
-    # Проверка введённых участков
-    valid_filters = []
-
-    for i, item in enumerate(filter_data):
-        try:
-            filter_kwargs = {
-                key: value
-                for key, value in item.items()
-                if key != "id"
-            }
-
-            if (
-                item["section_type"] == "filter"
-                and not item["filter_types"]
-            ):
-                raise ValueError("Не выбран тип фильтра.")
-
-            filter_object = WellFilter(**filter_kwargs)
-
-            if filter_object.to_m > float(total_depth):
-                raise ValueError(
-                    "Участок выходит за проектную глубину."
-                )
-
-            valid_item = filter_object.to_dict()
-            valid_item["id"] = item["id"]
-
-            valid_filters.append(valid_item)
-
-        except Exception as e:
-            st.warning(f"Участок №{i + 1}: {e}")
-
-    # Расчёт массы обсадных колонн
-    # -------------------------------------------------
-
-    st.header("Расчёт массы обсадных колонн")
-
-    mass_results = []
-    mass_errors = []
-
-    for index, row in casings_df.iterrows():
-
-        # Пропускаем полностью пустые строки
-        if row.isna().all():
-            continue
-
-        try:
-            required_fields = [
-                "type",
-                "from_m",
-                "to_m",
-                "od_mm",
-                "wall_mm",
-                "connection_type",
-                "weight_kg_m"
-            ]
-
-            missing = [
-                field for field in required_fields
-                if pd.isna(row[field])
-            ]
-
-            if missing:
-                raise ValueError(
-                    "Не заполнены обязательные поля: "
-                    + ", ".join(missing)
-                )
-
-            pipe_lengths = row.get("pipe_lengths_m")
-
-            if not isinstance(pipe_lengths, (list, tuple)) or not pipe_lengths:
-                raise ValueError(
-                    "Не выбраны доступные длины труб."
-                )
-
-            depth = float(row["to_m"]) - float(row["from_m"])
-
-            connection = str(row["connection_type"])
-
-            coupling_weight = row.get("coupling_weight_kg")
-
-            if pd.isna(coupling_weight):
-                coupling_weight = None
-
-            casing_string = CasingString(
-                casing_type=str(row["type"]),
-                od_mm=int(row["od_mm"]),
-                wall_mm=float(row["wall_mm"]),
-                bit_mm=None,
-                depth_m=depth,
-                connection_type=connection,
-                pipe_lengths=pipe_lengths,
-                weight_kg_m=float(row["weight_kg_m"]),
-                coupling_weight_kg=coupling_weight
-            )
-
-            calculator = CasingWeightCalculator(
-                casing_string
-            )
-
-            result = calculator.calculate(
-                distribution=pipe_distribution
-            )
-            # Подсчитываем количество труб каждой длины
-            layout_counts = {}
-
-            for length in result["pipe_layout_m"]:
-                layout_counts[length] = (
-                    layout_counts.get(length, 0) + 1
-                )
-
-            layout_summary = ", ".join(
-                f"{length:g} м × {count} шт."
-                for length, count in sorted(
-                    layout_counts.items(),
-                    reverse=True
-                )
-            )
-            mass_results.append({
-                "Колонна": str(row["type"]),
-                "Группа прочности": (
-                    str(row["steel_grade"])
-                    if pd.notna(row["steel_grade"])
-                    else "Не указана"
-                ),
-                "Диаметр, мм": result["od_mm"],
-                "Толщина стенки, мм": result["wall_mm"],
-                "Интервал, м": (
-                    f"{float(row['from_m']):.1f}–"
-                    f"{float(row['to_m']):.1f}"
-                ),
-                "Длина, м": result["depth_m"],
-                "Количество труб": result["pipe_count"],
-                "Раскладка труб": layout_summary,
-                "Масса труб, кг": result["pipe_mass_kg"],
-                "Количество муфт": result["coupling_count"],
-                "Масса муфт, кг": (
-                    result["total_coupling_mass_kg"]
-                ),
-                "Общая масса, кг": result["total_mass_kg"],
-                "Расчёт завершён": (
-                    "Да" if result["calculation_complete"]
-                    else "Нет"
-                )
-            })
-
-            if result["warning"]:
-                mass_errors.append(
-                    f"{row['type']}: {result['warning']}"
-                )
-
-        except Exception as e:
-            mass_errors.append(
-                f"Строка {index + 1}: {e}"
-            )
-
-
-    if mass_results:
-
-        mass_df = pd.DataFrame(mass_results)
-
-        st.dataframe(
-            mass_df,
+        if st.button(
+            "➕ Добавить фильтровый участок",
             use_container_width=True,
-            hide_index=True
+        ):
+            new_id = st.session_state["next_filter_id"]
+
+            st.session_state["well_filters"].append({
+                "id": new_id,
+                "section_type": "filter",
+                "filter_types": ["screen"],
+                "from_m": 0.0,
+                "to_m": 100.0,
+                "perforation_method": "none",
+                "installation_method": "",
+                "description": ""
+            })
+
+            st.session_state["next_filter_id"] += 1
+            st.rerun()
+
+        # Проверка введённых участков
+        valid_filters = []
+
+        for i, item in enumerate(filter_data):
+            try:
+                filter_kwargs = {
+                    key: value
+                    for key, value in item.items()
+                    if key != "id"
+                }
+
+                if (
+                    item["section_type"] == "filter"
+                    and not item["filter_types"]
+                ):
+                    raise ValueError("Не выбран тип фильтра.")
+
+                filter_object = WellFilter(**filter_kwargs)
+
+                if filter_object.to_m > float(total_depth):
+                    raise ValueError(
+                        "Участок выходит за проектную глубину."
+                    )
+
+                valid_item = filter_object.to_dict()
+                valid_item["id"] = item["id"]
+
+                valid_filters.append(valid_item)
+
+            except Exception as e:
+                st.warning(f"Участок №{i + 1}: {e}")
+
+        # Расчёт массы обсадных колонн
+        # -------------------------------------------------
+
+        st.header("Расчёт массы обсадных колонн")
+
+        mass_results = []
+        mass_errors = []
+
+        for index, row in casings_df.iterrows():
+
+            # Пропускаем полностью пустые строки
+            if row.isna().all():
+                continue
+
+            try:
+                required_fields = [
+                    "type",
+                    "from_m",
+                    "to_m",
+                    "od_mm",
+                    "wall_mm",
+                    "connection_type",
+                    "weight_kg_m"
+                ]
+
+                missing = [
+                    field for field in required_fields
+                    if pd.isna(row[field])
+                ]
+
+                if missing:
+                    raise ValueError(
+                        "Не заполнены обязательные поля: "
+                        + ", ".join(missing)
+                    )
+
+                pipe_lengths = row.get("pipe_lengths_m")
+
+                if not isinstance(pipe_lengths, (list, tuple)) or not pipe_lengths:
+                    raise ValueError(
+                        "Не выбраны доступные длины труб."
+                    )
+
+                depth = float(row["to_m"]) - float(row["from_m"])
+
+                connection = str(row["connection_type"])
+
+                coupling_weight = row.get("coupling_weight_kg")
+
+                if pd.isna(coupling_weight):
+                    coupling_weight = None
+
+                casing_string = CasingString(
+                    casing_type=str(row["type"]),
+                    od_mm=int(row["od_mm"]),
+                    wall_mm=float(row["wall_mm"]),
+                    bit_mm=None,
+                    depth_m=depth,
+                    connection_type=connection,
+                    pipe_lengths=pipe_lengths,
+                    weight_kg_m=float(row["weight_kg_m"]),
+                    coupling_weight_kg=coupling_weight
+                )
+
+                calculator = CasingWeightCalculator(
+                    casing_string
+                )
+
+                result = calculator.calculate(
+                    distribution=pipe_distribution
+                )
+                # Подсчитываем количество труб каждой длины
+                layout_counts = {}
+
+                for length in result["pipe_layout_m"]:
+                    layout_counts[length] = (
+                        layout_counts.get(length, 0) + 1
+                    )
+
+                layout_summary = ", ".join(
+                    f"{length:g} м × {count} шт."
+                    for length, count in sorted(
+                        layout_counts.items(),
+                        reverse=True
+                    )
+                )
+                mass_results.append({
+                    "Колонна": str(row["type"]),
+                    "Группа прочности": (
+                        str(row["steel_grade"])
+                        if pd.notna(row["steel_grade"])
+                        else "Не указана"
+                    ),
+                    "Диаметр, мм": result["od_mm"],
+                    "Толщина стенки, мм": result["wall_mm"],
+                    "Интервал, м": (
+                        f"{float(row['from_m']):.1f}–"
+                        f"{float(row['to_m']):.1f}"
+                    ),
+                    "Длина, м": result["depth_m"],
+                    "Количество труб": result["pipe_count"],
+                    "Раскладка труб": layout_summary,
+                    "Масса труб, кг": result["pipe_mass_kg"],
+                    "Количество муфт": result["coupling_count"],
+                    "Масса муфт, кг": (
+                        result["total_coupling_mass_kg"]
+                    ),
+                    "Общая масса, кг": result["total_mass_kg"],
+                    "Расчёт завершён": (
+                        "Да" if result["calculation_complete"]
+                        else "Нет"
+                    )
+                })
+
+                if result["warning"]:
+                    mass_errors.append(
+                        f"{row['type']}: {result['warning']}"
+                    )
+
+            except Exception as e:
+                mass_errors.append(
+                    f"Строка {index + 1}: {e}"
+                )
+
+
+        if mass_results:
+
+            mass_df = pd.DataFrame(mass_results)
+
+            st.dataframe(
+                mass_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            complete_results = [
+                item for item in mass_results
+                if item["Расчёт завершён"] == "Да"
+            ]
+
+            total_mass = sum(
+                item["Общая масса, кг"]
+                for item in complete_results
+            )
+
+            if complete_results:
+                st.metric(
+                    "Суммарная масса обсадных колонн",
+                    f"{total_mass:,.1f} кг".replace(",", " ")
+                )
+
+            if mass_errors:
+                for error in mass_errors:
+                    st.warning(error)
+
+        else:
+            st.info(
+                "Заполните параметры обсадных колонн "
+                "для расчёта их массы."
+            )
+
+
+        # -------------------------------------------------
+        # РАСЧЁТ ЦЕМЕНТИРОВАНИЯ ОБСАДНЫХ КОЛОНН
+        # -------------------------------------------------
+
+        st.divider()
+        st.header("Расчёт цементирования обсадных колонн")
+
+        st.caption(
+            "Расчёт геометрического объёма цемента "
+            "в открытом стволе и межтрубном пространстве."
         )
 
-        complete_results = [
-            item for item in mass_results
-            if item["Расчёт завершён"] == "Да"
+        st.info(
+            "Упрощённая геометрическая модель. "
+            "Кавернозность, коэффициент запаса "
+            "и технологические потери пока не учитываются."
+        )
+        cement_results = []
+
+        cement_casings = [
+            row for row in casing_rows
+            if (
+                row.get("from_m") is not None
+                and float(row["from_m"]) <= 0.001
+                and row.get("od_mm") is not None
+                and row.get("wall_mm") is not None
+            )
         ]
 
-        total_mass = sum(
-            item["Общая масса, кг"]
-            for item in complete_results
-        )
-
-        if complete_results:
-            st.metric(
-                "Суммарная масса обсадных колонн",
-                f"{total_mass:,.1f} кг".replace(",", " ")
-            )
-
-        if mass_errors:
-            for error in mass_errors:
-                st.warning(error)
-
-    else:
-        st.info(
-            "Заполните параметры обсадных колонн "
-            "для расчёта их массы."
-        )
-
-
-    # -------------------------------------------------
-    # РАСЧЁТ ЦЕМЕНТИРОВАНИЯ ОБСАДНЫХ КОЛОНН
-    # -------------------------------------------------
-
-    st.divider()
-    st.header("Расчёт цементирования обсадных колонн")
-
-    st.caption(
-        "Расчёт геометрического объёма цемента "
-        "в открытом стволе и межтрубном пространстве."
-    )
-
-    st.info(
-        "Упрощённая геометрическая модель. "
-        "Кавернозность, коэффициент запаса "
-        "и технологические потери пока не учитываются."
-    )
-    cement_results = []
-
-    cement_casings = [
-        row for row in casing_rows
-        if (
-            row.get("from_m") is not None
-            and float(row["from_m"]) <= 0.001
-            and row.get("od_mm") is not None
-            and row.get("wall_mm") is not None
-        )
-    ]
-
-    if not cement_casings:
-
-        st.info(
-            "Добавьте заполненные обсадные колонны, "
-            "начинающиеся от устья."
-        )
-
-    elif not all(
-        row.get("drilling_check_valid", False)
-        for row in cement_casings
-    ):
-
-        st.warning(
-            "Сначала устраните ошибки совместимости "
-            "обсадных колонн с интервалами бурения."
-        )
-
-    else:
-
-        try:
-
-            diagnostic_depth = max(
-                float(row["to_m"])
-                for row in casing_rows
-            )
-
-            cement_well = Well(
-                casings=casing_rows,
-                total_depth=diagnostic_depth,
-                filters=[]
-            )
-
-            cement_calculator = GTNCalculator(
-                well=cement_well,
-                geology=[],
-                bit_sizes=cfg.get("bit_sizes", {}),
-                cavernosity=1.0,
-                safety_factor=1.0
-            )
-
-            cement_results = (
-                cement_calculator.calculate_cement_geometry_volumes()
-            )
-
-            if not cement_results:
-
-                st.warning(
-                    "Не удалось сформировать интервалы цементирования."
-                )
-
-            else:
-
-                summary_rows = []
-                geometry_rows = []
-
-                for item in cement_results:
-
-                    summary_rows.append({
-                        "Обсадная колонна": item["col"],
-                        "Интервал цементирования, м": (
-                            f'{item["from_m"]:g}–'
-                            f'{item["to_m"]:g}'
-                        ),
-                        "Открытый ствол, м³": round(
-                            item["open_hole_volume_m3"], 3
-                        ),
-                        "Межтрубное пространство, м³": round(
-                            item["annular_volume_m3"], 3
-                        ),
-                        "Общий объём, м³": round(
-                            item["total_volume_m3"], 3
-                        )
-                    })
-
-                    for section in item["sections"]:
-
-                        geometry_rows.append({
-                            "Колонна": item["col"],
-                            "От, м": section["from_m"],
-                            "До, м": section["to_m"],
-                            "Длина, м": section["length_m"],
-                            "Пространство": (
-                                "Затрубное"
-                                if section["space_type"] == "open_hole"
-                                else "Межтрубное"
-                            ),
-                            "Наружный диаметр, мм": (
-                                section["outer_diameter_mm"]
-                            ),
-                            "Внутренний диаметр, мм": (
-                                section["inner_diameter_mm"]
-                            ),
-                            "Предыдущая колонна": (
-                                section["previous_casing"] or "—"
-                            ),
-                            "Диаметр долота, мм": (
-                                section["bit_mm"]
-                                if section["bit_mm"] is not None
-                                else "—"
-                            )
-                        })
-
-                cement_summary_df = pd.DataFrame(summary_rows)
-
-                st.subheader("Сводная таблица цементирования")
-
-                st.dataframe(
-                    cement_summary_df,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-                total_cement_volume = sum(
-                    item["total_volume_m3"]
-                    for item in cement_results
-                )
-
-                total_open_volume = sum(
-                    item["open_hole_volume_m3"]
-                    for item in cement_results
-                )
-
-                total_annular_volume = sum(
-                    item["annular_volume_m3"]
-                    for item in cement_results
-                )
-
-                metric1, metric2, metric3 = st.columns(3)
-
-                with metric1:
-                    st.metric(
-                        "Общий объём цемента",
-                        f"{total_cement_volume:.3f} м³"
-                    )
-
-                with metric2:
-                    st.metric(
-                        "Открытый ствол",
-                        f"{total_open_volume:.3f} м³"
-                    )
-
-                with metric3:
-                    st.metric(
-                        "Межтрубное пространство",
-                        f"{total_annular_volume:.3f} м³"
-                    )
-
-                st.subheader("Детализация геометрических участков")
-
-                geometry_df = pd.DataFrame(geometry_rows)
-
-                st.dataframe(
-                    geometry_df,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-                st.caption(
-                    "Внутренние диаметры обсадных колонн "
-                    "определяются геометрически: OD − 2 × толщина стенки."
-                )
-
-        except Exception as e:
-
-            st.error(
-                f"Ошибка расчёта цементирования: {e}"
-            )
-
-    # -------------------------------------------------
-    # КОНЕЦ РАСЧЁТА ЦЕМЕНТИРОВАНИЯ
-    # -------------------------------------------------
-
-
-
-    # -------------------------------------------------
-    # Определение расположения фильтровых участков
-    # -------------------------------------------------
-
-    filter_locations = []
-
-    if valid_filters:
-
-        if not casing_rows:
+        if not cement_casings:
 
             st.info(
-                "Добавьте обсадные колонны "
-                "для определения расположения фильтров."
+                "Добавьте заполненные обсадные колонны, "
+                "начинающиеся от устья."
             )
 
         elif not all(
             row.get("drilling_check_valid", False)
-            for row in casing_rows
+            for row in cement_casings
         ):
 
             st.warning(
@@ -2463,437 +2282,695 @@ if st.session_state["gtn_active_section"] == "construction":
 
             try:
 
-                filter_well = Well(
+                diagnostic_depth = max(
+                    float(row["to_m"])
+                    for row in casing_rows
+                )
+
+                cement_well = Well(
                     casings=casing_rows,
-                    total_depth=float(total_depth),
-                    filters=valid_filters
+                    total_depth=diagnostic_depth,
+                    filters=[]
                 )
 
-                filter_locations = (
-                    filter_well.get_filter_locations()
+                cement_calculator = GTNCalculator(
+                    well=cement_well,
+                    geology=[],
+                    bit_sizes=cfg.get("bit_sizes", {}),
+                    cavernosity=1.0,
+                    safety_factor=1.0
                 )
 
-            except Exception as e:
-
-                st.warning(
-                    f"Ошибка определения расположения фильтров: {e}"
+                cement_results = (
+                    cement_calculator.calculate_cement_geometry_volumes()
                 )
 
-    # -------------------------------------------------
-    # Таблица расположения фильтровых участков
-    # -------------------------------------------------
+                if not cement_results:
 
-    if filter_locations:
-
-        st.subheader("Расположение фильтровых участков")
-
-        location_rows = []
-
-        for filter_data in filter_locations:
-
-            filter_name = (
-                "Отстойник"
-                if filter_data["section_type"] == "sump"
-                else "Фильтр"
-            )
-
-            filter_types_text = ", ".join(
-                FILTER_TYPES.get(item, item)
-                for item in filter_data["filter_types"]
-            ) if filter_data["filter_types"] else "—"
-
-            for section in filter_data["sections"]:
-
-                if section["location_type"] == "open_hole":
-
-                    location_name = "Открытый ствол"
+                    st.warning(
+                        "Не удалось сформировать интервалы цементирования."
+                    )
 
                 else:
 
-                    casing_names = []
+                    summary_rows = []
+                    geometry_rows = []
 
-                    for casing in section["casings"]:
-                        casing_names.append(
-                            casing["name"]
+                    for item in cement_results:
+
+                        summary_rows.append({
+                            "Обсадная колонна": item["col"],
+                            "Интервал цементирования, м": (
+                                f'{item["from_m"]:g}–'
+                                f'{item["to_m"]:g}'
+                            ),
+                            "Открытый ствол, м³": round(
+                                item["open_hole_volume_m3"], 3
+                            ),
+                            "Межтрубное пространство, м³": round(
+                                item["annular_volume_m3"], 3
+                            ),
+                            "Общий объём, м³": round(
+                                item["total_volume_m3"], 3
+                            )
+                        })
+
+                        for section in item["sections"]:
+
+                            geometry_rows.append({
+                                "Колонна": item["col"],
+                                "От, м": section["from_m"],
+                                "До, м": section["to_m"],
+                                "Длина, м": section["length_m"],
+                                "Пространство": (
+                                    "Затрубное"
+                                    if section["space_type"] == "open_hole"
+                                    else "Межтрубное"
+                                ),
+                                "Наружный диаметр, мм": (
+                                    section["outer_diameter_mm"]
+                                ),
+                                "Внутренний диаметр, мм": (
+                                    section["inner_diameter_mm"]
+                                ),
+                                "Предыдущая колонна": (
+                                    section["previous_casing"] or "—"
+                                ),
+                                "Диаметр долота, мм": (
+                                    section["bit_mm"]
+                                    if section["bit_mm"] is not None
+                                    else "—"
+                                )
+                            })
+
+                    cement_summary_df = pd.DataFrame(summary_rows)
+
+                    st.subheader("Сводная таблица цементирования")
+
+                    st.dataframe(
+                        cement_summary_df,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                    total_cement_volume = sum(
+                        item["total_volume_m3"]
+                        for item in cement_results
+                    )
+
+                    total_open_volume = sum(
+                        item["open_hole_volume_m3"]
+                        for item in cement_results
+                    )
+
+                    total_annular_volume = sum(
+                        item["annular_volume_m3"]
+                        for item in cement_results
+                    )
+
+                    metric1, metric2, metric3 = st.columns(3)
+
+                    with metric1:
+                        st.metric(
+                            "Общий объём цемента",
+                            f"{total_cement_volume:.3f} м³"
                         )
 
-                    location_name = "; ".join(casing_names)
+                    with metric2:
+                        st.metric(
+                            "Открытый ствол",
+                            f"{total_open_volume:.3f} м³"
+                        )
 
-                location_rows.append({
-                    "Тип участка": filter_name,
-                    "Тип фильтра": filter_types_text,
-                    "Начало, м": section["from_m"],
-                    "Конец, м": section["to_m"],
-                    "Длина, м": section["length_m"],
-                    "Расположение": location_name
+                    with metric3:
+                        st.metric(
+                            "Межтрубное пространство",
+                            f"{total_annular_volume:.3f} м³"
+                        )
+
+                    st.subheader("Детализация геометрических участков")
+
+                    geometry_df = pd.DataFrame(geometry_rows)
+
+                    st.dataframe(
+                        geometry_df,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                    st.caption(
+                        "Внутренние диаметры обсадных колонн "
+                        "определяются геометрически: OD − 2 × толщина стенки."
+                    )
+
+            except Exception as e:
+
+                st.error(
+                    f"Ошибка расчёта цементирования: {e}"
+                )
+
+        # -------------------------------------------------
+        # КОНЕЦ РАСЧЁТА ЦЕМЕНТИРОВАНИЯ
+        # -------------------------------------------------
+
+
+
+        # -------------------------------------------------
+        # Определение расположения фильтровых участков
+        # -------------------------------------------------
+
+        filter_locations = []
+
+        if valid_filters:
+
+            if not casing_rows:
+
+                st.info(
+                    "Добавьте обсадные колонны "
+                    "для определения расположения фильтров."
+                )
+
+            elif not all(
+                row.get("drilling_check_valid", False)
+                for row in casing_rows
+            ):
+
+                st.warning(
+                    "Сначала устраните ошибки совместимости "
+                    "обсадных колонн с интервалами бурения."
+                )
+
+            else:
+
+                try:
+
+                    filter_well = Well(
+                        casings=casing_rows,
+                        total_depth=float(total_depth),
+                        filters=valid_filters
+                    )
+
+                    filter_locations = (
+                        filter_well.get_filter_locations()
+                    )
+
+                except Exception as e:
+
+                    st.warning(
+                        f"Ошибка определения расположения фильтров: {e}"
+                    )
+
+        # -------------------------------------------------
+        # Таблица расположения фильтровых участков
+        # -------------------------------------------------
+
+        if filter_locations:
+
+            st.subheader("Расположение фильтровых участков")
+
+            location_rows = []
+
+            for filter_data in filter_locations:
+
+                filter_name = (
+                    "Отстойник"
+                    if filter_data["section_type"] == "sump"
+                    else "Фильтр"
+                )
+
+                filter_types_text = ", ".join(
+                    FILTER_TYPES.get(item, item)
+                    for item in filter_data["filter_types"]
+                ) if filter_data["filter_types"] else "—"
+
+                for section in filter_data["sections"]:
+
+                    if section["location_type"] == "open_hole":
+
+                        location_name = "Открытый ствол"
+
+                    else:
+
+                        casing_names = []
+
+                        for casing in section["casings"]:
+                            casing_names.append(
+                                casing["name"]
+                            )
+
+                        location_name = "; ".join(casing_names)
+
+                    location_rows.append({
+                        "Тип участка": filter_name,
+                        "Тип фильтра": filter_types_text,
+                        "Начало, м": section["from_m"],
+                        "Конец, м": section["to_m"],
+                        "Длина, м": section["length_m"],
+                        "Расположение": location_name
+                    })
+
+            if location_rows:
+
+                location_df = pd.DataFrame(location_rows)
+
+                st.dataframe(
+                    location_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+
+        # -------------------------------------------------
+
+
+        # 
+        # -------------------------------------------------
+        # ГРАФИЧЕСКАЯ СХЕМА КОНСТРУКЦИИ СКВАЖИНЫ
+        # -------------------------------------------------
+
+        if casing_rows:
+
+            import matplotlib.pyplot as plt
+            import matplotlib.patches as patches
+
+            st.divider()
+            st.subheader("Графическая схема конструкции скважины")
+
+            fig, ax = plt.subplots(figsize=(8, 10))
+
+            # -------------------------------------------------
+            # ОПРЕДЕЛЕНИЕ ОТКРЫТЫХ ИНТЕРВАЛОВ
+            # -------------------------------------------------
+
+            tolerance = 0.001
+            open_hole_sections = []
+            open_hole_unresolved = []
+            open_hole_ambiguous = []
+
+            # Собираем все границы бурения и обсадки
+            boundaries = {
+                0.0,
+                float(total_depth)
+            }
+
+            for drilling in drilling_results:
+
+                drill_from = float(drilling["from_m"])
+                drill_to = float(drilling["to_m"])
+
+                if drill_to <= drill_from:
+                    continue
+
+                boundaries.add(max(0.0, drill_from))
+                boundaries.add(min(float(total_depth), drill_to))
+
+            for casing in casing_rows:
+
+                if (
+                    casing.get("from_m") is None
+                    or casing.get("to_m") is None
+                ):
+                    continue
+
+                boundaries.add(float(casing["from_m"]))
+                boundaries.add(float(casing["to_m"]))
+
+            boundaries = sorted(
+                depth for depth in boundaries
+                if 0 <= depth <= float(total_depth)
+            )
+
+            # Проверяем каждый элементарный интервал
+            for i in range(len(boundaries) - 1):
+
+                section_from = boundaries[i]
+                section_to = boundaries[i + 1]
+
+                if section_to - section_from <= tolerance:
+                    continue
+
+                middle_depth = (
+                    section_from + section_to
+                ) / 2
+
+                # Есть ли обсадная колонна на этом участке
+                active_casings = [
+                    casing
+                    for casing in casing_rows
+                    if (
+                        float(casing["from_m"]) <= middle_depth
+                        < float(casing["to_m"])
+                    )
+                ]
+
+                # Обсаженные участки не являются открытым стволом
+                if active_casings:
+                    continue
+
+                # Ищем соответствующий интервал бурения
+                active_drilling = [
+                    drilling
+                    for drilling in drilling_results
+                    if (
+                        float(drilling["from_m"]) <= middle_depth
+                        < float(drilling["to_m"])
+                    )
+                ]
+
+                if len(active_drilling) > 1:
+
+                    open_hole_ambiguous.append(
+                        (section_from, section_to)
+                    )
+                    continue
+
+                if len(active_drilling) == 0:
+
+                    open_hole_unresolved.append(
+                        (section_from, section_to)
+                    )
+                    continue
+
+                drilling = active_drilling[0]
+                bit_mm = drilling.get("bit_mm")
+
+                if bit_mm is None or float(bit_mm) <= 0:
+
+                    open_hole_unresolved.append(
+                        (section_from, section_to)
+                    )
+                    continue
+
+                open_hole_sections.append({
+                    "from_m": section_from,
+                    "to_m": section_to,
+                    "bit_mm": float(bit_mm),
+                    "pass_name": drilling["pass_name"]
                 })
 
-        if location_rows:
+            # Сообщения о проблемных интервалах
+            if open_hole_ambiguous:
 
-            location_df = pd.DataFrame(location_rows)
+                st.warning(
+                    "Не удалось определить диаметр открытого ствола "
+                    "на некоторых участках: имеются пересекающиеся "
+                    "интервалы бурения."
+                )
 
-            st.dataframe(
-                location_df,
-                use_container_width=True,
-                hide_index=True
-            )
+            if open_hole_unresolved:
 
+                st.warning(
+                    "На некоторых участках без обсадки отсутствуют "
+                    "однозначные данные о диаметре долота."
+                )
 
-    # -------------------------------------------------
+            # -------------------------------------------------
+            # ЕДИНАЯ УСЛОВНАЯ ШКАЛА ДИАМЕТРОВ
+            # -------------------------------------------------
 
-
-    # 
-    # -------------------------------------------------
-    # ГРАФИЧЕСКАЯ СХЕМА КОНСТРУКЦИИ СКВАЖИНЫ
-    # -------------------------------------------------
-
-    if casing_rows:
-
-        import matplotlib.pyplot as plt
-        import matplotlib.patches as patches
-
-        st.divider()
-        st.subheader("Графическая схема конструкции скважины")
-
-        fig, ax = plt.subplots(figsize=(8, 10))
-
-        # -------------------------------------------------
-        # ОПРЕДЕЛЕНИЕ ОТКРЫТЫХ ИНТЕРВАЛОВ
-        # -------------------------------------------------
-
-        tolerance = 0.001
-        open_hole_sections = []
-        open_hole_unresolved = []
-        open_hole_ambiguous = []
-
-        # Собираем все границы бурения и обсадки
-        boundaries = {
-            0.0,
-            float(total_depth)
-        }
-
-        for drilling in drilling_results:
-
-            drill_from = float(drilling["from_m"])
-            drill_to = float(drilling["to_m"])
-
-            if drill_to <= drill_from:
-                continue
-
-            boundaries.add(max(0.0, drill_from))
-            boundaries.add(min(float(total_depth), drill_to))
-
-        for casing in casing_rows:
-
-            if (
-                casing.get("from_m") is None
-                or casing.get("to_m") is None
-            ):
-                continue
-
-            boundaries.add(float(casing["from_m"]))
-            boundaries.add(float(casing["to_m"]))
-
-        boundaries = sorted(
-            depth for depth in boundaries
-            if 0 <= depth <= float(total_depth)
-        )
-
-        # Проверяем каждый элементарный интервал
-        for i in range(len(boundaries) - 1):
-
-            section_from = boundaries[i]
-            section_to = boundaries[i + 1]
-
-            if section_to - section_from <= tolerance:
-                continue
-
-            middle_depth = (
-                section_from + section_to
-            ) / 2
-
-            # Есть ли обсадная колонна на этом участке
-            active_casings = [
-                casing
+            graph_diameters = [
+                float(casing["od_mm"])
                 for casing in casing_rows
-                if (
-                    float(casing["from_m"]) <= middle_depth
-                    < float(casing["to_m"])
-                )
+                if casing.get("od_mm") is not None
             ]
 
-            # Обсаженные участки не являются открытым стволом
-            if active_casings:
-                continue
-
-            # Ищем соответствующий интервал бурения
-            active_drilling = [
-                drilling
-                for drilling in drilling_results
-                if (
-                    float(drilling["from_m"]) <= middle_depth
-                    < float(drilling["to_m"])
-                )
-            ]
-
-            if len(active_drilling) > 1:
-
-                open_hole_ambiguous.append(
-                    (section_from, section_to)
-                )
-                continue
-
-            if len(active_drilling) == 0:
-
-                open_hole_unresolved.append(
-                    (section_from, section_to)
-                )
-                continue
-
-            drilling = active_drilling[0]
-            bit_mm = drilling.get("bit_mm")
-
-            if bit_mm is None or float(bit_mm) <= 0:
-
-                open_hole_unresolved.append(
-                    (section_from, section_to)
-                )
-                continue
-
-            open_hole_sections.append({
-                "from_m": section_from,
-                "to_m": section_to,
-                "bit_mm": float(bit_mm),
-                "pass_name": drilling["pass_name"]
-            })
-
-        # Сообщения о проблемных интервалах
-        if open_hole_ambiguous:
-
-            st.warning(
-                "Не удалось определить диаметр открытого ствола "
-                "на некоторых участках: имеются пересекающиеся "
-                "интервалы бурения."
-            )
-
-        if open_hole_unresolved:
-
-            st.warning(
-                "На некоторых участках без обсадки отсутствуют "
-                "однозначные данные о диаметре долота."
-            )
-
-        # -------------------------------------------------
-        # ЕДИНАЯ УСЛОВНАЯ ШКАЛА ДИАМЕТРОВ
-        # -------------------------------------------------
-
-        graph_diameters = [
-            float(casing["od_mm"])
-            for casing in casing_rows
-            if casing.get("od_mm") is not None
-        ]
-
-        graph_diameters.extend(
-            section["bit_mm"]
-            for section in open_hole_sections
-        )
-
-        min_graph_diameter = min(graph_diameters)
-        max_graph_diameter = max(graph_diameters)
-
-        def get_graph_width(diameter):
-
-            if abs(
-                max_graph_diameter - min_graph_diameter
-            ) <= tolerance:
-                return 0.53
-
-            ratio = (
-                float(diameter) - min_graph_diameter
-            ) / (
-                max_graph_diameter - min_graph_diameter
-            )
-
-            return 0.28 + ratio * 0.50
-
-        # Рисуем открытый ствол по диаметру долота
-        for section in open_hole_sections:
-
-            hole_width = get_graph_width(
+            graph_diameters.extend(
                 section["bit_mm"]
+                for section in open_hole_sections
             )
 
-            hole_x = (1 - hole_width) / 2
+            min_graph_diameter = min(graph_diameters)
+            max_graph_diameter = max(graph_diameters)
 
-            hole_rect = patches.Rectangle(
-                (hole_x, section["from_m"]),
-                hole_width,
-                section["to_m"] - section["from_m"],
-                facecolor="#F4F4F4",
-                edgecolor="#777777",
-                linestyle="--",
-                linewidth=1.4,
-                zorder=1
-            )
+            def get_graph_width(diameter):
 
-            ax.add_patch(hole_rect)
+                if abs(
+                    max_graph_diameter - min_graph_diameter
+                ) <= tolerance:
+                    return 0.53
 
-        # Получаем результаты цементирования
-        cement_results_for_plot = globals().get(
-            "cement_results",
-            []
-        )
-
-        # Сортируем колонны от большей к меньшей
-        sorted_casings = sorted(
-            casing_rows,
-            key=lambda x: float(x["od_mm"]),
-            reverse=True
-        )
-
-        casing_positions = {}
-
-        def make_casing_key(casing):
-            return (
-                str(casing.get("id")),
-                float(casing["from_m"]),
-                float(casing["to_m"]),
-                float(casing["od_mm"])
-            )
-
-        # Сначала определяем положение колонн
-        for i, casing in enumerate(sorted_casings):
-
-            casing_width = get_graph_width(
-                float(casing["od_mm"])
-            )
-
-            x_left = (1 - casing_width) / 2
-
-            casing_key = make_casing_key(casing)
-
-            casing_positions[casing_key] = (
-                x_left,
-                casing_width
-            )
-
-        # Рисуем обсадные колонны
-        for casing in sorted_casings:
-
-            x_left, casing_width = (
-                casing_positions[make_casing_key(casing)]
-            )
-
-            top = float(casing["from_m"])
-            bottom = float(casing["to_m"])
-
-            casing_rect = patches.Rectangle(
-                (x_left, top),
-                casing_width,
-                bottom - top,
-                facecolor="white",
-                edgecolor="#333333",
-                linewidth=1.8,
-                zorder=2
-            )
-
-            ax.add_patch(casing_rect)
-
-            ax.text(
-                1.12,
-                (top + bottom) / 2,
-                f'{casing["type"]} '
-                f'{casing["od_mm"]} мм',
-                va="center",
-                fontsize=8
-            )
-
-
-        # -------------------------------------------------
-        # ОТОБРАЖЕНИЕ ЦЕМЕНТИРОВАНИЯ
-        # -------------------------------------------------
-
-        for cement_item in cement_results_for_plot:
-
-            target_casings = [
-                casing
-                for casing in casing_rows
-                if (
-                    str(casing["type"]) == str(cement_item["col"])
-                    and float(casing["from_m"]) <= 0.001
-                    and abs(
-                        float(casing["to_m"])
-                        - float(cement_item["to_m"])
-                    ) <= 0.001
+                ratio = (
+                    float(diameter) - min_graph_diameter
+                ) / (
+                    max_graph_diameter - min_graph_diameter
                 )
-            ]
 
-            if not target_casings:
-                continue
+                return 0.28 + ratio * 0.50
 
-            target_casing = target_casings[0]
-            target_key = make_casing_key(target_casing)
+            # Рисуем открытый ствол по диаметру долота
+            for section in open_hole_sections:
 
-            if target_key not in casing_positions:
-                continue
+                hole_width = get_graph_width(
+                    section["bit_mm"]
+                )
 
-            target_x, target_width = (
-                casing_positions[target_key]
+                hole_x = (1 - hole_width) / 2
+
+                hole_rect = patches.Rectangle(
+                    (hole_x, section["from_m"]),
+                    hole_width,
+                    section["to_m"] - section["from_m"],
+                    facecolor="#F4F4F4",
+                    edgecolor="#777777",
+                    linestyle="--",
+                    linewidth=1.4,
+                    zorder=1
+                )
+
+                ax.add_patch(hole_rect)
+
+            # Получаем результаты цементирования
+            cement_results_for_plot = globals().get(
+                "cement_results",
+                []
             )
 
-            target_right = target_x + target_width
+            # Сортируем колонны от большей к меньшей
+            sorted_casings = sorted(
+                casing_rows,
+                key=lambda x: float(x["od_mm"]),
+                reverse=True
+            )
 
-            for section in cement_item["sections"]:
+            casing_positions = {}
 
-                top = float(section["from_m"])
-                bottom = float(section["to_m"])
+            def make_casing_key(casing):
+                return (
+                    str(casing.get("id")),
+                    float(casing["from_m"]),
+                    float(casing["to_m"]),
+                    float(casing["od_mm"])
+                )
 
-                if section["space_type"] == "open_hole":
+            # Сначала определяем положение колонн
+            for i, casing in enumerate(sorted_casings):
 
-                    cement_color = "#9DDCF5"
+                casing_width = get_graph_width(
+                    float(casing["od_mm"])
+                )
 
-                    # Используем фактические интервалы бурения
-                    for hole_section in open_hole_sections:
+                x_left = (1 - casing_width) / 2
 
-                        overlap_top = max(
-                            top,
-                            hole_section["from_m"]
+                casing_key = make_casing_key(casing)
+
+                casing_positions[casing_key] = (
+                    x_left,
+                    casing_width
+                )
+
+            # Рисуем обсадные колонны
+            for casing in sorted_casings:
+
+                x_left, casing_width = (
+                    casing_positions[make_casing_key(casing)]
+                )
+
+                top = float(casing["from_m"])
+                bottom = float(casing["to_m"])
+
+                casing_rect = patches.Rectangle(
+                    (x_left, top),
+                    casing_width,
+                    bottom - top,
+                    facecolor="white",
+                    edgecolor="#333333",
+                    linewidth=1.8,
+                    zorder=2
+                )
+
+                ax.add_patch(casing_rect)
+
+                ax.text(
+                    1.12,
+                    (top + bottom) / 2,
+                    f'{casing["type"]} '
+                    f'{casing["od_mm"]} мм',
+                    va="center",
+                    fontsize=8
+                )
+
+
+            # -------------------------------------------------
+            # ОТОБРАЖЕНИЕ ЦЕМЕНТИРОВАНИЯ
+            # -------------------------------------------------
+
+            for cement_item in cement_results_for_plot:
+
+                target_casings = [
+                    casing
+                    for casing in casing_rows
+                    if (
+                        str(casing["type"]) == str(cement_item["col"])
+                        and float(casing["from_m"]) <= 0.001
+                        and abs(
+                            float(casing["to_m"])
+                            - float(cement_item["to_m"])
+                        ) <= 0.001
+                    )
+                ]
+
+                if not target_casings:
+                    continue
+
+                target_casing = target_casings[0]
+                target_key = make_casing_key(target_casing)
+
+                if target_key not in casing_positions:
+                    continue
+
+                target_x, target_width = (
+                    casing_positions[target_key]
+                )
+
+                target_right = target_x + target_width
+
+                for section in cement_item["sections"]:
+
+                    top = float(section["from_m"])
+                    bottom = float(section["to_m"])
+
+                    if section["space_type"] == "open_hole":
+
+                        cement_color = "#9DDCF5"
+
+                        # Используем фактические интервалы бурения
+                        for hole_section in open_hole_sections:
+
+                            overlap_top = max(
+                                top,
+                                hole_section["from_m"]
+                            )
+
+                            overlap_bottom = min(
+                                bottom,
+                                hole_section["to_m"]
+                            )
+
+                            if overlap_bottom - overlap_top <= tolerance:
+                                continue
+
+                            hole_width = get_graph_width(
+                                hole_section["bit_mm"]
+                            )
+
+                            borehole_left = (1 - hole_width) / 2
+                            borehole_right = borehole_left + hole_width
+
+                            left_width = (
+                                target_x - borehole_left
+                            )
+
+                            right_width = (
+                                borehole_right - target_right
+                            )
+
+                            # Контур левой части затрубного пространства
+                            if left_width > tolerance:
+
+                                ax.add_patch(
+                                    patches.Rectangle(
+                                        (
+                                            borehole_left,
+                                            overlap_top
+                                        ),
+                                        left_width,
+                                        overlap_bottom - overlap_top,
+                                        facecolor="none",
+                                        edgecolor=cement_color,
+                                        linewidth=1.5,
+                                        zorder=4
+                                    )
+                                )
+
+                            # Контур правой части затрубного пространства
+                            if right_width > tolerance:
+
+                                ax.add_patch(
+                                    patches.Rectangle(
+                                        (
+                                            target_right,
+                                            overlap_top
+                                        ),
+                                        right_width,
+                                        overlap_bottom - overlap_top,
+                                        facecolor="none",
+                                        edgecolor=cement_color,
+                                        linewidth=1.5,
+                                        zorder=4
+                                    )
+                                )
+
+                    elif section["space_type"] == "annular":
+
+                        cement_color = "#438FC5"
+
+                        previous_type = section.get(
+                            "previous_casing"
                         )
 
-                        overlap_bottom = min(
-                            bottom,
-                            hole_section["to_m"]
-                        )
+                        previous_casings = [
+                            casing
+                            for casing in casing_rows
+                            if (
+                                str(casing["type"]) == str(previous_type)
+                                and float(casing["from_m"]) <= top + 0.001
+                                and float(casing["to_m"]) >= bottom - 0.001
+                            )
+                        ]
 
-                        if overlap_bottom - overlap_top <= tolerance:
+                        if not previous_casings:
                             continue
 
-                        hole_width = get_graph_width(
-                            hole_section["bit_mm"]
+                        previous_casing = max(
+                            previous_casings,
+                            key=lambda x: float(x["to_m"])
                         )
 
-                        borehole_left = (1 - hole_width) / 2
-                        borehole_right = borehole_left + hole_width
-
-                        left_width = (
-                            target_x - borehole_left
+                        previous_key = make_casing_key(
+                            previous_casing
                         )
 
-                        right_width = (
-                            borehole_right - target_right
+                        if previous_key not in casing_positions:
+                            continue
+
+                        previous_x, previous_width = (
+                            casing_positions[previous_key]
                         )
 
-                        # Контур левой части затрубного пространства
+                        previous_right = (
+                            previous_x + previous_width
+                        )
+
+                        left_start = previous_x + 0.01
+                        left_width = target_x - left_start - 0.01
+
                         if left_width > tolerance:
 
                             ax.add_patch(
                                 patches.Rectangle(
-                                    (
-                                        borehole_left,
-                                        overlap_top
-                                    ),
+                                    (left_start, top),
                                     left_width,
-                                    overlap_bottom - overlap_top,
+                                    bottom - top,
                                     facecolor="none",
                                     edgecolor=cement_color,
                                     linewidth=1.5,
@@ -2901,17 +2978,19 @@ if st.session_state["gtn_active_section"] == "construction":
                                 )
                             )
 
-                        # Контур правой части затрубного пространства
+                        right_start = target_right + 0.01
+
+                        right_width = (
+                            previous_right - right_start - 0.01
+                        )
+
                         if right_width > tolerance:
 
                             ax.add_patch(
                                 patches.Rectangle(
-                                    (
-                                        target_right,
-                                        overlap_top
-                                    ),
+                                    (right_start, top),
                                     right_width,
-                                    overlap_bottom - overlap_top,
+                                    bottom - top,
                                     facecolor="none",
                                     edgecolor=cement_color,
                                     linewidth=1.5,
@@ -2919,184 +2998,66 @@ if st.session_state["gtn_active_section"] == "construction":
                                 )
                             )
 
-                elif section["space_type"] == "annular":
-
-                    cement_color = "#438FC5"
-
-                    previous_type = section.get(
-                        "previous_casing"
-                    )
-
-                    previous_casings = [
-                        casing
-                        for casing in casing_rows
-                        if (
-                            str(casing["type"]) == str(previous_type)
-                            and float(casing["from_m"]) <= top + 0.001
-                            and float(casing["to_m"]) >= bottom - 0.001
-                        )
-                    ]
-
-                    if not previous_casings:
-                        continue
-
-                    previous_casing = max(
-                        previous_casings,
-                        key=lambda x: float(x["to_m"])
-                    )
-
-                    previous_key = make_casing_key(
-                        previous_casing
-                    )
-
-                    if previous_key not in casing_positions:
-                        continue
-
-                    previous_x, previous_width = (
-                        casing_positions[previous_key]
-                    )
-
-                    previous_right = (
-                        previous_x + previous_width
-                    )
-
-                    left_start = previous_x + 0.01
-                    left_width = target_x - left_start - 0.01
-
-                    if left_width > tolerance:
-
-                        ax.add_patch(
-                            patches.Rectangle(
-                                (left_start, top),
-                                left_width,
-                                bottom - top,
-                                facecolor="none",
-                                edgecolor=cement_color,
-                                linewidth=1.5,
-                                zorder=4
-                            )
-                        )
-
-                    right_start = target_right + 0.01
-
-                    right_width = (
-                        previous_right - right_start - 0.01
-                    )
-
-                    if right_width > tolerance:
-
-                        ax.add_patch(
-                            patches.Rectangle(
-                                (right_start, top),
-                                right_width,
-                                bottom - top,
-                                facecolor="none",
-                                edgecolor=cement_color,
-                                linewidth=1.5,
-                                zorder=4
-                            )
-                        )
-
-        # -------------------------------------------------
-        # РИСУЕМ ФИЛЬТРЫ И ОТСТОЙНИКИ
-        # -------------------------------------------------
+            # -------------------------------------------------
+            # РИСУЕМ ФИЛЬТРЫ И ОТСТОЙНИКИ
+            # -------------------------------------------------
 
 
-        # Рисуем фильтры и отстойники
-        for filter_data in filter_locations:
+            # Рисуем фильтры и отстойники
+            for filter_data in filter_locations:
 
-            is_sump = (
-                filter_data["section_type"] == "sump"
-            )
+                is_sump = (
+                    filter_data["section_type"] == "sump"
+                )
 
-            is_open_hole_filter = (
-                "open_hole" in filter_data["filter_types"]
-            )
+                is_open_hole_filter = (
+                    "open_hole" in filter_data["filter_types"]
+                )
 
-            if is_sump:
-                color = "#A66A3F"
-            else:
-                color = "#35A853"
-
-            for section in filter_data["sections"]:
-
-                top = float(section["from_m"])
-                bottom = float(section["to_m"])
-
-                if section["casings"]:
-
-                    # Фильтр типа открытого ствола
-                    # не размещается внутри обсадной колонны
-                    if not is_sump and is_open_hole_filter:
-                        continue
-
-                    # Выбираем самую внутреннюю колонну
-                    inner_casing = min(
-                        section["casings"],
-                        key=lambda x: float(x["od_mm"])
-                    )
-
-                    casing_key = (
-                        str(inner_casing.get("id")),
-                        float(inner_casing["from_m"]),
-                        float(inner_casing["to_m"]),
-                        float(inner_casing["od_mm"])
-                    )
-
-                    if casing_key not in casing_positions:
-                        continue
-
-                    x_left, casing_width = (
-                        casing_positions[casing_key]
-                    )
-
-                    filter_width = casing_width
-                    filter_x = x_left
-
-                    filter_rect = patches.Rectangle(
-                        (filter_x, top),
-                        filter_width,
-                        bottom - top,
-                        facecolor=color,
-                        edgecolor="black",
-                        linewidth=0.7,
-                        zorder=5
-                    )
-
-                    ax.add_patch(filter_rect)
-
+                if is_sump:
+                    color = "#A66A3F"
                 else:
+                    color = "#35A853"
 
-                    # В открытом стволе фильтр
-                    # отображается по диаметру соответствующего долота
-                    if not is_sump and not is_open_hole_filter:
-                        continue
+                for section in filter_data["sections"]:
 
-                    for hole_section in open_hole_sections:
+                    top = float(section["from_m"])
+                    bottom = float(section["to_m"])
 
-                        overlap_from = max(
-                            top,
-                            hole_section["from_m"]
-                        )
+                    if section["casings"]:
 
-                        overlap_to = min(
-                            bottom,
-                            hole_section["to_m"]
-                        )
-
-                        if overlap_to - overlap_from <= tolerance:
+                        # Фильтр типа открытого ствола
+                        # не размещается внутри обсадной колонны
+                        if not is_sump and is_open_hole_filter:
                             continue
 
-                        filter_width = get_graph_width(
-                            hole_section["bit_mm"]
+                        # Выбираем самую внутреннюю колонну
+                        inner_casing = min(
+                            section["casings"],
+                            key=lambda x: float(x["od_mm"])
                         )
 
-                        filter_x = (1 - filter_width) / 2
+                        casing_key = (
+                            str(inner_casing.get("id")),
+                            float(inner_casing["from_m"]),
+                            float(inner_casing["to_m"]),
+                            float(inner_casing["od_mm"])
+                        )
+
+                        if casing_key not in casing_positions:
+                            continue
+
+                        x_left, casing_width = (
+                            casing_positions[casing_key]
+                        )
+
+                        filter_width = casing_width
+                        filter_x = x_left
 
                         filter_rect = patches.Rectangle(
-                            (filter_x, overlap_from),
+                            (filter_x, top),
                             filter_width,
-                            overlap_to - overlap_from,
+                            bottom - top,
                             facecolor=color,
                             edgecolor="black",
                             linewidth=0.7,
@@ -3105,393 +3066,434 @@ if st.session_state["gtn_active_section"] == "construction":
 
                         ax.add_patch(filter_rect)
 
+                    else:
 
-        # -------------------------------------------------
-        # ШКАЛА ГЛУБИН
-        # -------------------------------------------------
+                        # В открытом стволе фильтр
+                        # отображается по диаметру соответствующего долота
+                        if not is_sump and not is_open_hole_filter:
+                            continue
 
-        ax.set_xlim(0, 1.85)
-        ax.set_ylim(float(total_depth), 0)
+                        for hole_section in open_hole_sections:
 
-        ax.set_xticks([])
-        ax.set_ylabel("Глубина, м")
+                            overlap_from = max(
+                                top,
+                                hole_section["from_m"]
+                            )
 
-        ax.set_title(
-            "Конструкция скважины",
-            fontsize=13
-        )
+                            overlap_to = min(
+                                bottom,
+                                hole_section["to_m"]
+                            )
 
-        depth_step = max(
-            10,
-            int(total_depth // 10)
-        )
+                            if overlap_to - overlap_from <= tolerance:
+                                continue
 
-        ax.set_yticks(
-            range(
-                0,
-                int(total_depth) + 1,
-                depth_step
+                            filter_width = get_graph_width(
+                                hole_section["bit_mm"]
+                            )
+
+                            filter_x = (1 - filter_width) / 2
+
+                            filter_rect = patches.Rectangle(
+                                (filter_x, overlap_from),
+                                filter_width,
+                                overlap_to - overlap_from,
+                                facecolor=color,
+                                edgecolor="black",
+                                linewidth=0.7,
+                                zorder=5
+                            )
+
+                            ax.add_patch(filter_rect)
+
+
+            # -------------------------------------------------
+            # ШКАЛА ГЛУБИН
+            # -------------------------------------------------
+
+            ax.set_xlim(0, 1.85)
+            ax.set_ylim(float(total_depth), 0)
+
+            ax.set_xticks([])
+            ax.set_ylabel("Глубина, м")
+
+            ax.set_title(
+                "Конструкция скважины",
+                fontsize=13
             )
-        )
 
-        ax.grid(
-            axis="y",
-            linestyle="--",
-            alpha=0.4,
-            zorder=0
-        )
+            depth_step = max(
+                10,
+                int(total_depth // 10)
+            )
 
-        # -------------------------------------------------
-        # УСЛОВНЫЕ ОБОЗНАЧЕНИЯ
-        # -------------------------------------------------
+            ax.set_yticks(
+                range(
+                    0,
+                    int(total_depth) + 1,
+                    depth_step
+                )
+            )
 
-
-        legend_items = [
-            patches.Patch(
-                facecolor="white",
-                edgecolor="#333333",
-                label="Обсадная колонна"
-            ),
-            patches.Patch(
-                facecolor="#35A853",
-                label="Фильтр"
-            ),
-            patches.Patch(
-                facecolor="#A66A3F",
-                label="Отстойник"
-            ),
-            patches.Patch(
-                facecolor="#F4F4F4",
-                edgecolor="#777777",
+            ax.grid(
+                axis="y",
                 linestyle="--",
-                label="Открытый ствол"
-            ),
-            patches.Patch(
-                facecolor="none",
-                edgecolor="#9DDCF5",
-                label="Цемент в открытом стволе"
-            ),
-            patches.Patch(
-                facecolor="none",
-                edgecolor="#438FC5",
-                label="Цемент в межтрубном пространстве"
+                alpha=0.4,
+                zorder=0
             )
-        ]
+
+            # -------------------------------------------------
+            # УСЛОВНЫЕ ОБОЗНАЧЕНИЯ
+            # -------------------------------------------------
 
 
-        ax.legend(
-            handles=legend_items,
-            loc="lower right",
-            fontsize=8
+            legend_items = [
+                patches.Patch(
+                    facecolor="white",
+                    edgecolor="#333333",
+                    label="Обсадная колонна"
+                ),
+                patches.Patch(
+                    facecolor="#35A853",
+                    label="Фильтр"
+                ),
+                patches.Patch(
+                    facecolor="#A66A3F",
+                    label="Отстойник"
+                ),
+                patches.Patch(
+                    facecolor="#F4F4F4",
+                    edgecolor="#777777",
+                    linestyle="--",
+                    label="Открытый ствол"
+                ),
+                patches.Patch(
+                    facecolor="none",
+                    edgecolor="#9DDCF5",
+                    label="Цемент в открытом стволе"
+                ),
+                patches.Patch(
+                    facecolor="none",
+                    edgecolor="#438FC5",
+                    label="Цемент в межтрубном пространстве"
+                )
+            ]
+
+
+            ax.legend(
+                handles=legend_items,
+                loc="lower right",
+                fontsize=8
+            )
+
+            fig.tight_layout()
+
+            st.pyplot(fig)
+
+            plt.close(fig)
+
+
+        # -------------------------------------------------
+
+    if st.session_state["gtn_active_section"] == "operations":
+        st.header("3. Технологические операции")
+        render_operations_constructor()
+
+    if st.session_state["gtn_active_section"] == "geology":
+        # 5. Геологический разрез
+        # -------------------------------------------------
+
+        st.header("2. Геологический разрез")
+
+
+        # -------------------------------------------------
+        # 5.2 Источник геологического разреза
+        # -------------------------------------------------
+
+        geology_source = st.radio(
+            "Источник данных",
+            [
+                "Справочники и ручной ввод",
+                "Загрузить из файла"
+            ],
+            horizontal=True,
+            key="geology_source"
         )
 
-        fig.tight_layout()
-
-        st.pyplot(fig)
-
-        plt.close(fig)
+        geology_data = []
+        geology_valid = False
+        section = None
 
 
-    # -------------------------------------------------
+        # =================================================
+        # ВАРИАНТ 1. РУЧНОЙ КОНСТРУКТОР
+        # =================================================
 
-if st.session_state["gtn_active_section"] == "operations":
-    st.header("3. Технологические операции")
-    render_operations_constructor()
+        if geology_source == "Справочники и ручной ввод":
 
-if st.session_state["gtn_active_section"] == "geology":
-    # 5. Геологический разрез
-    # -------------------------------------------------
+            # Получаем справочники
 
-    st.header("2. Геологический разрез")
+            stratigraphy_items = geo_db.get_stratigraphy()
+            lithology_items = geo_db.get_lithology()
+            drillability_items = geo_db.get_drillability()
 
-
-    # -------------------------------------------------
-    # 5.2 Источник геологического разреза
-    # -------------------------------------------------
-
-    geology_source = st.radio(
-        "Источник данных",
-        [
-            "Справочники и ручной ввод",
-            "Загрузить из файла"
-        ],
-        horizontal=True,
-        key="geology_source"
-    )
-
-    geology_data = []
-    geology_valid = False
-    section = None
-
-
-    # =================================================
-    # ВАРИАНТ 1. РУЧНОЙ КОНСТРУКТОР
-    # =================================================
-
-    if geology_source == "Справочники и ручной ввод":
-
-        # Получаем справочники
-
-        stratigraphy_items = geo_db.get_stratigraphy()
-        lithology_items = geo_db.get_lithology()
-        drillability_items = geo_db.get_drillability()
-
-        stratigraphy_options = {
-            item["id"]: (
-                f'{item.get("code", "")} — '
-                f'{item.get("name", "")}'
-            ).strip(" —")
-            for item in stratigraphy_items
-        }
-        stratigraphy_code_by_id = {
-            item["id"]: item.get("code") or item["id"]
-            for item in stratigraphy_items
-        }
-        lithology_options = {
-            item["id"]: item["name"]
-            for item in lithology_items
-        }
+            stratigraphy_options = {
+                item["id"]: (
+                    f'{item.get("code", "")} — '
+                    f'{item.get("name", "")}'
+                ).strip(" —")
+                for item in stratigraphy_items
+            }
+            stratigraphy_code_by_id = {
+                item["id"]: item.get("code") or item["id"]
+                for item in stratigraphy_items
+            }
+            lithology_options = {
+                item["id"]: item["name"]
+                for item in lithology_items
+            }
 
 
 
 
-        drillability_reference = geo_db.get_reference(
-            "drillability"
-        )
-
-        drillability_intervals = drillability_reference.get(
-            "intervals", []
-        )
-
-        drillability_options = {
-            item["id"]: item["id"].upper()
-            for item in drillability_items
-        }
-
-        drillability_legacy_map = {}
-
-        for interval in drillability_intervals:
-
-            category_ids = interval.get("category_ids", [])
-
-            drillability_legacy_map[
-                interval["id"]
-            ] = category_ids
-
-            drillability_legacy_map[
-                interval["display"]
-            ] = category_ids
-
-
-        drillability_options = {
-            item["id"]: item["name"]
-            for item in drillability_items
-        }
-
-        drillability_legacy_map = {}
-
-        for interval in drillability_intervals:
-
-            drillability_legacy_map[interval["id"]] = (
-                interval["category_ids"]
+            drillability_reference = geo_db.get_reference(
+                "drillability"
             )
 
-            drillability_legacy_map[interval["display"]] = (
-                interval["category_ids"]
+            drillability_intervals = drillability_reference.get(
+                "intervals", []
             )
 
-        drillability_options = {
-            item["id"]: item["name"]
-            for item in drillability_items
-        }
+            drillability_options = {
+                item["id"]: item["id"].upper()
+                for item in drillability_items
+            }
 
-        # ---------------------------------------------
-        # Начальная загрузка проекта
-        # ---------------------------------------------
+            drillability_legacy_map = {}
 
-        if "geology_layers" not in st.session_state:
+            for interval in drillability_intervals:
 
-            try:
-                initial_section = load_geology_project(
-                    geo_db,
-                    "example_project_1500"
+                category_ids = interval.get("category_ids", [])
+
+                drillability_legacy_map[
+                    interval["id"]
+                ] = category_ids
+
+                drillability_legacy_map[
+                    interval["display"]
+                ] = category_ids
+
+
+            drillability_options = {
+                item["id"]: item["name"]
+                for item in drillability_items
+            }
+
+            drillability_legacy_map = {}
+
+            for interval in drillability_intervals:
+
+                drillability_legacy_map[interval["id"]] = (
+                    interval["category_ids"]
                 )
 
-                st.session_state["geology_layers"] = [
-                    layer.to_dict()
-                    for layer in initial_section.layers
-                ]
-
-            except Exception:
-                st.session_state["geology_layers"] = []
-
-        # ---------------------------------------------
-        # Управление слоями
-        # ---------------------------------------------
-
-        st.subheader("Конструктор геологических слоёв")
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            if st.button(
-                "➕ Добавить слой",
-                use_container_width=True
-            ):
-
-                layers = st.session_state["geology_layers"]
-
-                last_depth = (
-                    float(layers[-1]["to_m"])
-                    if layers else 0.0
+                drillability_legacy_map[interval["display"]] = (
+                    interval["category_ids"]
                 )
 
-                layers.append({
-                    "id": make_layer_id(len(layers)),
-                    "from_m": last_depth,
-                    "to_m": min(last_depth + 100, float(total_depth)),
-                    "stratigraphy_id": None,
-                    "stratigraphic_index": None,
-                    "lithology_ids": [],
-                    "lithology_conditions": {},
-                    "lithology_composition": {},
-                    "drillability": {
-                        "display": "",
-                        "category_ids": [],
-                        "status": "project_input"
-                    },
-                    "rock_properties": {},
-                    "reservoir_properties": {},
-                    "water_bearing": "unknown",
-                    "hydrogeological_role": "unknown",
-                    "fracture": {},
-                    "cavernosity": None,
-                    "complications": []
-                })
+            drillability_options = {
+                item["id"]: item["name"]
+                for item in drillability_items
+            }
 
-                st.rerun()
+            # ---------------------------------------------
+            # Начальная загрузка проекта
+            # ---------------------------------------------
 
-        with col2:
+            if "geology_layers" not in st.session_state:
 
-            if st.button(
-                "➖ Удалить последний слой",
-                use_container_width=True,
-                disabled=not st.session_state["geology_layers"]
-            ):
-
-                st.session_state["geology_layers"].pop()
-                st.rerun()
-
-        # ---------------------------------------------
-        # Редактирование слоёв
-        # ---------------------------------------------
-
-        edited_layers = []
-
-        for i, layer in enumerate(
-            st.session_state["geology_layers"]
-        ):
-
-            layer_id = layer.get(
-                "id",
-                make_layer_id(i)
-            )
-
-            stratigraphy_widget_key = (
-                f"geo_strat_index_{layer_id}"
-            )
-
-            if stratigraphy_widget_key in st.session_state:
-
-                current_layer_name = (
-                    st.session_state[stratigraphy_widget_key]
-                )
-
-            else:
-
-                current_layer_name = (
-                    layer.get("stratigraphic_index")
-                    or stratigraphy_code_by_id.get(
-                        layer.get("stratigraphy_id"),
-                        ""
-                    )
-                )
-
-            current_layer_name = (
-                str(current_layer_name).strip()
-            )
-
-            layer_title = (
-                current_layer_name
-                if current_layer_name
-                else f"Слой {i + 1}"
-            )
-
-            with st.expander(
-                f'{layer_title}: '
-                f'{layer["from_m"]:.0f}–{layer["to_m"]:.0f} м',
-                expanded=False
-            ):
-
-                col1, col2 = st.columns(2)
-
-                with col1:
-
-                    from_m = st.number_input(
-                        "Кровля слоя, м",
-                        min_value=0.0,
-                        value=float(layer["from_m"]),
-                        step=10.0,
-                        key=f"geo_from_{layer_id}"
+                try:
+                    initial_section = load_geology_project(
+                        geo_db,
+                        "example_project_1500"
                     )
 
-                with col2:
+                    st.session_state["geology_layers"] = [
+                        layer.to_dict()
+                        for layer in initial_section.layers
+                    ]
 
-                    to_m = st.number_input(
-                        "Подошва слоя, м",
-                        min_value=0.0,
-                        value=float(layer["to_m"]),
-                        step=10.0,
-                        key=f"geo_to_{layer_id}"
+                except Exception:
+                    st.session_state["geology_layers"] = []
+
+            # ---------------------------------------------
+            # Управление слоями
+            # ---------------------------------------------
+
+            st.subheader("Конструктор геологических слоёв")
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                if st.button(
+                    "➕ Добавить слой",
+                    use_container_width=True
+                ):
+
+                    layers = st.session_state["geology_layers"]
+
+                    last_depth = (
+                        float(layers[-1]["to_m"])
+                        if layers else 0.0
                     )
 
-                # Стратиграфический индекс
+                    layers.append({
+                        "id": make_layer_id(len(layers)),
+                        "from_m": last_depth,
+                        "to_m": min(last_depth + 100, float(total_depth)),
+                        "stratigraphy_id": None,
+                        "stratigraphic_index": None,
+                        "lithology_ids": [],
+                        "lithology_conditions": {},
+                        "lithology_composition": {},
+                        "drillability": {
+                            "display": "",
+                            "category_ids": [],
+                            "status": "project_input"
+                        },
+                        "rock_properties": {},
+                        "reservoir_properties": {},
+                        "water_bearing": "unknown",
+                        "hydrogeological_role": "unknown",
+                        "fracture": {},
+                        "cavernosity": None,
+                        "complications": []
+                    })
 
-                old_stratigraphic_index = (
-                    layer.get("stratigraphic_index")
+                    st.rerun()
+
+            with col2:
+
+                if st.button(
+                    "➖ Удалить последний слой",
+                    use_container_width=True,
+                    disabled=not st.session_state["geology_layers"]
+                ):
+
+                    st.session_state["geology_layers"].pop()
+                    st.rerun()
+
+            # ---------------------------------------------
+            # Редактирование слоёв
+            # ---------------------------------------------
+
+            edited_layers = []
+
+            for i, layer in enumerate(
+                st.session_state["geology_layers"]
+            ):
+
+                layer_id = layer.get(
+                    "id",
+                    make_layer_id(i)
                 )
 
-                if not old_stratigraphic_index:
+                stratigraphy_widget_key = (
+                    f"geo_strat_index_{layer_id}"
+                )
 
-                    old_stratigraphic_index = (
-                        stratigraphy_code_by_id.get(
+                if stratigraphy_widget_key in st.session_state:
+
+                    current_layer_name = (
+                        st.session_state[stratigraphy_widget_key]
+                    )
+
+                else:
+
+                    current_layer_name = (
+                        layer.get("stratigraphic_index")
+                        or stratigraphy_code_by_id.get(
                             layer.get("stratigraphy_id"),
                             ""
                         )
                     )
 
-                stratigraphic_index = st.text_input(
-                    "Стратиграфический индекс",
-                    value=old_stratigraphic_index or "",
-                    placeholder="Например, Q₄, N₁, K₂",
-                    key=f"geo_strat_index_{layer_id}"
+                current_layer_name = (
+                    str(current_layer_name).strip()
                 )
 
-                # Литология
-
-                old_lithology = layer.get("lithology_ids", [])
-
-                lithology_ids = st.multiselect(
-                    "Литологический состав",
-                    options=list(lithology_options.keys()),
-                    default=[
-                        x for x in old_lithology
-                        if x in lithology_options
-                    ],
-                    format_func=lambda x: lithology_options[x],
-                    key=f"geo_lith_{layer_id}"
+                layer_title = (
+                    current_layer_name
+                    if current_layer_name
+                    else f"Слой {i + 1}"
                 )
+
+            with st.expander(
+                f'Интервал {i + 1}  ·  {layer_title}  ·  '
+                f'{layer["from_m"]:.2f}–{layer["to_m"]:.2f} м',
+                expanded=False
+            ):
+
+                col1, col2 = st.columns(2)
+
+                    with col1:
+
+                        from_m = st.number_input(
+                            "Кровля слоя, м",
+                            min_value=0.0,
+                            value=float(layer["from_m"]),
+                            step=10.0,
+                            key=f"geo_from_{layer_id}"
+                        )
+
+                    with col2:
+
+                        to_m = st.number_input(
+                            "Подошва слоя, м",
+                            min_value=0.0,
+                            value=float(layer["to_m"]),
+                            step=10.0,
+                            key=f"geo_to_{layer_id}"
+                        )
+
+                    # Стратиграфический индекс
+
+                    old_stratigraphic_index = (
+                        layer.get("stratigraphic_index")
+                    )
+
+                    if not old_stratigraphic_index:
+
+                        old_stratigraphic_index = (
+                            stratigraphy_code_by_id.get(
+                                layer.get("stratigraphy_id"),
+                                ""
+                            )
+                        )
+
+                    stratigraphic_index = st.text_input(
+                        "Стратиграфический индекс",
+                        value=old_stratigraphic_index or "",
+                        placeholder="Например, Q₄, N₁, K₂",
+                        key=f"geo_strat_index_{layer_id}"
+                    )
+
+                with st.expander("Литологический состав", expanded=True):
+                    # Литология
+
+                    old_lithology = layer.get("lithology_ids", [])
+
+                    lithology_ids = st.multiselect(
+                        "Литологический состав",
+                        options=list(lithology_options.keys()),
+                        default=[
+                            x for x in old_lithology
+                            if x in lithology_options
+                        ],
+                        format_func=lambda x: lithology_options[x],
+                        key=f"geo_lith_{layer_id}"
+                    )
 
                 # -----------------------------------------
                 # Предварительные рекомендации по буримости
@@ -3627,634 +3629,635 @@ if st.session_state["gtn_active_section"] == "geology":
                                     )
 
 
-                # -----------------------------------------
-                # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
-                # -----------------------------------------
+                with st.expander("Состав и строение пород", expanded=True):
+                    # -----------------------------------------
+                    # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
+                    # -----------------------------------------
 
-                old_lithology_composition = layer.get(
-                    "lithology_composition",
-                    {}
-                )
+                    old_lithology_composition = layer.get(
+                        "lithology_composition",
+                        {}
+                    )
 
-                if not isinstance(old_lithology_composition, dict):
-                    old_lithology_composition = {}
+                    if not isinstance(old_lithology_composition, dict):
+                        old_lithology_composition = {}
 
-                old_lithology_conditions = layer.get(
-                    "lithology_conditions",
-                    {}
-                )
+                    old_lithology_conditions = layer.get(
+                        "lithology_conditions",
+                        {}
+                    )
 
-                if not isinstance(old_lithology_conditions, dict):
-                    old_lithology_conditions = {}
+                    if not isinstance(old_lithology_conditions, dict):
+                        old_lithology_conditions = {}
 
-                # Удаляем состояние полей исключённых пород
+                    # Удаляем состояние полей исключённых пород
 
-                for rock_id in lithology_options:
-                    if rock_id not in lithology_ids:
-                        st.session_state.pop(
-                            f"geo_composition_{layer_id}_{rock_id}",
-                            None
+                    for rock_id in lithology_options:
+                        if rock_id not in lithology_ids:
+                            st.session_state.pop(
+                                f"geo_composition_{layer_id}_{rock_id}",
+                                None
+                            )
+
+                    edited_lithology_composition = {}
+
+                    # Загружаем справочник характеристик пород
+
+                    condition_catalog = geo_db.get_reference(
+                        "lithology"
+                    ).get("condition_properties", {})
+
+                    # Сохраняем характеристики только выбранных пород
+                    # Сохраняем ранее введённые примеси
+
+                    old_inclusions = old_lithology_conditions.get(
+                        "__inclusions__",
+                        []
+                    )
+
+                    if not isinstance(old_inclusions, list):
+                        old_inclusions = []
+
+                    edited_inclusions = []
+                    # Загружаем справочник обломочных включений
+
+                    inclusion_catalog = {
+                        item["id"]: item
+                        for item in geo_db.get_inclusion_types()
+                    }
+
+                    # Правила допустимых включений для каждой породы
+
+                    inclusion_rules_by_host = {
+                        rule["host_rock_id"]: rule.get(
+                            "inclusions", []
                         )
+                        for rule in geo_db.get_inclusion_rules()
+                    }
 
-                edited_lithology_composition = {}
+                    # Справочник размерных фракций
 
-                # Загружаем справочник характеристик пород
+                    fraction_groups = {
+                        group["id"]: group
+                        for group in geo_db.get_grain_size_fractions()
+                    }
+                    edited_lithology_conditions = {
+                        rock_id: dict(
+                            old_lithology_conditions.get(rock_id, {})
+                        )
+                        for rock_id in lithology_ids
+                        if isinstance(
+                            old_lithology_conditions.get(rock_id, {}),
+                            dict
+                        )
+                    }
 
-                condition_catalog = geo_db.get_reference(
-                    "lithology"
-                ).get("condition_properties", {})
+                    # -----------------------------------------
+                    # ПОДГОТОВКА ПРОСЛОЁВ И ЛИНЗ
+                    # -----------------------------------------
 
-                # Сохраняем характеристики только выбранных пород
-                # Сохраняем ранее введённые примеси
+                    interbed_structures = {
+                        item["id"]: item
+                        for item in geo_db.get_interbed_structures()
+                    }
 
-                old_inclusions = old_lithology_conditions.get(
-                    "__inclusions__",
-                    []
-                )
+                    interbed_rules_by_host = {
+                        rule["host_rock_id"]: rule.get(
+                            "structures", []
+                        )
+                        for rule in geo_db.get_interbed_rules()
+                    }
 
-                if not isinstance(old_inclusions, list):
-                    old_inclusions = []
-
-                edited_inclusions = []
-                # Загружаем справочник обломочных включений
-
-                inclusion_catalog = {
-                    item["id"]: item
-                    for item in geo_db.get_inclusion_types()
-                }
-
-                # Правила допустимых включений для каждой породы
-
-                inclusion_rules_by_host = {
-                    rule["host_rock_id"]: rule.get(
-                        "inclusions", []
+                    old_interbeds = old_lithology_conditions.get(
+                        "__interbeds__",
+                        []
                     )
-                    for rule in geo_db.get_inclusion_rules()
-                }
 
-                # Справочник размерных фракций
+                    if not isinstance(old_interbeds, list):
+                        old_interbeds = []
 
-                fraction_groups = {
-                    group["id"]: group
-                    for group in geo_db.get_grain_size_fractions()
-                }
-                edited_lithology_conditions = {
-                    rock_id: dict(
-                        old_lithology_conditions.get(rock_id, {})
-                    )
-                    for rock_id in lithology_ids
-                    if isinstance(
-                        old_lithology_conditions.get(rock_id, {}),
-                        dict
-                    )
-                }
+                    edited_interbeds = []
+                    remove_interbed_uid = None
 
-                # -----------------------------------------
-                # ПОДГОТОВКА ПРОСЛОЁВ И ЛИНЗ
-                # -----------------------------------------
+                    available_interbed_hosts = [
+                        rock_id
+                        for rock_id in lithology_ids
+                        if rock_id in interbed_rules_by_host
+                    ]
 
-                interbed_structures = {
-                    item["id"]: item
-                    for item in geo_db.get_interbed_structures()
-                }
+                    # Формируем отдельную карточку каждой породы
 
-                interbed_rules_by_host = {
-                    rule["host_rock_id"]: rule.get(
-                        "structures", []
-                    )
-                    for rule in geo_db.get_interbed_rules()
-                }
+                    if lithology_ids:
 
-                old_interbeds = old_lithology_conditions.get(
-                    "__interbeds__",
-                    []
-                )
+                        st.markdown("#### Литологический состав и характеристики пород")
 
-                if not isinstance(old_interbeds, list):
-                    old_interbeds = []
+                        for rock_id in lithology_ids:
 
-                edited_interbeds = []
-                remove_interbed_uid = None
+                            with st.container(border=True):
 
-                available_interbed_hosts = [
-                    rock_id
-                    for rock_id in lithology_ids
-                    if rock_id in interbed_rules_by_host
-                ]
-
-                # Формируем отдельную карточку каждой породы
-
-                if lithology_ids:
-
-                    st.markdown("#### Литологический состав и характеристики пород")
-
-                    for rock_id in lithology_ids:
-
-                        with st.container(border=True):
-
-                            st.markdown(
-                                f"### {lithology_options[rock_id]}"
-                            )
-
-                            # Процентное содержание породы
-
-                            stored_percentage = float(
-                                old_lithology_composition.get(
-                                    rock_id,
-                                    0.0
-                                )
-                            )
-
-                            percentage = st.number_input(
-                                "Содержание в слое, %",
-                                min_value=0.0,
-                                max_value=100.0,
-                                value=stored_percentage,
-                                step=1.0,
-                                format="%.1f",
-                                key=(
-                                    f"geo_composition_{layer_id}_"
-                                    f"{rock_id}"
-                                )
-                            )
-
-                            edited_lithology_composition[rock_id] = (
-                                float(percentage)
-                            )
-
-                            st.divider()
-
-                            # Характеристики состояния породы
-
-                            applicable_properties = [
-                                (property_id, property_data)
-                                for property_id, property_data
-                                in condition_catalog.items()
-                                if rock_id in property_data.get(
-                                    "applicable_rocks",
-                                    []
-                                )
-                            ]
-
-                            rock_condition_values = dict(
-                                edited_lithology_conditions.get(
-                                    rock_id,
-                                    {}
-                                )
-                            )
-
-                            for property_id, property_data in applicable_properties:
-
-                                property_name = property_data.get(
-                                    "name",
-                                    property_id
+                                st.markdown(
+                                    f"### {lithology_options[rock_id]}"
                                 )
 
-                                property_values = property_data.get(
-                                    "values",
-                                    []
-                                )
+                                # Процентное содержание породы
 
-                                if property_data.get("type") != "select":
-                                    continue
-
-                                if not property_values:
-                                    continue
-
-                                stored_value = rock_condition_values.get(
-                                    property_id
-                                )
-
-                                options = [
-                                    "Не задано"
-                                ] + property_values
-
-                                selected_index = (
-                                    options.index(stored_value)
-                                    if stored_value in property_values
-                                    else 0
-                                )
-
-                                selected_value = st.selectbox(
-                                    property_name,
-                                    options=options,
-                                    index=selected_index,
-                                    key=(
-                                        f"geo_condition_{layer_id}_"
-                                        f"{rock_id}_{property_id}"
+                                stored_percentage = float(
+                                    old_lithology_composition.get(
+                                        rock_id,
+                                        0.0
                                     )
                                 )
 
-                                if selected_value == "Не задано":
+                                percentage = st.number_input(
+                                    "Содержание в слое, %",
+                                    min_value=0.0,
+                                    max_value=100.0,
+                                    value=stored_percentage,
+                                    step=1.0,
+                                    format="%.1f",
+                                    key=(
+                                        f"geo_composition_{layer_id}_"
+                                        f"{rock_id}"
+                                    )
+                                )
 
-                                    rock_condition_values.pop(
-                                        property_id,
-                                        None
+                                edited_lithology_composition[rock_id] = (
+                                    float(percentage)
+                                )
+
+                                st.divider()
+
+                                # Характеристики состояния породы
+
+                                applicable_properties = [
+                                    (property_id, property_data)
+                                    for property_id, property_data
+                                    in condition_catalog.items()
+                                    if rock_id in property_data.get(
+                                        "applicable_rocks",
+                                        []
+                                    )
+                                ]
+
+                                rock_condition_values = dict(
+                                    edited_lithology_conditions.get(
+                                        rock_id,
+                                        {}
+                                    )
+                                )
+
+                                for property_id, property_data in applicable_properties:
+
+                                    property_name = property_data.get(
+                                        "name",
+                                        property_id
+                                    )
+
+                                    property_values = property_data.get(
+                                        "values",
+                                        []
+                                    )
+
+                                    if property_data.get("type") != "select":
+                                        continue
+
+                                    if not property_values:
+                                        continue
+
+                                    stored_value = rock_condition_values.get(
+                                        property_id
+                                    )
+
+                                    options = [
+                                        "Не задано"
+                                    ] + property_values
+
+                                    selected_index = (
+                                        options.index(stored_value)
+                                        if stored_value in property_values
+                                        else 0
+                                    )
+
+                                    selected_value = st.selectbox(
+                                        property_name,
+                                        options=options,
+                                        index=selected_index,
+                                        key=(
+                                            f"geo_condition_{layer_id}_"
+                                            f"{rock_id}_{property_id}"
+                                        )
+                                    )
+
+                                    if selected_value == "Не задано":
+
+                                        rock_condition_values.pop(
+                                            property_id,
+                                            None
+                                        )
+
+                                    else:
+
+                                        rock_condition_values[property_id] = (
+                                            selected_value
+                                        )
+
+                                if rock_condition_values:
+
+                                    edited_lithology_conditions[rock_id] = (
+                                        rock_condition_values
                                     )
 
                                 else:
 
-                                    rock_condition_values[property_id] = (
-                                        selected_value
-                                    )
-
-                            if rock_condition_values:
-
-                                edited_lithology_conditions[rock_id] = (
-                                    rock_condition_values
-                                )
-
-                            else:
-
-                                edited_lithology_conditions.pop(
-                                    rock_id,
-                                    None
-                                )
-
-                            # -----------------------------------------
-                            # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
-                            # -----------------------------------------
-
-                            allowed_inclusions = inclusion_rules_by_host.get(
-                                rock_id,
-                                []
-                            )
-
-                            allowed_ids = [
-                                item if isinstance(item, str)
-                                else item.get("id")
-                                for item in allowed_inclusions
-                            ]
-
-                            allowed_ids = [
-                                item_id
-                                for item_id in allowed_ids
-                                if item_id in inclusion_catalog
-                            ]
-
-                            if allowed_ids:
-
-                                st.divider()
-                                st.markdown("**Обломочные включения и примеси**")
-
-                                previous_host_inclusions = [
-                                    item
-                                    for item in old_inclusions
-                                    if item.get("host_rock_id") == rock_id
-                                ]
-
-                                selected_inclusions = st.multiselect(
-                                    "Наличие включений",
-                                    options=allowed_ids,
-                                    default=[
-                                        item["id"]
-                                        for item in previous_host_inclusions
-                                        if item.get("id") in allowed_ids
-                                    ],
-                                    format_func=lambda x: inclusion_catalog[x]["name"],
-                                    key=f"geo_inclusions_{layer_id}_{rock_id}"
-                                )
-
-                                for inclusion_id in selected_inclusions:
-
-                                    inclusion = inclusion_catalog[inclusion_id]
-
-                                    size_group_id = inclusion.get("size_group")
-                                    selected_fraction = None
-
-                                    if size_group_id:
-
-                                        fraction_group = fraction_groups.get(
-                                            size_group_id,
-                                            {}
-                                        )
-
-                                        fractions = fraction_group.get(
-                                            "fractions",
-                                            []
-                                        )
-
-                                        if fractions:
-
-                                            fraction_labels = {}
-
-                                            for fraction in fractions:
-
-                                                min_mm = fraction.get("min_mm")
-                                                max_mm = fraction.get("max_mm")
-
-                                                if min_mm is not None and max_mm is not None:
-                                                    size_text = (
-                                                        f"{min_mm:g}–{max_mm:g} мм"
-                                                    )
-                                                elif min_mm is not None:
-                                                    size_text = f"более {min_mm:g} мм"
-                                                elif max_mm is not None:
-                                                    size_text = f"до {max_mm:g} мм"
-                                                else:
-                                                    size_text = ""
-
-                                                fraction_labels[fraction["id"]] = (
-                                                    f'{fraction["name"]} ({size_text})'
-                                                )
-
-                                            previous_fraction = next(
-                                                (
-                                                    item.get("fraction_id")
-                                                    for item in previous_host_inclusions
-                                                    if item.get("id") == inclusion_id
-                                                ),
-                                                None
-                                            )
-
-                                            fraction_ids = [
-                                                item["id"]
-                                                for item in fractions
-                                            ]
-
-                                            fraction_index = (
-                                                fraction_ids.index(previous_fraction)
-                                                if previous_fraction in fraction_ids
-                                                else 0
-                                            )
-
-                                            selected_fraction = st.selectbox(
-                                                f'Фракция: {inclusion["name"]}',
-                                                options=fraction_ids,
-                                                index=fraction_index,
-                                                format_func=lambda x: fraction_labels[x],
-                                                key=(
-                                                    f"geo_inclusion_fraction_"
-                                                    f"{layer_id}_{rock_id}_"
-                                                    f"{inclusion_id}"
-                                                )
-                                            )
-
-                                    rule_status = next(
-                                        (
-                                            item.get("status")
-                                            for item in allowed_inclusions
-                                            if isinstance(item, dict)
-                                            and item.get("id") == inclusion_id
-                                        ),
+                                    edited_lithology_conditions.pop(
+                                        rock_id,
                                         None
                                     )
 
-                                    edited_inclusions.append({
-                                        "host_rock_id": rock_id,
-                                        "id": inclusion_id,
-                                        "fraction_id": selected_fraction,
-                                        "status": rule_status or "requires_review"
-                                    })
+                                # -----------------------------------------
+                                # ОБЛОМОЧНЫЕ ВКЛЮЧЕНИЯ И ПРИМЕСИ
+                                # -----------------------------------------
 
-                            # -----------------------------------------
-                            # ПРОСЛОИ И ЛИНЗЫ
-                            # -----------------------------------------
+                                allowed_inclusions = inclusion_rules_by_host.get(
+                                    rock_id,
+                                    []
+                                )
 
-                            host_structures = interbed_rules_by_host.get(
-                                rock_id,
-                                []
-                            )
-
-                            if host_structures:
-
-                                st.divider()
-                                st.markdown("**Прослои и линзы**")
-
-                                host_interbeds = [
-                                    item
-                                    for item in old_interbeds
-                                    if item.get("host_rock_id") == rock_id
+                                allowed_ids = [
+                                    item if isinstance(item, str)
+                                    else item.get("id")
+                                    for item in allowed_inclusions
                                 ]
 
-                                for interbed_index, old_interbed in enumerate(
-                                    host_interbeds
-                                ):
+                                allowed_ids = [
+                                    item_id
+                                    for item_id in allowed_ids
+                                    if item_id in inclusion_catalog
+                                ]
 
-                                    uid = old_interbed.get(
-                                        "uid",
-                                        interbed_index + 1
-                                    )
+                                if allowed_ids:
 
-                                    structure_ids = [
-                                        item["type"]
-                                        for item in host_structures
-                                        if item.get("type") in interbed_structures
+                                    st.divider()
+                                    st.markdown("**Обломочные включения и примеси**")
+
+                                    previous_host_inclusions = [
+                                        item
+                                        for item in old_inclusions
+                                        if item.get("host_rock_id") == rock_id
                                     ]
 
-                                    if not structure_ids:
-                                        continue
-
-                                    structure_id = old_interbed.get(
-                                        "structure_id"
+                                    selected_inclusions = st.multiselect(
+                                        "Наличие включений",
+                                        options=allowed_ids,
+                                        default=[
+                                            item["id"]
+                                            for item in previous_host_inclusions
+                                            if item.get("id") in allowed_ids
+                                        ],
+                                        format_func=lambda x: inclusion_catalog[x]["name"],
+                                        key=f"geo_inclusions_{layer_id}_{rock_id}"
                                     )
 
-                                    if structure_id not in structure_ids:
-                                        structure_id = structure_ids[0]
+                                    for inclusion_id in selected_inclusions:
 
-                                    structure_col, rock_col = st.columns(2)
+                                        inclusion = inclusion_catalog[inclusion_id]
 
-                                    with structure_col:
+                                        size_group_id = inclusion.get("size_group")
+                                        selected_fraction = None
 
-                                        structure_id = st.selectbox(
-                                            "Тип структуры",
-                                            options=structure_ids,
-                                            index=structure_ids.index(structure_id),
-                                            format_func=lambda x: (
-                                                interbed_structures[x]["name"]
+                                        if size_group_id:
+
+                                            fraction_group = fraction_groups.get(
+                                                size_group_id,
+                                                {}
+                                            )
+
+                                            fractions = fraction_group.get(
+                                                "fractions",
+                                                []
+                                            )
+
+                                            if fractions:
+
+                                                fraction_labels = {}
+
+                                                for fraction in fractions:
+
+                                                    min_mm = fraction.get("min_mm")
+                                                    max_mm = fraction.get("max_mm")
+
+                                                    if min_mm is not None and max_mm is not None:
+                                                        size_text = (
+                                                            f"{min_mm:g}–{max_mm:g} мм"
+                                                        )
+                                                    elif min_mm is not None:
+                                                        size_text = f"более {min_mm:g} мм"
+                                                    elif max_mm is not None:
+                                                        size_text = f"до {max_mm:g} мм"
+                                                    else:
+                                                        size_text = ""
+
+                                                    fraction_labels[fraction["id"]] = (
+                                                        f'{fraction["name"]} ({size_text})'
+                                                    )
+
+                                                previous_fraction = next(
+                                                    (
+                                                        item.get("fraction_id")
+                                                        for item in previous_host_inclusions
+                                                        if item.get("id") == inclusion_id
+                                                    ),
+                                                    None
+                                                )
+
+                                                fraction_ids = [
+                                                    item["id"]
+                                                    for item in fractions
+                                                ]
+
+                                                fraction_index = (
+                                                    fraction_ids.index(previous_fraction)
+                                                    if previous_fraction in fraction_ids
+                                                    else 0
+                                                )
+
+                                                selected_fraction = st.selectbox(
+                                                    f'Фракция: {inclusion["name"]}',
+                                                    options=fraction_ids,
+                                                    index=fraction_index,
+                                                    format_func=lambda x: fraction_labels[x],
+                                                    key=(
+                                                        f"geo_inclusion_fraction_"
+                                                        f"{layer_id}_{rock_id}_"
+                                                        f"{inclusion_id}"
+                                                    )
+                                                )
+
+                                        rule_status = next(
+                                            (
+                                                item.get("status")
+                                                for item in allowed_inclusions
+                                                if isinstance(item, dict)
+                                                and item.get("id") == inclusion_id
                                             ),
-                                            key=(
-                                                f"geo_interbed_structure_"
-                                                f"{layer_id}_{uid}"
-                                            )
+                                            None
                                         )
 
-                                    structure_rule = next(
-                                        item
-                                        for item in host_structures
-                                        if item["type"] == structure_id
-                                    )
-
-                                    allowed_rocks = [
-                                        item
-                                        for item in structure_rule.get(
-                                            "allowed_rocks", []
-                                        )
-                                        if item in lithology_options
-                                    ]
-
-                                    if not allowed_rocks:
-                                        continue
-
-                                    interbed_rock_id = old_interbed.get(
-                                        "lithology_id"
-                                    )
-
-                                    if interbed_rock_id not in allowed_rocks:
-                                        interbed_rock_id = allowed_rocks[0]
-
-                                    with rock_col:
-
-                                        interbed_rock_id = st.selectbox(
-                                            "Порода",
-                                            options=allowed_rocks,
-                                            format_func=lambda x: (
-                                                lithology_options[x]
-                                            ),
-                                            index=allowed_rocks.index(
-                                                interbed_rock_id
-                                            ),
-                                            key=(
-                                                f"geo_interbed_rock_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-                                    st.caption(
-                                        f"Основная порода: "
-                                        f"{lithology_options[rock_id]}"
-                                    )
-
-                                    stored_from = float(
-                                        old_interbed.get("from_m", from_m)
-                                    )
-
-                                    stored_from = min(
-                                        max(stored_from, float(from_m)),
-                                        float(to_m)
-                                    )
-
-                                    depth_col1, depth_col2 = st.columns(2)
-
-                                    with depth_col1:
-
-                                        interbed_from = st.number_input(
-                                            "Кровля, м",
-                                            min_value=float(from_m),
-                                            max_value=float(to_m),
-                                            value=stored_from,
-                                            step=0.1,
-                                            format="%.2f",
-                                            key=(
-                                                f"geo_interbed_from_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-                                    stored_to = float(
-                                        old_interbed.get(
-                                            "to_m",
-                                            min(
-                                                interbed_from + 1.0,
-                                                float(to_m)
-                                            )
-                                        )
-                                    )
-
-                                    stored_to = min(
-                                        max(stored_to, interbed_from),
-                                        float(to_m)
-                                    )
-
-                                    with depth_col2:
-
-                                        interbed_to = st.number_input(
-                                            "Подошва, м",
-                                            min_value=float(interbed_from),
-                                            max_value=float(to_m),
-                                            value=stored_to,
-                                            step=0.1,
-                                            format="%.2f",
-                                            key=(
-                                                f"geo_interbed_to_"
-                                                f"{layer_id}_{uid}"
-                                            )
-                                        )
-
-
-                                    if st.button(
-                                        "Удалить прослой / линзу",
-                                        key=(
-                                            f"geo_interbed_delete_"
-                                            f"{layer_id}_{uid}"
-                                        )
-                                    ):
-                                        edited_interbeds = [
-                                            item
-                                            for item in old_interbeds
-                                            if item.get("uid") != uid
-                                        ]
-
-                                        edited_lithology_conditions[
-                                            "__interbeds__"
-                                        ] = edited_interbeds
-
-                                        st.session_state["geology_layers"][i][
-                                            "lithology_conditions"
-                                        ] = edited_lithology_conditions
-
-                                        st.rerun()
-
-
-                                    edited_interbeds.append({
-                                        "uid": uid,
-                                        "host_rock_id": rock_id,
-                                        "structure_id": structure_id,
-                                        "lithology_id": interbed_rock_id,
-                                        "from_m": float(interbed_from),
-                                        "to_m": float(interbed_to)
-                                    })
-
-                                if st.button(
-                                    "➕ Добавить прослой или линзу",
-                                    key=f"geo_interbed_add_{layer_id}_{rock_id}"
-                                ):
-
-                                    default_structure = host_structures[0]
-
-                                    default_rocks = [
-                                        item
-                                        for item in default_structure.get(
-                                            "allowed_rocks", []
-                                        )
-                                        if item in lithology_options
-                                    ]
-
-                                    if default_rocks:
-
-                                        next_uid = max(
-                                            [
-                                                int(item.get("uid", 0))
-                                                for item in old_interbeds
-                                            ],
-                                            default=0
-                                        ) + 1
-
-                                        edited_interbeds.append({
-                                            "uid": next_uid,
+                                        edited_inclusions.append({
                                             "host_rock_id": rock_id,
-                                            "structure_id": default_structure["type"],
-                                            "lithology_id": default_rocks[0],
-                                            "from_m": float(from_m),
-                                            "to_m": min(
-                                                float(from_m) + 1.0,
-                                                float(to_m)
-                                            )
+                                            "id": inclusion_id,
+                                            "fraction_id": selected_fraction,
+                                            "status": rule_status or "requires_review"
                                         })
 
-                                        edited_lithology_conditions[
-                                            "__interbeds__"
-                                        ] = edited_interbeds + [
-                                            item
-                                            for item in old_interbeds
-                                            if item.get("host_rock_id") != rock_id
+                                # -----------------------------------------
+                                # ПРОСЛОИ И ЛИНЗЫ
+                                # -----------------------------------------
+
+                                host_structures = interbed_rules_by_host.get(
+                                    rock_id,
+                                    []
+                                )
+
+                                if host_structures:
+
+                                    st.divider()
+                                    st.markdown("**Прослои и линзы**")
+
+                                    host_interbeds = [
+                                        item
+                                        for item in old_interbeds
+                                        if item.get("host_rock_id") == rock_id
+                                    ]
+
+                                    for interbed_index, old_interbed in enumerate(
+                                        host_interbeds
+                                    ):
+
+                                        uid = old_interbed.get(
+                                            "uid",
+                                            interbed_index + 1
+                                        )
+
+                                        structure_ids = [
+                                            item["type"]
+                                            for item in host_structures
+                                            if item.get("type") in interbed_structures
                                         ]
 
-                                        st.session_state["geology_layers"][i][
-                                            "lithology_conditions"
-                                        ] = edited_lithology_conditions
+                                        if not structure_ids:
+                                            continue
 
-                                        st.rerun()
+                                        structure_id = old_interbed.get(
+                                            "structure_id"
+                                        )
+
+                                        if structure_id not in structure_ids:
+                                            structure_id = structure_ids[0]
+
+                                        structure_col, rock_col = st.columns(2)
+
+                                        with structure_col:
+
+                                            structure_id = st.selectbox(
+                                                "Тип структуры",
+                                                options=structure_ids,
+                                                index=structure_ids.index(structure_id),
+                                                format_func=lambda x: (
+                                                    interbed_structures[x]["name"]
+                                                ),
+                                                key=(
+                                                    f"geo_interbed_structure_"
+                                                    f"{layer_id}_{uid}"
+                                                )
+                                            )
+
+                                        structure_rule = next(
+                                            item
+                                            for item in host_structures
+                                            if item["type"] == structure_id
+                                        )
+
+                                        allowed_rocks = [
+                                            item
+                                            for item in structure_rule.get(
+                                                "allowed_rocks", []
+                                            )
+                                            if item in lithology_options
+                                        ]
+
+                                        if not allowed_rocks:
+                                            continue
+
+                                        interbed_rock_id = old_interbed.get(
+                                            "lithology_id"
+                                        )
+
+                                        if interbed_rock_id not in allowed_rocks:
+                                            interbed_rock_id = allowed_rocks[0]
+
+                                        with rock_col:
+
+                                            interbed_rock_id = st.selectbox(
+                                                "Порода",
+                                                options=allowed_rocks,
+                                                format_func=lambda x: (
+                                                    lithology_options[x]
+                                                ),
+                                                index=allowed_rocks.index(
+                                                    interbed_rock_id
+                                                ),
+                                                key=(
+                                                    f"geo_interbed_rock_"
+                                                    f"{layer_id}_{uid}"
+                                                )
+                                            )
+
+                                        st.caption(
+                                            f"Основная порода: "
+                                            f"{lithology_options[rock_id]}"
+                                        )
+
+                                        stored_from = float(
+                                            old_interbed.get("from_m", from_m)
+                                        )
+
+                                        stored_from = min(
+                                            max(stored_from, float(from_m)),
+                                            float(to_m)
+                                        )
+
+                                        depth_col1, depth_col2 = st.columns(2)
+
+                                        with depth_col1:
+
+                                            interbed_from = st.number_input(
+                                                "Кровля, м",
+                                                min_value=float(from_m),
+                                                max_value=float(to_m),
+                                                value=stored_from,
+                                                step=0.1,
+                                                format="%.2f",
+                                                key=(
+                                                    f"geo_interbed_from_"
+                                                    f"{layer_id}_{uid}"
+                                                )
+                                            )
+
+                                        stored_to = float(
+                                            old_interbed.get(
+                                                "to_m",
+                                                min(
+                                                    interbed_from + 1.0,
+                                                    float(to_m)
+                                                )
+                                            )
+                                        )
+
+                                        stored_to = min(
+                                            max(stored_to, interbed_from),
+                                            float(to_m)
+                                        )
+
+                                        with depth_col2:
+
+                                            interbed_to = st.number_input(
+                                                "Подошва, м",
+                                                min_value=float(interbed_from),
+                                                max_value=float(to_m),
+                                                value=stored_to,
+                                                step=0.1,
+                                                format="%.2f",
+                                                key=(
+                                                    f"geo_interbed_to_"
+                                                    f"{layer_id}_{uid}"
+                                                )
+                                            )
+
+
+                                        if st.button(
+                                            "Удалить прослой / линзу",
+                                            key=(
+                                                f"geo_interbed_delete_"
+                                                f"{layer_id}_{uid}"
+                                            )
+                                        ):
+                                            edited_interbeds = [
+                                                item
+                                                for item in old_interbeds
+                                                if item.get("uid") != uid
+                                            ]
+
+                                            edited_lithology_conditions[
+                                                "__interbeds__"
+                                            ] = edited_interbeds
+
+                                            st.session_state["geology_layers"][i][
+                                                "lithology_conditions"
+                                            ] = edited_lithology_conditions
+
+                                            st.rerun()
+
+
+                                        edited_interbeds.append({
+                                            "uid": uid,
+                                            "host_rock_id": rock_id,
+                                            "structure_id": structure_id,
+                                            "lithology_id": interbed_rock_id,
+                                            "from_m": float(interbed_from),
+                                            "to_m": float(interbed_to)
+                                        })
+
+                                    if st.button(
+                                        "➕ Добавить прослой или линзу",
+                                        key=f"geo_interbed_add_{layer_id}_{rock_id}"
+                                    ):
+
+                                        default_structure = host_structures[0]
+
+                                        default_rocks = [
+                                            item
+                                            for item in default_structure.get(
+                                                "allowed_rocks", []
+                                            )
+                                            if item in lithology_options
+                                        ]
+
+                                        if default_rocks:
+
+                                            next_uid = max(
+                                                [
+                                                    int(item.get("uid", 0))
+                                                    for item in old_interbeds
+                                                ],
+                                                default=0
+                                            ) + 1
+
+                                            edited_interbeds.append({
+                                                "uid": next_uid,
+                                                "host_rock_id": rock_id,
+                                                "structure_id": default_structure["type"],
+                                                "lithology_id": default_rocks[0],
+                                                "from_m": float(from_m),
+                                                "to_m": min(
+                                                    float(from_m) + 1.0,
+                                                    float(to_m)
+                                                )
+                                            })
+
+                                            edited_lithology_conditions[
+                                                "__interbeds__"
+                                            ] = edited_interbeds + [
+                                                item
+                                                for item in old_interbeds
+                                                if item.get("host_rock_id") != rock_id
+                                            ]
+
+                                            st.session_state["geology_layers"][i][
+                                                "lithology_conditions"
+                                            ] = edited_lithology_conditions
+
+                                            st.rerun()
 
                 # Сохраняем примеси всех выбранных пород
 
@@ -4301,500 +4304,503 @@ if st.session_state["gtn_active_section"] == "geology":
 
 
 
-                # -----------------------------------------
-                # Категории пород по буримости
-                # -----------------------------------------
+                with st.expander("Буримость и физико-механические свойства", expanded=False):
+                    # -----------------------------------------
+                    # Категории пород по буримости
+                    # -----------------------------------------
 
 
 
-                old_drillability = layer.get(
-                    "drillability", {}
-                )
+                    old_drillability = layer.get(
+                        "drillability", {}
+                    )
 
-                old_categories = old_drillability.get(
-                    "category_ids", []
-                )
+                    old_categories = old_drillability.get(
+                        "category_ids", []
+                    )
 
-                old_display = old_drillability.get(
-                    "display", ""
-                )
+                    old_display = old_drillability.get(
+                        "display", ""
+                    )
 
-                migrated_categories = []
+                    migrated_categories = []
 
-                # Перенос старых самостоятельных категорий
-                for old_category in old_categories:
+                    # Перенос старых самостоятельных категорий
+                    for old_category in old_categories:
 
-                    if old_category in drillability_options:
+                        if old_category in drillability_options:
 
-                        migrated_categories.append(
-                            old_category
-                        )
+                            migrated_categories.append(
+                                old_category
+                            )
 
-                    elif old_category in drillability_legacy_map:
+                        elif old_category in drillability_legacy_map:
+
+                            migrated_categories.extend(
+                                drillability_legacy_map[old_category]
+                            )
+
+                    # Перенос старого текстового значения
+                    if not old_categories and old_display:
 
                         migrated_categories.extend(
-                            drillability_legacy_map[old_category]
+                            drillability_legacy_map.get(
+                                old_display,
+                                [old_display]
+                                if old_display in drillability_options
+                                else []
+                            )
                         )
 
-                # Перенос старого текстового значения
-                if not old_categories and old_display:
+                    migrated_categories = list(dict.fromkeys(
+                        category
+                        for category in migrated_categories
+                        if category in drillability_options
+                    ))
 
-                    migrated_categories.extend(
-                        drillability_legacy_map.get(
-                            old_display,
-                            [old_display]
-                            if old_display in drillability_options
-                            else []
-                        )
+                    drillability_ids = st.multiselect(
+                        "Категории пород по буримости",
+                        options=list(drillability_options.keys()),
+                        default=migrated_categories,
+                        format_func=lambda x: drillability_options[x],
+                        key=f"geo_drill_categories_v4_{layer_id}"
                     )
 
-                migrated_categories = list(dict.fromkeys(
-                    category
-                    for category in migrated_categories
-                    if category in drillability_options
-                ))
-
-                drillability_ids = st.multiselect(
-                    "Категории пород по буримости",
-                    options=list(drillability_options.keys()),
-                    default=migrated_categories,
-                    format_func=lambda x: drillability_options[x],
-                    key=f"geo_drill_categories_v4_{layer_id}"
-                )
-
-                drillability_display = ", ".join(
-                    drillability_options[x]
-                    for x in drillability_ids
-                )
-
-
-
-
-                # -----------------------------------------
-                # Физико-механические свойства
-                # -----------------------------------------
-
-                st.markdown("#### Физико-механические свойства")
-
-                rock_properties = dict(
-                    layer.get("rock_properties", {})
-                )
-
-                # Перенос старой прочности в новый идентификатор
-
-                legacy_strength = rock_properties.pop(
-                    "strength_mpa",
-                    None
-                )
-
-                if (
-                    "uniaxial_compressive_strength"
-                    not in rock_properties
-                    and legacy_strength is not None
-                ):
-                    rock_properties[
-                        "uniaxial_compressive_strength"
-                    ] = legacy_strength
-
-                # Загружаем справочник свойств
-
-                rock_property_groups = geo_db.get_rock_properties()
-
-                rock_property_catalog = [
-                    prop
-                    for group in rock_property_groups
-                    for prop in group.get("properties", [])
-                ]
-
-                unit_labels = {
-                    "kg/m3": "кг/м³",
-                    "%": "%",
-                    "MPa": "МПа",
-                    "GPa": "ГПа",
-                    "dimensionless": "безразмерный",
-                    "class": ""
-                }
-
-                active_properties = [
-                    prop
-                    for prop in rock_property_catalog
-                    if prop["id"] in rock_properties
-                ]
-
-                edited_rock_properties = dict(rock_properties)
-
-                remove_property_id = None
-
-                # Отображение добавленных свойств
-
-                if not active_properties:
-                    st.caption(
-                        "Физико-механические свойства пока не добавлены."
+                    drillability_display = ", ".join(
+                        drillability_options[x]
+                        for x in drillability_ids
                     )
 
-                for prop in active_properties:
 
-                    property_id = prop["id"]
-                    property_name = prop.get("name", property_id)
-                    property_unit = prop.get("unit", "")
 
-                    unit_label = unit_labels.get(
-                        property_unit,
-                        property_unit
+
+                    # -----------------------------------------
+                    # Физико-механические свойства
+                    # -----------------------------------------
+
+                    st.markdown("#### Физико-механические свойства")
+
+                    rock_properties = dict(
+                        layer.get("rock_properties", {})
                     )
 
-                    field_label = (
-                        f"{property_name}, {unit_label}"
-                        if unit_label
-                        else property_name
-                    )
+                    # Перенос старой прочности в новый идентификатор
 
-                    version_key = (
-                        f"geo_rock_prop_version_{layer_id}_{property_id}"
-                    )
-
-                    if version_key not in st.session_state:
-                        st.session_state[version_key] = 0
-
-                    widget_key = (
-                        f"geo_rock_prop_{layer_id}_{property_id}_"
-                        f"{st.session_state[version_key]}"
-                    )
-
-                    prop_col, remove_col = st.columns([5, 1])
-
-                    with prop_col:
-
-                        if property_unit == "class":
-
-                            class_options = (
-                                ["Не задано"]
-                                + prop.get("allowed_values", [])
-                            )
-
-                            stored_value = rock_properties.get(
-                                property_id
-                            )
-
-                            class_index = (
-                                class_options.index(stored_value)
-                                if stored_value in class_options
-                                else 0
-                            )
-
-                            selected_value = st.selectbox(
-                                field_label,
-                                options=class_options,
-                                index=class_index,
-                                key=widget_key
-                            )
-
-                            edited_rock_properties[property_id] = (
-                                None
-                                if selected_value == "Не задано"
-                                else selected_value
-                            )
-
-                        else:
-
-
-                            stored_value = rock_properties.get(
-                                property_id
-                            )
-
-                            if stored_value is None:
-                                stored_value = prop.get("default")
-
-                            if stored_value is None:
-                                min_value = prop.get("min")
-
-                                stored_value = (
-                                    float(min_value)
-                                    if min_value is not None
-                                    else 0.0
-                                )
-
-
-                            if property_id == "density":
-                                step_value = 50.0
-                            elif property_unit == "GPa":
-                                step_value = 0.1
-                            elif property_id == "poisson_ratio":
-                                step_value = 0.01
-                            else:
-                                step_value = 1.0
-
-                            number_kwargs = {
-                                "label": field_label,
-                                "value": float(stored_value),
-                                "step": step_value,
-                                "key": widget_key
-                            }
-
-                            if prop.get("min") is not None:
-                                number_kwargs["min_value"] = float(
-                                    prop["min"]
-                                )
-
-                            if prop.get("max") is not None:
-                                number_kwargs["max_value"] = float(
-                                    prop["max"]
-                                )
-
-                            edited_rock_properties[property_id] = (
-                                st.number_input(**number_kwargs)
-                            )
-
-                    with remove_col:
-
-                        if st.button(
-                            "Удалить",
-                            key=f"geo_remove_prop_{layer_id}_{property_id}"
-                        ):
-                            remove_property_id = property_id
-
-                # Удаление выбранного свойства
-
-                if remove_property_id is not None:
-
-                    edited_rock_properties.pop(
-                        remove_property_id,
+                    legacy_strength = rock_properties.pop(
+                        "strength_mpa",
                         None
                     )
 
-                    version_key = (
-                        f"geo_rock_prop_version_"
-                        f"{layer_id}_{remove_property_id}"
-                    )
+                    if (
+                        "uniaxial_compressive_strength"
+                        not in rock_properties
+                        and legacy_strength is not None
+                    ):
+                        rock_properties[
+                            "uniaxial_compressive_strength"
+                        ] = legacy_strength
 
-                    st.session_state[version_key] = (
-                        int(st.session_state[version_key]) + 1
-                    )
+                    # Загружаем справочник свойств
 
-                    st.session_state["geology_layers"][i][
-                        "rock_properties"
-                    ] = edited_rock_properties
+                    rock_property_groups = geo_db.get_rock_properties()
 
-                    st.rerun()
-
-                # Формирование списка доступных свойств
-
-                available_properties = [
-                    prop
-                    for prop in rock_property_catalog
-                    if prop["id"] not in edited_rock_properties
-                ]
-
-                if available_properties:
-
-                    available_ids = [
-                        prop["id"]
-                        for prop in available_properties
+                    rock_property_catalog = [
+                        prop
+                        for group in rock_property_groups
+                        for prop in group.get("properties", [])
                     ]
 
-                    available_names = {
-                        prop["id"]: prop.get("name", prop["id"])
-                        for prop in available_properties
+                    unit_labels = {
+                        "kg/m3": "кг/м³",
+                        "%": "%",
+                        "MPa": "МПа",
+                        "GPa": "ГПа",
+                        "dimensionless": "безразмерный",
+                        "class": ""
                     }
 
-                    add_version_key = (
-                        f"geo_add_prop_version_{layer_id}"
-                    )
+                    active_properties = [
+                        prop
+                        for prop in rock_property_catalog
+                        if prop["id"] in rock_properties
+                    ]
 
-                    if add_version_key not in st.session_state:
-                        st.session_state[add_version_key] = 0
+                    edited_rock_properties = dict(rock_properties)
 
-                    add_widget_key = (
-                        f"geo_add_prop_select_{layer_id}_"
-                        f"{st.session_state[add_version_key]}"
-                    )
+                    remove_property_id = None
 
-                    add_col, add_button_col = st.columns([4, 1])
+                    # Отображение добавленных свойств
 
-                    with add_col:
-
-                        selected_property_id = st.selectbox(
-                            "Выберите свойство",
-                            options=available_ids,
-                            format_func=lambda x: available_names[x],
-                            key=add_widget_key
+                    if not active_properties:
+                        st.caption(
+                            "Физико-механические свойства пока не добавлены."
                         )
 
-                    with add_button_col:
+                    for prop in active_properties:
 
-                        if st.button(
-                            "Добавить свойство",
-                            key=(
-                                f"geo_add_prop_button_{layer_id}_"
-                                f"{st.session_state[add_version_key]}"
-                            ),
-                            use_container_width=True
-                        ):
+                        property_id = prop["id"]
+                        property_name = prop.get("name", property_id)
+                        property_unit = prop.get("unit", "")
 
-                            edited_rock_properties[
-                                selected_property_id
-                            ] = None
+                        unit_label = unit_labels.get(
+                            property_unit,
+                            property_unit
+                        )
 
-                            st.session_state["geology_layers"][i][
-                                "rock_properties"
-                            ] = edited_rock_properties
+                        field_label = (
+                            f"{property_name}, {unit_label}"
+                            if unit_label
+                            else property_name
+                        )
 
-                            st.session_state[add_version_key] += 1
+                        version_key = (
+                            f"geo_rock_prop_version_{layer_id}_{property_id}"
+                        )
 
-                            st.rerun()
+                        if version_key not in st.session_state:
+                            st.session_state[version_key] = 0
 
-                else:
+                        widget_key = (
+                            f"geo_rock_prop_{layer_id}_{property_id}_"
+                            f"{st.session_state[version_key]}"
+                        )
 
-                    st.caption(
-                        "Все свойства из справочника добавлены."
+                        prop_col, remove_col = st.columns([5, 1])
+
+                        with prop_col:
+
+                            if property_unit == "class":
+
+                                class_options = (
+                                    ["Не задано"]
+                                    + prop.get("allowed_values", [])
+                                )
+
+                                stored_value = rock_properties.get(
+                                    property_id
+                                )
+
+                                class_index = (
+                                    class_options.index(stored_value)
+                                    if stored_value in class_options
+                                    else 0
+                                )
+
+                                selected_value = st.selectbox(
+                                    field_label,
+                                    options=class_options,
+                                    index=class_index,
+                                    key=widget_key
+                                )
+
+                                edited_rock_properties[property_id] = (
+                                    None
+                                    if selected_value == "Не задано"
+                                    else selected_value
+                                )
+
+                            else:
+
+
+                                stored_value = rock_properties.get(
+                                    property_id
+                                )
+
+                                if stored_value is None:
+                                    stored_value = prop.get("default")
+
+                                if stored_value is None:
+                                    min_value = prop.get("min")
+
+                                    stored_value = (
+                                        float(min_value)
+                                        if min_value is not None
+                                        else 0.0
+                                    )
+
+
+                                if property_id == "density":
+                                    step_value = 50.0
+                                elif property_unit == "GPa":
+                                    step_value = 0.1
+                                elif property_id == "poisson_ratio":
+                                    step_value = 0.01
+                                else:
+                                    step_value = 1.0
+
+                                number_kwargs = {
+                                    "label": field_label,
+                                    "value": float(stored_value),
+                                    "step": step_value,
+                                    "key": widget_key
+                                }
+
+                                if prop.get("min") is not None:
+                                    number_kwargs["min_value"] = float(
+                                        prop["min"]
+                                    )
+
+                                if prop.get("max") is not None:
+                                    number_kwargs["max_value"] = float(
+                                        prop["max"]
+                                    )
+
+                                edited_rock_properties[property_id] = (
+                                    st.number_input(**number_kwargs)
+                                )
+
+                        with remove_col:
+
+                            if st.button(
+                                "Удалить",
+                                key=f"geo_remove_prop_{layer_id}_{property_id}"
+                            ):
+                                remove_property_id = property_id
+
+                    # Удаление выбранного свойства
+
+                    if remove_property_id is not None:
+
+                        edited_rock_properties.pop(
+                            remove_property_id,
+                            None
+                        )
+
+                        version_key = (
+                            f"geo_rock_prop_version_"
+                            f"{layer_id}_{remove_property_id}"
+                        )
+
+                        st.session_state[version_key] = (
+                            int(st.session_state[version_key]) + 1
+                        )
+
+                        st.session_state["geology_layers"][i][
+                            "rock_properties"
+                        ] = edited_rock_properties
+
+                        st.rerun()
+
+                    # Формирование списка доступных свойств
+
+                    available_properties = [
+                        prop
+                        for prop in rock_property_catalog
+                        if prop["id"] not in edited_rock_properties
+                    ]
+
+                    if available_properties:
+
+                        available_ids = [
+                            prop["id"]
+                            for prop in available_properties
+                        ]
+
+                        available_names = {
+                            prop["id"]: prop.get("name", prop["id"])
+                            for prop in available_properties
+                        }
+
+                        add_version_key = (
+                            f"geo_add_prop_version_{layer_id}"
+                        )
+
+                        if add_version_key not in st.session_state:
+                            st.session_state[add_version_key] = 0
+
+                        add_widget_key = (
+                            f"geo_add_prop_select_{layer_id}_"
+                            f"{st.session_state[add_version_key]}"
+                        )
+
+                        add_col, add_button_col = st.columns([4, 1])
+
+                        with add_col:
+
+                            selected_property_id = st.selectbox(
+                                "Выберите свойство",
+                                options=available_ids,
+                                format_func=lambda x: available_names[x],
+                                key=add_widget_key
+                            )
+
+                        with add_button_col:
+
+                            if st.button(
+                                "Добавить свойство",
+                                key=(
+                                    f"geo_add_prop_button_{layer_id}_"
+                                    f"{st.session_state[add_version_key]}"
+                                ),
+                                use_container_width=True
+                            ):
+
+                                edited_rock_properties[
+                                    selected_property_id
+                                ] = None
+
+                                st.session_state["geology_layers"][i][
+                                    "rock_properties"
+                                ] = edited_rock_properties
+
+                                st.session_state[add_version_key] += 1
+
+                                st.rerun()
+
+                    else:
+
+                        st.caption(
+                            "Все свойства из справочника добавлены."
+                        )
+
+
+                with st.expander("Гидрогеологические условия", expanded=False):
+                    # -----------------------------------------
+                    # Водоносность и пластовые характеристики
+                    # -----------------------------------------
+
+                    st.markdown("#### Водоносность и пластовые характеристики")
+
+                    water_options = {
+                        "unknown": "Не определена",
+                        "dry": "Не водоносный",
+                        "water_bearing": "Водоносный",
+                        "oil_bearing": "Нефтеносный",
+                        "gas_bearing": "Газоносный"
+                    }
+
+                    old_water = layer.get(
+                        "water_bearing", "unknown"
                     )
 
+                    water_keys = list(water_options.keys())
 
-                # -----------------------------------------
-                # Водоносность и пластовые характеристики
-                # -----------------------------------------
+                    water_bearing = st.selectbox(
+                        "Характеристика пласта",
+                        options=water_keys,
+                        format_func=lambda x: water_options[x],
+                        index=(
+                            water_keys.index(old_water)
+                            if old_water in water_keys else 0
+                        ),
+                        key=f"geo_water_{layer_id}"
+                    )
+                    # -----------------------------------------
+                    # Гидрогеологическая роль
+                    # -----------------------------------------
 
-                st.markdown("#### Водоносность и пластовые характеристики")
-
-                water_options = {
-                    "unknown": "Не определена",
-                    "dry": "Не водоносный",
-                    "water_bearing": "Водоносный",
-                    "oil_bearing": "Нефтеносный",
-                    "gas_bearing": "Газоносный"
-                }
-
-                old_water = layer.get(
-                    "water_bearing", "unknown"
-                )
-
-                water_keys = list(water_options.keys())
-
-                water_bearing = st.selectbox(
-                    "Характеристика пласта",
-                    options=water_keys,
-                    format_func=lambda x: water_options[x],
-                    index=(
-                        water_keys.index(old_water)
-                        if old_water in water_keys else 0
-                    ),
-                    key=f"geo_water_{layer_id}"
-                )
-                # -----------------------------------------
-                # Гидрогеологическая роль
-                # -----------------------------------------
-
-                old_hydro_role = layer.get(
-                    "hydrogeological_role",
-                    "unknown"
-                )
-
-                hydro_role_keys = list(
-                    HYDROGEOLOGICAL_ROLES.keys()
-                )
-
-                hydrogeological_role = st.selectbox(
-                    "Гидрогеологическая роль",
-                    options=hydro_role_keys,
-                    format_func=lambda x: HYDROGEOLOGICAL_ROLES[x],
-                    index=(
-                        hydro_role_keys.index(old_hydro_role)
-                        if old_hydro_role in hydro_role_keys
-                        else hydro_role_keys.index("unknown")
-                    ),
-                    key=f"geo_hydro_role_{layer_id}"
-                )
-                reservoir = dict(
-                    layer.get("reservoir_properties", {})
-                )
-
-                res_col1, res_col2 = st.columns(2)
-
-                with res_col1:
-                    pressure = st.number_input(
-                        "Пластовое давление, МПа",
-                        min_value=0.0,
-                        value=float(reservoir.get("pressure_mpa", 0.0)),
-                        step=0.1,
-                        key=f"geo_pressure_{layer_id}"
+                    old_hydro_role = layer.get(
+                        "hydrogeological_role",
+                        "unknown"
                     )
 
-                with res_col2:
-                    temperature = st.number_input(
-                        "Пластовая температура, °C",
-                        value=float(reservoir.get("temperature_c", 0.0)),
-                        step=1.0,
-                        key=f"geo_temperature_{layer_id}"
+                    hydro_role_keys = list(
+                        HYDROGEOLOGICAL_ROLES.keys()
                     )
 
-                # -----------------------------------------
-                # Трещиноватость и кавернозность
-                # -----------------------------------------
+                    hydrogeological_role = st.selectbox(
+                        "Гидрогеологическая роль",
+                        options=hydro_role_keys,
+                        format_func=lambda x: HYDROGEOLOGICAL_ROLES[x],
+                        index=(
+                            hydro_role_keys.index(old_hydro_role)
+                            if old_hydro_role in hydro_role_keys
+                            else hydro_role_keys.index("unknown")
+                        ),
+                        key=f"geo_hydro_role_{layer_id}"
+                    )
+                    reservoir = dict(
+                        layer.get("reservoir_properties", {})
+                    )
 
-                st.markdown("#### Трещиноватость и кавернозность")
+                    res_col1, res_col2 = st.columns(2)
 
-                raw_fracture = layer.get("fracture", {})
+                    with res_col1:
+                        pressure = st.number_input(
+                            "Пластовое давление, МПа",
+                            min_value=0.0,
+                            value=float(reservoir.get("pressure_mpa", 0.0)),
+                            step=0.1,
+                            key=f"geo_pressure_{layer_id}"
+                        )
 
-                if isinstance(raw_fracture, dict):
-                    fracture_data = raw_fracture.copy()
-                elif isinstance(raw_fracture, str):
-                    fracture_data = {"degree": raw_fracture}
-                else:
-                    fracture_data = {}
+                    with res_col2:
+                        temperature = st.number_input(
+                            "Пластовая температура, °C",
+                            value=float(reservoir.get("temperature_c", 0.0)),
+                            step=1.0,
+                            key=f"geo_temperature_{layer_id}"
+                        )
 
-                fracture_options = {
-                    "unknown": "Не определена",
-                    "none": "Отсутствует",
-                    "weak": "Слабая",
-                    "medium": "Средняя",
-                    "strong": "Сильная"
-                }
+                with st.expander("Особенности и геологические осложнения", expanded=False):
+                    # -----------------------------------------
+                    # Трещиноватость и кавернозность
+                    # -----------------------------------------
 
-                old_fracture = fracture_data.get(
-                    "degree", "unknown"
-                )
+                    st.markdown("#### Трещиноватость и кавернозность")
 
-                fracture_keys = list(fracture_options.keys())
+                    raw_fracture = layer.get("fracture", {})
 
-                fracture_degree = st.selectbox(
-                    "Степень трещиноватости",
-                    options=fracture_keys,
-                    format_func=lambda x: fracture_options[x],
-                    index=(
-                        fracture_keys.index(old_fracture)
-                        if old_fracture in fracture_keys else 0
-                    ),
-                    key=f"geo_fracture_{layer_id}"
-                )
+                    if isinstance(raw_fracture, dict):
+                        fracture_data = raw_fracture.copy()
+                    elif isinstance(raw_fracture, str):
+                        fracture_data = {"degree": raw_fracture}
+                    else:
+                        fracture_data = {}
 
-                cavernosity = st.number_input(
-                    "Коэффициент кавернозности",
-                    min_value=1.0,
-                    max_value=3.0,
-                    value=float(layer.get("cavernosity") or 1.0),
-                    step=0.05,
-                    key=f"geo_cavernosity_{layer_id}"
-                )
+                    fracture_options = {
+                        "unknown": "Не определена",
+                        "none": "Отсутствует",
+                        "weak": "Слабая",
+                        "medium": "Средняя",
+                        "strong": "Сильная"
+                    }
 
-                # -----------------------------------------
-                # Осложнения и примечания
-                # -----------------------------------------
+                    old_fracture = fracture_data.get(
+                        "degree", "unknown"
+                    )
 
-                st.markdown("#### Геологические осложнения")
+                    fracture_keys = list(fracture_options.keys())
 
-                complications = st.text_area(
-                    "Описание осложнений",
-                    value=", ".join(
-                        layer.get("complications", [])
-                    ),
-                    key=f"geo_complications_{layer_id}"
-                )
+                    fracture_degree = st.selectbox(
+                        "Степень трещиноватости",
+                        options=fracture_keys,
+                        format_func=lambda x: fracture_options[x],
+                        index=(
+                            fracture_keys.index(old_fracture)
+                            if old_fracture in fracture_keys else 0
+                        ),
+                        key=f"geo_fracture_{layer_id}"
+                    )
 
-                notes = st.text_area(
-                    "Примечания к слою",
-                    value=layer.get("notes") or "",
-                    key=f"geo_notes_{layer_id}"
-                )
+                    cavernosity = st.number_input(
+                        "Коэффициент кавернозности",
+                        min_value=1.0,
+                        max_value=3.0,
+                        value=float(layer.get("cavernosity") or 1.0),
+                        step=0.05,
+                        key=f"geo_cavernosity_{layer_id}"
+                    )
+
+                    # -----------------------------------------
+                    # Осложнения и примечания
+                    # -----------------------------------------
+
+                    st.markdown("#### Геологические осложнения")
+
+                    complications = st.text_area(
+                        "Описание осложнений",
+                        value=", ".join(
+                            layer.get("complications", [])
+                        ),
+                        key=f"geo_complications_{layer_id}"
+                    )
+
+                    notes = st.text_area(
+                        "Примечания к слою",
+                        value=layer.get("notes") or "",
+                        key=f"geo_notes_{layer_id}"
+                    )
 
                 # -----------------------------------------
                 # Сборка изменённого слоя
