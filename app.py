@@ -5411,17 +5411,32 @@ if st.session_state["gtn_active_section"] == "geology":
         # Масштабируемое отображение литологии
         # ---------------------------------------------
 
-        for layer in display_layers:
+        # Цветовая заливка относится к геологическому слою,
+        # а штриховка внутри него — к отдельным видам пород.
+        layer_fill_colors = [
+            "#E8C18B",  # песочно-бежевый
+            "#A9BBCD",  # серо-голубой
+            "#D8D0B9",  # светло-бежевый
+            "#91AAA2",  # приглушённый зелёно-серый
+            "#C9A6A6",  # пыльно-розовый
+            "#B7B5D3",  # серо-сиреневый
+            "#C4B49A",  # светло-коричневый
+        ]
+
+        for layer_index, layer in enumerate(display_layers):
 
             top = layer.from_m
             bottom = layer.to_m
             thickness = bottom - top
+            layer_color = layer_fill_colors[
+                layer_index % len(layer_fill_colors)
+            ]
 
             base_rect = patches.Rectangle(
                 (0, top),
                 1,
                 thickness,
-                facecolor=lithology_background,
+                facecolor=layer_color,
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
