@@ -3428,11 +3428,12 @@ if st.session_state["gtn_active_section"] == "geology":
                 else f"Слой {i + 1}"
             )
 
-            with st.expander(
-                f'Интервал {i + 1}  ·  {layer_title}  ·  '
-                f'{layer["from_m"]:.2f}–{layer["to_m"]:.2f} м',
-                expanded=False
-            ):
+            with st.container(border=True):
+
+                st.markdown(
+                    f"### Интервал {i + 1}  ·  {layer_title}  ·  "
+                    f"{layer['from_m']:.2f}–{layer['to_m']:.2f} м"
+                )
 
                 with st.expander("Паспорт интервала", expanded=True):
                     col1, col2 = st.columns(2)
@@ -3629,7 +3630,7 @@ if st.session_state["gtn_active_section"] == "geology":
                                     )
 
 
-                with st.expander("Состав и строение пород", expanded=True):
+                with st.expander("Состав и строение пород", expanded=False):
                     # -----------------------------------------
                     # КАРТОЧКИ ЛИТОЛОГИЧЕСКОГО СОСТАВА
                     # -----------------------------------------
