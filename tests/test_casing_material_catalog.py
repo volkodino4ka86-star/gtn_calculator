@@ -55,6 +55,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         )
         saved = casing.to_dict()
         self.assertIsNone(saved["strength_group"])
+        self.assertEqual(saved["steel_grade"], "08Х18Н10")
         self.assertEqual(saved["connection_type_display"], "Сварное")
         self.assertEqual(
             saved["connection_execution"],
