@@ -159,6 +159,10 @@ class Casing:
         self.od_mm = int(kwargs["od_mm"])
         self.wall_mm = float(kwargs["wall_mm"])
 
+        self.cement_enabled = bool(
+            kwargs.get("cement_enabled", True)
+        )
+
         self.cement_to = kwargs.get(
             "cement_to",
             "устья"
@@ -193,6 +197,7 @@ class Casing:
             "to_m": self.to_m,
             "od_mm": self.od_mm,
             "wall_mm": self.wall_mm,
+            "cement_enabled": self.cement_enabled,
             "cement_to": self.cement_to,
             "drilling_sections": self.drilling_sections
         }
@@ -804,6 +809,10 @@ class Well:
         tolerance = 0.001
 
         for casing in self.casings:
+
+            # Не рассчитываем цементирование для отключённых колонн.
+            if not casing.cement_enabled:
+                continue
 
             # Потайные колонны пока не рассчитываем
             if casing.from_m > tolerance:
