@@ -1221,36 +1221,109 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"{prefix}_from"
                 )
 
-                od_mm = st.selectbox(
-                    "Наружный диаметр, мм",
-                    options=diameter_options,
-                    format_func=lambda x: f"{x} мм",
-                    key=f"{prefix}_od"
+                material_source = st.selectbox(
+                    "Материал и нормативный каталог",
+                    options=[
+                        "ГОСТ 632-80 (существующий каталог)",
+                        "НПВХ — ГОСТ Р 71495-2024",
+                        "Сталь — ГОСТ 31446-2017"
+                    ],
+                    key=f"{prefix}_material_source"
                 )
 
-                steel_grade = st.selectbox(
-                    "Группа прочности",
-                    options=strength_group_options,
-                    key=f"{prefix}_steel"
-                )
+                material_id = None
+                standard_id = None
+                product_type = "casing_pipe"
+                catalog_table_id = None
+                catalog_thread_label = None
+                steel_grade = None
 
+                if material_source.startswith("ГОСТ 632"):
+                    diameter_choices = diameter_options
+                    od_mm = st.selectbox(
+                        "Наружный диаметр, мм",
+                        options=diameter_choices,
+                        format_func=lambda x: f"{x} мм",
+                        key=f"{prefix}_od"
+                    )
+                    steel_grade = st.selectbox(
+                        "Группа прочности",
+                        options=strength_group_options,
+                        key=f"{prefix}_steel"
+                    )
+                    pipe_lengths_choices = pipe_length_options
+
+                else:
+                    material_id = "upvc" if material_source.startswith("НПВХ") else "steel"
+                    standards = casing_material_catalog.get_standards(material_id)
+                    standard_options = {item["designation"]: item["id"] for item in standards}
+                    standard_label = st.selectbox(
+                        "Нормативный документ",
+                        options=list(standard_options.keys()),
+                        key=f"{prefix}_standard"
+                    )
+                    standard_id = standard_options[standard_label]
+
+                    if material_id == "steel":
+                        product_label = st.selectbox(
+                            "Тип изделия",
+                            options=["Обсадная труба", "Насосно-компрессорная труба"],
+                            key=f"{prefix}_product_type"
+                        )
+                        product_type = (
+                            "casing_pipe"
+                            if product_label == "Обсадная труба"
+                            else "tubing"
+                        )
+                    else:
+                        product_type = "casing_pipe"
+                        thread_tables = {
+                            "Трубная резьба": "table-1",
+                            "Трапецеидальная резьба": "table-3",
+                            "Коническая упорная резьба": "table-5"
+                        }
+                        catalog_thread_label = st.selectbox(
+                            "Резьбовое исполнение",
+                            options=list(thread_tables.keys()),
+                            key=f"{prefix}_upvc_thread"
+                        )
+                        catalog_table_id = thread_tables[catalog_thread_label]
+
+                    diameter_choices = casing_material_catalog.get_diameters(
+                        standard_id, product_type
+                    )
+                    od_mm = st.selectbox(
+                        "Наружный диаметр, мм",
+                        options=diameter_choices,
+                        format_func=lambda x: f"{x:g} мм",
+                        key=f"{prefix}_od"
+                    )
+                    pipe_lengths_choices = (
+                        [1.0, 2.0, 3.0, 4.0]
+                        if material_id == "upvc"
+                        else pipe_length_options
+                    )
 
                 pipe_lengths_m = st.multiselect(
-                     "Доступные длины труб, м",
-                     options=pipe_length_options,
-                     default=pipe_length_options,
-                     format_func=lambda x: f"{x:g} м",
-                     key=f"{prefix}_lengths"
+                    "Доступные длины труб, м",
+                    options=pipe_lengths_choices,
+                    default=pipe_lengths_choices,
+                    format_func=lambda x: f"{x:g} м",
+                    key=f"{prefix}_lengths"
                 )
 
 
             # Получаем допустимые толщины выбранного диаметра
-            pipe_options = casing_standards[str(od_mm)]
-
-            wall_options = [
-                float(item["wall_mm"])
-                for item in pipe_options
-            ]
+            if material_source.startswith("ГОСТ 632"):
+                pipe_options = casing_standards[str(int(od_mm))]
+                wall_options = [
+                    float(item["wall_mm"])
+                    for item in pipe_options
+                ]
+            else:
+                wall_options = casing_material_catalog.get_wall_thicknesses(
+                    standard_id, product_type, od_mm
+                )
 
             # Правая колонка
             with col2:
