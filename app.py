@@ -1226,7 +1226,8 @@ if st.session_state["gtn_active_section"] == "construction":
                     options=[
                         "Сталь — ГОСТ 632-80",
                         "НПВХ / НПВХ-М — ГОСТ Р 71495-2024",
-                        "Сталь — ГОСТ 31446-2017"
+                        "Сталь — ГОСТ 31446-2017",
+                        "Нержавеющая сталь — ГОСТ 9940-81"
                     ],
                     key=f"{prefix}_material_source"
                 )
@@ -1253,7 +1254,12 @@ if st.session_state["gtn_active_section"] == "construction":
                     pipe_lengths_choices = pipe_length_options
 
                 else:
-                    material_id = "upvc" if material_source.startswith("НПВХ") else "steel"
+                    if material_source.startswith("НПВХ"):
+                        material_id = "upvc"
+                    elif material_source.startswith("Нержавеющая"):
+                        material_id = "stainless_steel"
+                    else:
+                        material_id = "steel"
                     standards = casing_material_catalog.get_standards(material_id)
                     standard_options = {item["designation"]: item["id"] for item in standards}
                     standard_label = st.selectbox(
@@ -1274,7 +1280,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             if product_label == "Обсадная труба"
                             else "tubing"
                         )
-                    else:
+                    elif material_id == "upvc":
                         product_type = "casing_pipe"
                         material_designation = st.selectbox(
                             "Исполнение материала",
@@ -1292,10 +1298,17 @@ if st.session_state["gtn_active_section"] == "construction":
                             key=f"{prefix}_upvc_thread"
                         )
                         catalog_table_id = thread_tables[catalog_thread_label]
+                    else:
+                        product_type = "casing_pipe"
 
-                    diameter_choices = casing_material_catalog.get_diameters(
-                        standard_id, product_type, catalog_table_id
-                    )
+                    if material_id == "stainless_steel":
+                        diameter_choices = casing_material_catalog.get_standard(
+                            standard_id
+                        ).get("nominal_od_mm", [])
+                    else:
+                        diameter_choices = casing_material_catalog.get_diameters(
+                            standard_id, product_type, catalog_table_id
+                        )
                     od_mm = st.selectbox(
                         "Наружный диаметр, мм",
                         options=diameter_choices,
@@ -1327,6 +1340,10 @@ if st.session_state["gtn_active_section"] == "construction":
                     float(item["wall_mm"])
                     for item in pipe_options
                 ]
+            elif material_id == "stainless_steel":
+                wall_options = casing_material_catalog.get_standard(
+                    standard_id
+                ).get("nominal_wall_mm", [])
             else:
                 wall_options = casing_material_catalog.get_wall_thicknesses(
                     standard_id, product_type, od_mm, catalog_table_id
@@ -1356,6 +1373,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 weight_kg_m = None
                 catalog_end_finish = None
                 catalog_connection = None
+                connection_execution = None
 
                 if material_source.startswith("ГОСТ 632"):
                     steel_grade = st.selectbox(
@@ -1385,7 +1403,92 @@ if st.session_state["gtn_active_section"] == "construction":
                             ):
                                 matching_catalog_rows.append((table, item))
 
-                    if material_id == "steel":
+                    if material_id == "stainless_steel":
+                        stainless_standard = casing_material_catalog.get_standard(
+                            standard_id
+                        )
+                        grade_options = stainless_standard.get("steel_grades", [])
+                        grade_by_name = {
+                            item["designation"]: item
+                            for item in grade_options
+                        }
+                        steel_grade = st.selectbox(
+                            "Марка нержавеющей стали",
+                            options=list(grade_by_name.keys()),
+                            key=f"{prefix}_stainless_grade"
+                        )
+                        density = float(
+                            grade_by_name[steel_grade]["density_g_cm3"]
+                        )
+                        weight_kg_m = (
+                            math.pi / 1000.0
+                            * (float(od_mm) - float(wall_mm))
+                            * float(wall_mm)
+                            * density
+                        )
+                        mass_basis = (
+                            "ГОСТ 9940-81: расчётная масса по геометрии "
+                            "и плотности выбранной марки стали"
+                        )
+                        connection_type_options_stainless = [
+                            "Резьбовое",
+                            "Муфтовое",
+                            "Сварное",
+                            "Безмуфтовое",
+                            "Специальное заводское",
+                            "Другое"
+                        ]
+                        connection_type_display = st.selectbox(
+                            "Тип соединения",
+                            options=connection_type_options_stainless,
+                            key=f"{prefix}_stainless_connection"
+                        )
+                        if connection_type_display == "Другое":
+                            connection_execution = st.text_input(
+                                "Уточнение типа соединения",
+                                key=f"{prefix}_stainless_connection_other"
+                            )
+                        else:
+                            connection_execution = st.text_input(
+                                "Исполнение / обозначение соединения (если известно)",
+                                key=f"{prefix}_stainless_connection_execution"
+                            )
+                        connection_type = (
+                            "coupling"
+                            if connection_type_display == "Муфтовое"
+                            else "couplingless"
+                        )
+                        if connection_type == "coupling":
+                            coupling_mass_input = st.number_input(
+                                "Масса одной муфты, кг",
+                                min_value=0.0,
+                                value=0.0,
+                                step=0.1,
+                                key=f"{prefix}_stainless_coupling_mass"
+                            )
+                            coupling_weight_kg = (
+                                float(coupling_mass_input)
+                                if coupling_mass_input > 0
+                                else None
+                            )
+                            if coupling_weight_kg is None:
+                                st.warning(
+                                    "Для полного расчёта массы укажите массу муфты. "
+                                    "Без неё масса соединений не будет учтена."
+                                )
+                        else:
+                            st.caption(
+                                "Масса соединения отдельно не добавляется. "
+                                "Если у заводского исполнения есть значимая масса, "
+                                "её следует учитывать по данным изготовителя."
+                            )
+                        st.info(
+                            "ГОСТ 9940-81 распространяется на трубы общего назначения, "
+                            "а не устанавливает обсадное исполнение для водозаборных скважин. "
+                            "Проверьте сочетание диаметра и стенки по таблице 1; "
+                            "размеры вне таблицы требуют согласования изготовителя и потребителя."
+                        )
+                    elif material_id == "steel":
                         steel_grade_options = casing_material_catalog.get_allowed_strength_groups(
                             standard_id, product_type, od_mm, wall_mm
                         )
@@ -1988,13 +2091,18 @@ if st.session_state["gtn_active_section"] == "construction":
                 "material_designation": material_designation,
                 "standard_id": standard_id,
                 "product_type": product_type,
-                "strength_group": steel_grade or None,
+                "strength_group": (
+                    steel_grade or None
+                    if material_id == "steel" or material_source.startswith("ГОСТ 632")
+                    else None
+                ),
                 "strength_type": strength_type,
                 "end_finish": catalog_end_finish,
                 "catalog_connection": catalog_connection,
                 "mass_basis": mass_basis,
                 "pipe_mass_by_length_kg": pipe_mass_by_length_kg,
                 "connection_type_display": connection_type_display,
+                "connection_execution": connection_execution,
                 "connection_type": connection_type,
                 "pipe_lengths_m": pipe_lengths_m,
                 "weight_kg_m": weight_kg_m,
