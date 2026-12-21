@@ -860,13 +860,17 @@ class WellFilter:
                 raise ValueError("Неизвестная таблица щелевого фильтра.")
             catalog_values = (
                 self.catalog_od_mm, self.catalog_wall_mm, self.slot_width_mm,
-                self.min_flow_section_mm2, self.min_slots_per_plane,
-                self.effective_area_percent
+                self.min_flow_section_mm2, self.min_slots_per_plane
             )
             if any(value is None for value in catalog_values):
                 raise ValueError("Не заполнены нормативные параметры щелевого фильтра.")
             if any(value <= 0 for value in catalog_values):
                 raise ValueError("Нормативные параметры щелевого фильтра должны быть положительными.")
+            if (
+                self.effective_area_percent is not None
+                and self.effective_area_percent <= 0
+            ):
+                raise ValueError("Эффективная площадь щелей должна быть положительной.")
             if (
                 self.total_slot_length_mm is not None
                 and self.total_slot_length_mm <= 0
