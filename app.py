@@ -1437,13 +1437,29 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
                 st.markdown("**Параметры цементирования**")
-                cement_to = st.number_input(
-                    "Цементация до, м",
-                    min_value=0.0,
-                    value=0.0,
-                    step=1.0,
-                    key=f"{prefix}_cement"
+                cement_enabled = st.checkbox(
+                    "Цементирование колонны",
+                    value=True,
+                    key=f"{prefix}_cement_enabled"
                 )
+
+                if cement_enabled:
+                    cement_to = st.number_input(
+                        "Цементация до, м",
+                        min_value=0.0,
+                        value=0.0,
+                        step=1.0,
+                        key=f"{prefix}_cement"
+                    )
+                    st.caption(
+                        "Цементирование рассчитывается от заданной глубины до башмака колонны."
+                    )
+                else:
+                    cement_to = None
+                    st.caption(
+                        "Цементирование отключено. Колонна сохраняется в конструкции, "
+                        "но объём цемента для неё не рассчитывается."
+                    )
 
             # Проверка обсадной колонны относительно интервалов бурения
 
@@ -1708,6 +1724,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 "pipe_lengths_m": pipe_lengths_m,
                 "weight_kg_m": weight_kg_m,
                 "coupling_weight_kg": coupling_weight_kg,
+                "cement_enabled": cement_enabled,
                 "cement_to": cement_to,
 
                 # Фактические участки ствола
@@ -1815,6 +1832,7 @@ if st.session_state["gtn_active_section"] == "construction":
         "pipe_lengths_m",
         "weight_kg_m",
         "coupling_weight_kg",
+        "cement_enabled",
         "cement_to",
         "drilling_sections",
         "drilling_check_valid"
@@ -2279,6 +2297,18 @@ if st.session_state["gtn_active_section"] == "construction":
     )
     cement_results = []
 
+    noncemented_casings = [
+        row for row in casing_rows
+        if not row.get("cement_enabled", True)
+    ]
+
+    if noncemented_casings:
+        st.info(
+            "Цементирование отключено для колонн: "
+            + ", ".join(str(row.get("type", "Без названия")) for row in noncemented_casings)
+            + ". Они исключены из расчёта объёма цемента."
+        )
+
     cement_casings = [
         row for row in casing_rows
         if (
@@ -2286,6 +2316,7 @@ if st.session_state["gtn_active_section"] == "construction":
             and float(row["from_m"]) <= 0.001
             and row.get("od_mm") is not None
             and row.get("wall_mm") is not None
+            and row.get("cement_enabled", True)
         )
     ]
 
