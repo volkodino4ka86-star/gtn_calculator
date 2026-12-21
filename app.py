@@ -1339,23 +1339,118 @@ if st.session_state["gtn_active_section"] == "construction":
                 wall_mm = st.selectbox(
                     "Толщина стенки, мм",
                     options=wall_options,
-                    format_func=lambda x: f"{x:.1f} мм",
+                    format_func=lambda x: f"{x:.2f} мм",
                     key=f"{prefix}_wall"
                 )
 
-
-                st.markdown("**Соединение и резьбовое исполнение**")
-                connection_type_display = st.selectbox(
-                    "Тип соединения",
-                    options=connection_type_options,
-                    key=f"{prefix}_connection"
-                )
-
-                connection_type = connection_type_mapping.get(
-                    connection_type_display
-                )
-
                 coupling_weight_kg = None
+                pipe_mass_by_length_kg = {}
+                mass_basis = None
+                catalog_end_finish = None
+                catalog_connection = None
+
+                if material_source.startswith("ГОСТ 632"):
+                    steel_grade = st.selectbox(
+                        "Группа прочности",
+                        options=strength_group_options,
+                        key=f"{prefix}_steel"
+                    )
+                    connection_type_display = st.selectbox(
+                        "Тип соединения",
+                        options=connection_type_options,
+                        key=f"{prefix}_connection"
+                    )
+                    connection_type = connection_type_mapping.get(
+                        connection_type_display
+                    )
+                else:
+                    matching_catalog_rows = []
+                    for table in casing_material_catalog.get_tables(
+                        standard_id, product_type
+                    ):
+                        if catalog_table_id and table["id"] != catalog_table_id:
+                            continue
+                        for item in table.get("rows", []):
+                            if (
+                                float(item["od_mm"]) == float(od_mm)
+                                and float(item["wall_mm"]) == float(wall_mm)
+                            ):
+                                matching_catalog_rows.append((table, item))
+
+                    if material_id == "steel":
+                        steel_grade_options = casing_material_catalog.get_allowed_strength_groups(
+                            standard_id, product_type, od_mm, wall_mm
+                        )
+                        steel_grade = st.selectbox(
+                            "Группа прочности",
+                            options=steel_grade_options,
+                            key=f"{prefix}_steel"
+                        )
+                        if product_type == "tubing":
+                            row_for_mass = matching_catalog_rows[0][1] if matching_catalog_rows else {}
+                            mass_choices = row_for_mass.get("connection_masses_kg_m", {})
+                            if mass_choices:
+                                catalog_connection = st.selectbox(
+                                    "Резьбовое исполнение",
+                                    options=list(mass_choices.keys()),
+                                    key=f"{prefix}_catalog_connection"
+                                )
+                                weight_kg_m = float(mass_choices[catalog_connection])
+                            else:
+                                weight_kg_m = None
+                        else:
+                            catalog_connection = st.selectbox(
+                                "Резьбовое исполнение",
+                                options=["SC", "LC", "BC", "ОТТМ", "ОТТГ", "Без резьбы"],
+                                key=f"{prefix}_catalog_connection"
+                            )
+                            weight_kg_m = (
+                                float(matching_catalog_rows[0][1]["weight_kg_m"])
+                                if matching_catalog_rows and matching_catalog_rows[0][1].get("weight_kg_m") is not None
+                                else None
+                            )
+
+                        finish_options = casing_material_catalog.get_allowed_end_finishes(
+                            standard_id, product_type, od_mm, wall_mm, steel_grade
+                        )
+                        catalog_end_finish = st.selectbox(
+                            "Допустимая отделка концов",
+                            options=finish_options,
+                            key=f"{prefix}_catalog_end_finish"
+                        )
+                        mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
+                    else:
+                        selected_table, selected_catalog_row = matching_catalog_rows[0]
+                        assembled_lengths = selected_catalog_row.get("assembled_length_mm", [])
+                        mass_values = selected_catalog_row.get("mass_by_length_kg", [])
+                        pipe_mass_by_length_kg = {
+                            float(length_mm) / 1000.0: float(mass)
+                            for length_mm, mass in zip(assembled_lengths, mass_values)
+                            if mass is not None
+                        }
+                        allowed_lengths = sorted(pipe_mass_by_length_kg)
+                        pipe_lengths_m = st.multiselect(
+                            "Длины труб по ГОСТ, м",
+                            options=allowed_lengths,
+                            default=allowed_lengths,
+                            format_func=lambda x: f"{x:g} м",
+                            key=f"{prefix}_lengths"
+                        )
+                        weight_kg_m = (
+                            sum(
+                                mass / length
+                                for length, mass in pipe_mass_by_length_kg.items()
+                            ) / len(pipe_mass_by_length_kg)
+                            if pipe_mass_by_length_kg else None
+                        )
+                        catalog_end_finish = selected_table.get("thread_type")
+                        mass_basis = "ГОСТ Р 71495-2024: масса изделия с резьбой по монтажной длине"
+                    connection_type_display = "Нормативное резьбовое исполнение"
+                    connection_type = "couplingless"
+                    st.caption(
+                        "Масса по выбранному нормативу учитывает резьбовое исполнение/муфту. "
+                        "Отдельная масса муфты повторно не добавляется."
+                    )
 
                 # Получаем справочник соединений
                 casing_catalog = cfg.get("casing_catalog", {})
@@ -1367,7 +1462,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 )
 
 
-                if connection_type_display == "Резьбовое":
+                if material_source.startswith("ГОСТ 632") and connection_type_display == "Резьбовое":
 
                     threaded_designs = []
 
@@ -1490,7 +1585,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
 
-                elif connection_type_display == "Муфтовое":
+                elif material_source.startswith("ГОСТ 632") and connection_type_display == "Муфтовое":
 
                     connection_type = "coupling"
 
