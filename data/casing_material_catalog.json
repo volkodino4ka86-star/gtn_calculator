@@ -864,7 +864,8 @@
                 9.4,
                 9.7,
                 12.1
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 48,
@@ -882,14 +883,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 60,
@@ -907,14 +909,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 63,
@@ -932,14 +935,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 88,
@@ -957,14 +961,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 90,
@@ -982,14 +987,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 90,
@@ -1007,14 +1013,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 113,
@@ -1032,14 +1039,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 113,
@@ -1057,14 +1065,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 113,
@@ -1082,14 +1091,15 @@
                 2
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1
-              ]
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "unavailable_slot_width_mm": []
             }
           ]
         },
@@ -1125,6 +1135,9 @@
                 9.7,
                 12.1,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                3
               ]
             },
             {
@@ -1144,15 +1157,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 90,
@@ -1171,15 +1185,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 113,
@@ -1198,15 +1213,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 113,
@@ -1225,15 +1241,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 113,
@@ -1252,15 +1269,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 116,
@@ -1279,15 +1297,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 116,
@@ -1306,15 +1325,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 125,
@@ -1333,15 +1353,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 125,
@@ -1360,15 +1381,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 125,
@@ -1387,15 +1409,16 @@
                 3
               ],
               "effective_area_by_slot_width_percent": [
-                3.7,
-                5.2,
-                6,
-                9.1,
-                9.4,
-                9.7,
-                12.1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null
-              ]
+              ],
+              "unavailable_slot_width_mm": []
             },
             {
               "od_mm": 125,
@@ -1422,6 +1445,9 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2
               ]
             },
             {
@@ -1449,6 +1475,9 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2
               ]
             },
             {
@@ -1476,6 +1505,9 @@
                 8.8,
                 11,
                 13.5
+              ],
+              "unavailable_slot_width_mm": [
+                0.2
               ]
             },
             {
@@ -1503,6 +1535,9 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2
               ]
             },
             {
@@ -1530,6 +1565,10 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3
               ]
             },
             {
@@ -1557,6 +1596,10 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3
               ]
             },
             {
@@ -1584,6 +1627,10 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3
               ]
             },
             {
@@ -1611,6 +1658,10 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3
               ]
             },
             {
@@ -1638,6 +1689,10 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3
               ]
             },
             {
@@ -1665,6 +1720,11 @@
                 8.8,
                 11,
                 13.5
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             },
             {
@@ -1692,6 +1752,11 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             },
             {
@@ -1719,6 +1784,11 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             },
             {
@@ -1746,6 +1816,12 @@
                 8.8,
                 11,
                 13.5
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -1773,6 +1849,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -1800,6 +1882,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -1827,6 +1915,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -1854,6 +1948,11 @@
                 8.1,
                 10.2,
                 12.5
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             },
             {
@@ -1881,6 +1980,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -1908,6 +2013,11 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             },
             {
@@ -1935,6 +2045,11 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             },
             {
@@ -1962,6 +2077,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -1989,6 +2110,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -2016,6 +2143,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -2043,6 +2176,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             },
             {
@@ -2070,6 +2209,12 @@
                 null,
                 null,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5,
+                0.75
               ]
             }
           ]
@@ -2106,6 +2251,9 @@
                 9.7,
                 12.1,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                3
               ]
             },
             {
@@ -2133,6 +2281,9 @@
                 9.7,
                 12.1,
                 null
+              ],
+              "unavailable_slot_width_mm": [
+                3
               ]
             },
             {
@@ -2160,6 +2311,10 @@
                 8.8,
                 11,
                 13.5
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3
               ]
             },
             {
@@ -2183,10 +2338,15 @@
                 null,
                 null,
                 8.3,
-                null,
-                null,
-                null,
-                null
+                8.5,
+                8.8,
+                11,
+                13.5
+              ],
+              "unavailable_slot_width_mm": [
+                0.2,
+                0.3,
+                0.5
               ]
             }
           ]
