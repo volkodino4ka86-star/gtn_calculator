@@ -6,6 +6,7 @@ gtn_calculator.app — интерфейс калькулятора ГТН
 import sys
 import json
 import math
+import re
 from pathlib import Path
 from io import BytesIO
 
@@ -318,6 +319,11 @@ if "pending_project_parameters" in st.session_state:
     st.session_state["coordinate_system"] = (
         pending.get("coordinate_system", "")
     )
+    st.session_state["geographic_latitude_decimal"] = pending.get("geographic_latitude_decimal", "")
+    st.session_state["geographic_longitude_decimal"] = pending.get("geographic_longitude_decimal", "")
+    st.session_state["geographic_latitude_dms"] = pending.get("geographic_latitude_dms", "")
+    st.session_state["geographic_longitude_dms"] = pending.get("geographic_longitude_dms", "")
+    st.session_state["coordinate_conversion_error"] = ""
 
 st.header("1. Исходные данные скважины")
 
@@ -363,6 +369,95 @@ rig_type = st.text_input(
 )
 
 # -------------------------------------------------
+
+def parse_dms_coordinate(value, coordinate_kind):
+    """Преобразует запись градусов, минут и секунд в десятичные градусы."""
+    text = str(value or "").strip().upper()
+    if not text:
+        raise ValueError("Поле координаты пустое.")
+
+    pattern = (
+        r"^\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*(?:°|D)?\\s*"
+        r"(?:(\\d+(?:[.,]\\d+)?)\\s*(?:['′]|M)?\\s*)?"
+        r"(?:(\\d+(?:[.,]\\d+)?)\\s*(?:[\"″]|S)?\\s*)?"
+        r"([NSEWСЮВЗ])?\\s*$"
+    )
+    match = re.match(pattern, text)
+    if not match:
+        raise ValueError("Используйте формат, например: 55° 45′ 12″ N.")
+
+    degrees = float(match.group(1).replace(",", "."))
+    minutes = float((match.group(2) or "0").replace(",", "."))
+    seconds = float((match.group(3) or "0").replace(",", "."))
+    hemisphere = match.group(4)
+
+    if minutes >= 60 or seconds >= 60:
+        raise ValueError("Минуты и секунды должны быть меньше 60.")
+
+    limit = 90 if coordinate_kind == "latitude" else 180
+    if abs(degrees) > limit or (abs(degrees) == limit and (minutes or seconds)):
+        raise ValueError(f"Допустимый диапазон градусов: от 0 до {limit}.")
+
+    result = abs(degrees) + minutes / 60 + seconds / 3600
+    negative = degrees < 0
+    if hemisphere in ("S", "W", "Ю", "З"):
+        negative = True
+    elif hemisphere in ("N", "E", "С", "В"):
+        negative = False
+    return -result if negative else result
+
+
+def decimal_to_dms(value, coordinate_kind):
+    """Преобразует десятичные градусы в запись градусов, минут и секунд."""
+    number = float(str(value).strip().replace(",", "."))
+    limit = 90 if coordinate_kind == "latitude" else 180
+    if not math.isfinite(number) or abs(number) > limit:
+        raise ValueError(f"Допустимый диапазон: от {-limit} до {limit}.")
+
+    hemisphere = (
+        ("S" if number < 0 else "N") if coordinate_kind == "latitude"
+        else ("W" if number < 0 else "E")
+    )
+    absolute = abs(number)
+    degrees = int(absolute)
+    minutes_full = (absolute - degrees) * 60
+    minutes = int(minutes_full)
+    seconds = round((minutes_full - minutes) * 60, 2)
+    if seconds >= 60:
+        seconds = 0
+        minutes += 1
+    if minutes >= 60:
+        minutes = 0
+        degrees += 1
+    return f"{degrees}° {minutes:02d}′ {seconds:05.2f}″ {hemisphere}"
+
+
+def convert_dms_to_decimal():
+    try:
+        st.session_state["geographic_latitude_decimal"] = (
+            f"{parse_dms_coordinate(st.session_state.get('geographic_latitude_dms', ''), 'latitude'):.8f}"
+        )
+        st.session_state["geographic_longitude_decimal"] = (
+            f"{parse_dms_coordinate(st.session_state.get('geographic_longitude_dms', ''), 'longitude'):.8f}"
+        )
+        st.session_state["coordinate_conversion_error"] = ""
+    except (ValueError, TypeError) as error:
+        st.session_state["coordinate_conversion_error"] = str(error)
+
+
+def convert_decimal_to_dms():
+    try:
+        st.session_state["geographic_latitude_dms"] = decimal_to_dms(
+            st.session_state.get("geographic_latitude_decimal", ""), "latitude"
+        )
+        st.session_state["geographic_longitude_dms"] = decimal_to_dms(
+            st.session_state.get("geographic_longitude_decimal", ""), "longitude"
+        )
+        st.session_state["coordinate_conversion_error"] = ""
+    except (ValueError, TypeError) as error:
+        st.session_state["coordinate_conversion_error"] = str(error)
+
+
 # Адрес и координаты скважины
 # -------------------------------------------------
 
@@ -396,6 +491,53 @@ with coord_col3:
         placeholder="Например, МСК или WGS 84",
         key="coordinate_system"
     )
+
+st.markdown("**Географические координаты (WGS 84)**")
+st.caption(
+    "Можно заполнить координаты в десятичных градусах или в градусах, "
+    "минутах и секундах. Пересчёт выполняется кнопками."
+)
+
+geo_col1, geo_col2 = st.columns(2)
+
+with geo_col1:
+    st.markdown("**Десятичные градусы**")
+    st.text_input(
+        "Широта, °",
+        placeholder="Например, 55.75583333",
+        key="geographic_latitude_decimal"
+    )
+    st.text_input(
+        "Долгота, °",
+        placeholder="Например, 37.61730000",
+        key="geographic_longitude_decimal"
+    )
+    st.button(
+        "Градусы, минуты, секунды → десятичные",
+        key="convert_dms_to_decimal",
+        on_click=convert_dms_to_decimal
+    )
+
+with geo_col2:
+    st.markdown("**Градусы, минуты, секунды**")
+    st.text_input(
+        "Широта (° ′ ″)",
+        placeholder="Например, 55° 45′ 21″ N",
+        key="geographic_latitude_dms"
+    )
+    st.text_input(
+        "Долгота (° ′ ″)",
+        placeholder="Например, 37° 37′ 02″ E",
+        key="geographic_longitude_dms"
+    )
+    st.button(
+        "Десятичные → градусы, минуты, секунды",
+        key="convert_decimal_to_dms",
+        on_click=convert_decimal_to_dms
+    )
+
+if st.session_state.get("coordinate_conversion_error"):
+    st.error(st.session_state["coordinate_conversion_error"])
 
 # -------------------------------------------------
 # Абсолютная отметка устья
@@ -6865,6 +7007,13 @@ if st.session_state["gtn_active_section"] == "geology":
                 project_data["wellhead_x"] = wellhead_x
                 project_data["wellhead_y"] = wellhead_y
                 project_data["coordinate_system"] = coordinate_system
+                for coordinate_key in (
+                    "geographic_latitude_decimal",
+                    "geographic_longitude_decimal",
+                    "geographic_latitude_dms",
+                    "geographic_longitude_dms",
+                ):
+                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
 
                 project_json = json.dumps(
                     project_data,
@@ -6997,7 +7146,12 @@ if st.session_state["gtn_active_section"] == "geology":
                         "coordinate_system": project_data.get(
                             "coordinate_system",
                             ""
-                        )
+                        ),
+
+                        "geographic_latitude_decimal": project_data.get("geographic_latitude_decimal", ""),
+                        "geographic_longitude_decimal": project_data.get("geographic_longitude_decimal", ""),
+                        "geographic_latitude_dms": project_data.get("geographic_latitude_dms", ""),
+                        "geographic_longitude_dms": project_data.get("geographic_longitude_dms", "")
 
                     }
 
