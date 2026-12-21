@@ -1241,7 +1241,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 strength_type = None
                 steel_grade = None
 
-                if material_source.startswith("ГОСТ 632"):
+                if ("ГОСТ 632" in material_source):
                     diameter_choices = diameter_options
                     od_mm = st.selectbox(
                         "Наружный диаметр, мм",
@@ -1334,7 +1334,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
 
             # Получаем допустимые толщины выбранного диаметра
-            if material_source.startswith("ГОСТ 632"):
+            if ("ГОСТ 632" in material_source):
                 pipe_options = casing_standards[str(int(od_mm))]
                 wall_options = [
                     float(item["wall_mm"])
@@ -1375,7 +1375,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 catalog_connection = None
                 connection_execution = None
 
-                if material_source.startswith("ГОСТ 632"):
+                if ("ГОСТ 632" in material_source):
                     steel_grade = st.selectbox(
                         "Группа прочности",
                         options=strength_group_options,
@@ -1635,7 +1635,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 )
 
 
-                if material_source.startswith("ГОСТ 632") and connection_type_display == "Резьбовое":
+                if ("ГОСТ 632" in material_source) and connection_type_display == "Резьбовое":
 
                     threaded_designs = []
 
@@ -1758,7 +1758,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
 
-                elif material_source.startswith("ГОСТ 632") and connection_type_display == "Муфтовое":
+                elif ("ГОСТ 632" in material_source) and connection_type_display == "Муфтовое":
 
                     connection_type = "coupling"
 
@@ -2017,7 +2017,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
             # Получаем массу из выбранного нормативного каталога.
             # Legacy-справочник сохраняет прежний механизм.
-            if material_source.startswith("ГОСТ 632"):
+            if ("ГОСТ 632" in material_source):
                 selected_pipe = next(
                     item
                     for item in pipe_options
@@ -2093,7 +2093,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 "product_type": product_type,
                 "strength_group": (
                     steel_grade or None
-                    if material_id == "steel" or material_source.startswith("ГОСТ 632")
+                    if material_id == "steel" or ("ГОСТ 632" in material_source)
                     else None
                 ),
                 "strength_type": strength_type,
