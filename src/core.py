@@ -295,7 +295,9 @@ class Casing:
         self.from_m = float(kwargs["from_m"])
         self.to_m = float(kwargs["to_m"])
 
-        self.od_mm = int(kwargs["od_mm"])
+        self.od_mm = float(kwargs["od_mm"])
+        if math.isclose(self.od_mm, round(self.od_mm), abs_tol=0.001):
+            self.od_mm = int(round(self.od_mm))
         self.wall_mm = float(kwargs["wall_mm"])
 
         # Нормативная идентификация трубы; legacy-проекты могут не содержать эти поля.
@@ -390,7 +392,9 @@ class CasingString:
 
         self.casing_type = str(casing_type)
 
-        self.od_mm = int(od_mm)
+        self.od_mm = float(od_mm)
+        if math.isclose(self.od_mm, round(self.od_mm), abs_tol=0.001):
+            self.od_mm = int(round(self.od_mm))
         self.wall_mm = float(wall_mm)
 
         self.bit_mm = (
