@@ -5236,8 +5236,8 @@ if st.session_state["gtn_active_section"] == "geology":
 
         gs = fig.add_gridspec(
             1,
-            3,
-            width_ratios=[3.9, 1.5, 4.5],
+            4,
+            width_ratios=[3.9, 1.5, 4.5, 1.8],
             wspace=0.08
         )
 
@@ -5249,6 +5249,7 @@ if st.session_state["gtn_active_section"] == "geology":
         )
 
         ax_desc = fig.add_subplot(gs[0, 2], sharey=ax_table)
+        ax_casing = fig.add_subplot(gs[0, 3], sharey=ax_table)
 
         # ---------------------------------------------
         # Нейтральная чёрно-белая основа разреза.
@@ -5740,6 +5741,114 @@ if st.session_state["gtn_active_section"] == "geology":
                 zorder=2
             )
 
+        # ---------------------------------------------
+        # Колонка конструкции скважины
+        # Глубины совпадают с литологией; названия колонн не выводятся.
+        # Обычная колонна начинается от устья, потайная имеет две отметки.
+        # ---------------------------------------------
+
+        ax_casing.set_title(
+            "Конструкция скважины",
+            fontsize=10,
+            pad=10
+        )
+        ax_casing.set_xlim(0, 1)
+        ax_casing.set_ylim(float(total_depth), 0)
+        ax_casing.set_xticks([])
+        ax_casing.tick_params(axis="y", left=False, labelleft=False)
+
+        valid_casings = []
+        for casing in casing_rows:
+            try:
+                casing_top = float(casing.get("from_m", 0) or 0)
+                casing_bottom = float(casing.get("to_m", 0) or 0)
+                casing_diameter = float(casing.get("od_mm") or 0)
+            except (TypeError, ValueError):
+                continue
+
+            if (
+                casing_diameter > 0
+                and casing_bottom > casing_top
+                and casing_top < float(total_depth)
+                and casing_bottom > 0
+            ):
+                valid_casings.append((
+                    max(0.0, casing_top),
+                    min(float(total_depth), casing_bottom),
+                    casing_diameter
+                ))
+
+        if valid_casings:
+            max_casing_diameter = max(item[2] for item in valid_casings)
+
+            # Сначала широкие колонны, затем более узкие:
+            # так сохраняется видимость вложенной конструкции.
+            for casing_top, casing_bottom, casing_diameter in sorted(
+                valid_casings,
+                key=lambda item: item[2],
+                reverse=True
+            ):
+                casing_width = 0.66 * casing_diameter / max_casing_diameter
+                casing_left = 0.5 - casing_width / 2
+
+                casing_rect = patches.Rectangle(
+                    (casing_left, casing_top),
+                    casing_width,
+                    casing_bottom - casing_top,
+                    facecolor="white",
+                    edgecolor="black",
+                    linewidth=1.1,
+                    zorder=3
+                )
+                ax_casing.add_patch(casing_rect)
+
+                # Диаметр ставим рядом с серединой интервала,
+                # а отметки — у соответствующих границ.
+                middle_depth = (casing_top + casing_bottom) / 2
+                ax_casing.text(
+                    0.84,
+                    middle_depth,
+                    f"Ø{casing_diameter:g}",
+                    ha="center",
+                    va="center",
+                    fontsize=6.5,
+                    clip_on=True,
+                    zorder=5
+                )
+
+                if casing_top > 0.001:
+                    ax_casing.text(
+                        0.84,
+                        casing_top,
+                        f"{casing_top:g}",
+                        ha="center",
+                        va="bottom",
+                        fontsize=6,
+                        clip_on=True,
+                        zorder=5
+                    )
+
+                ax_casing.text(
+                    0.84,
+                    casing_bottom,
+                    f"{casing_bottom:g}",
+                    ha="center",
+                    va="top",
+                    fontsize=6,
+                    clip_on=True,
+                    zorder=5
+                )
+        else:
+            ax_casing.text(
+                0.5,
+                0.5,
+                "Конструкция\nне задана",
+                transform=ax_casing.transAxes,
+                ha="center",
+                va="center",
+                fontsize=7
+            )
+
         # Общая шкала глубин
         # ---------------------------------------------
 
@@ -5808,6 +5917,14 @@ if st.session_state["gtn_active_section"] == "geology":
         )
 
         ax_desc.tick_params(
+            axis="both",
+            length=0,
+            labelleft=False,
+            labelbottom=False
+        )
+
+        ax_casing.set_ylim(float(total_depth), 0)
+        ax_casing.tick_params(
             axis="both",
             length=0,
             labelleft=False,
