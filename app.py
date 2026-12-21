@@ -2486,9 +2486,13 @@ if st.session_state["gtn_active_section"] == "construction":
             )
             material_id_value = row.get("material_id")
             material_label = (
-                "НПВХ"
-                if material_id_value == "upvc"
-                else ("Сталь" if material_id_value == "steel" or pd.isna(material_id_value) else str(material_id_value))
+                str(row.get("material_designation"))
+                if material_id_value == "upvc" and pd.notna(row.get("material_designation"))
+                else (
+                    "Сталь"
+                    if material_id_value == "steel" or pd.isna(material_id_value)
+                    else str(material_id_value)
+                )
             )
             standard_id_value = row.get("standard_id")
             standard_label = next(
@@ -2507,10 +2511,31 @@ if st.session_state["gtn_active_section"] == "construction":
             if pd.notna(row.get("strength_type")):
                 strength_value += " " + str(row.get("strength_type"))
 
+            execution_value = row.get("end_finish")
+            execution_labels = {
+                "pipe_r_rp": "Трубная резьба R/Rp",
+                "trapezoidal_tr": "Трапецеидальная резьба TR",
+                "tapered_thrust_k": "Упорная коническая резьба K",
+                "P": "Без резьбы",
+                "S": "SC",
+                "L": "LC",
+                "B": "BC",
+                "M": "ОТТМ",
+                "T": "ОТТГ"
+            }
+            execution_label = (
+                execution_labels.get(str(execution_value), str(execution_value))
+                if pd.notna(execution_value)
+                else "—"
+            )
+            if pd.notna(row.get("catalog_connection")):
+                execution_label += " / " + str(row.get("catalog_connection"))
+
             mass_results.append({
                 "Колонна": str(row["type"]),
                 "Материал": material_label,
                 "Норматив": standard_label,
+                "Исполнение": execution_label,
                 "Группа прочности": strength_value,
                 "Диаметр, мм": result["od_mm"],
                 "Толщина стенки, мм": result["wall_mm"],
