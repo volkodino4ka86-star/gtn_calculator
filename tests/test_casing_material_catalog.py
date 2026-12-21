@@ -124,6 +124,20 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         )
 
 
+
+    def test_fractional_standard_diameter_is_not_truncated(self):
+        casing = Casing(
+            type="Стальная обсадная",
+            from_m=0,
+            to_m=100,
+            od_mm=168.28,
+            wall_mm=8.94,
+            material_id="steel",
+            standard_id="gost-31446-2017"
+        )
+        self.assertAlmostEqual(casing.od_mm, 168.28)
+        self.assertAlmostEqual(casing.id_mm, 150.40)
+
     def test_legacy_casing_data_keeps_default_cementing_and_optional_catalog_fields(self):
         casing = Casing(
             type="Эксплуатационная",
