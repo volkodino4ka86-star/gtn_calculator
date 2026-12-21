@@ -579,6 +579,7 @@ class CasingWeightCalculator:
         # длине изделия, поэтому используем отдельную массу для каждой
         # фактической трубы. Укороченный последний отрезок учитывается
         # пропорционально его длине.
+        mass_estimation_notes = []
         if casing.pipe_mass_by_length_kg:
             pipe_mass = 0.0
             for actual_length in layout:
@@ -604,6 +605,10 @@ class CasingWeightCalculator:
                         f"Нет нормативной массы для трубы длиной {actual_length:g} м."
                     )
                 nominal_mass = casing.pipe_mass_by_length_kg[matching_length]
+                if actual_length < matching_length - 0.001:
+                    mass_estimation_notes.append(
+                        "Масса укороченного последнего отрезка оценена пропорционально длине."
+                    )
                 pipe_mass += nominal_mass * actual_length / matching_length
         else:
             pipe_mass = casing.depth_m * casing.weight_kg_m
@@ -669,9 +674,13 @@ class CasingWeightCalculator:
             ),
 
             "warning": (
-                None
-                if total_mass is not None
-                else "Не задана масса муфты. Общая масса не рассчитана."
+                " ".join(dict.fromkeys(mass_estimation_notes))
+                if total_mass is not None and mass_estimation_notes
+                else (
+                    None
+                    if total_mass is not None
+                    else "Не задана масса муфты. Общая масса не рассчитана."
+                )
             )
         }
 
