@@ -1346,6 +1346,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 coupling_weight_kg = None
                 pipe_mass_by_length_kg = {}
                 mass_basis = None
+                weight_kg_m = None
                 catalog_end_finish = None
                 catalog_connection = None
 
@@ -1842,14 +1843,22 @@ if st.session_state["gtn_active_section"] == "construction":
                         f"{part['pass_name']}"
                     )           
 
-            # Автоматически определяем массу выбранной трубы
-            selected_pipe = next(
-                item
-                for item in pipe_options
-                if float(item["wall_mm"]) == float(wall_mm)
-            )
+            # Получаем массу из выбранного нормативного каталога.
+            # Legacy-справочник сохраняет прежний механизм.
+            if material_source.startswith("ГОСТ 632"):
+                selected_pipe = next(
+                    item
+                    for item in pipe_options
+                    if float(item["wall_mm"]) == float(wall_mm)
+                )
+                weight_kg_m = float(selected_pipe["weight_kg_m"])
 
-            weight_kg_m = float(selected_pipe["weight_kg_m"])
+            if weight_kg_m is None and not pipe_mass_by_length_kg:
+                st.warning(
+                    "Для выбранного сочетания норматив не содержит "
+                    "справочной массы. Геометрия будет доступна, "
+                    "но расчёт массы этой колонны будет пропущен."
+                )
 
 
             # Геометрический внутренний диаметр
@@ -1874,7 +1883,7 @@ if st.session_state["gtn_active_section"] == "construction":
             with metric_col1:
                 st.metric(
                     "Масса трубы, кг/м",
-                    f"{weight_kg_m:.1f}"
+                    f"{weight_kg_m:.2f}" if weight_kg_m is not None else "Нет данных"
                 )
 
             with metric_col2:
@@ -1896,6 +1905,14 @@ if st.session_state["gtn_active_section"] == "construction":
                 "od_mm": od_mm if od_mm > 0 else None,
                 "wall_mm": wall_mm if wall_mm > 0 else None,
                 "steel_grade": steel_grade or None,
+                "material_id": material_id,
+                "standard_id": standard_id,
+                "product_type": product_type,
+                "strength_group": steel_grade or None,
+                "end_finish": catalog_end_finish,
+                "catalog_connection": catalog_connection,
+                "mass_basis": mass_basis,
+                "pipe_mass_by_length_kg": pipe_mass_by_length_kg,
                 "connection_type_display": connection_type_display,
                 "connection_type": connection_type,
                 "pipe_lengths_m": pipe_lengths_m,
@@ -2005,6 +2022,14 @@ if st.session_state["gtn_active_section"] == "construction":
         "od_mm",
         "wall_mm",
         "steel_grade",
+        "material_id",
+        "standard_id",
+        "product_type",
+        "strength_group",
+        "end_finish",
+        "catalog_connection",
+        "mass_basis",
+        "pipe_mass_by_length_kg",
         "connection_type",
         "pipe_lengths_m",
         "weight_kg_m",
@@ -2354,7 +2379,8 @@ if st.session_state["gtn_active_section"] == "construction":
                 connection_type=connection,
                 pipe_lengths=pipe_lengths,
                 weight_kg_m=float(row["weight_kg_m"]),
-                coupling_weight_kg=coupling_weight
+                coupling_weight_kg=coupling_weight,
+                pipe_mass_by_length_kg=row.get("pipe_mass_by_length_kg")
             )
 
             calculator = CasingWeightCalculator(
