@@ -1430,12 +1430,18 @@ if st.session_state["gtn_active_section"] == "construction":
                             if mass is not None
                         }
                         allowed_lengths = sorted(pipe_mass_by_length_kg)
-                        pipe_lengths_m = st.multiselect(
-                            "Длины труб по ГОСТ, м",
-                            options=allowed_lengths,
-                            default=allowed_lengths,
-                            format_func=lambda x: f"{x:g} м",
-                            key=f"{prefix}_lengths"
+                        pipe_lengths_m = [
+                            length for length in pipe_lengths_m
+                            if any(
+                                abs(float(length) - allowed) < 0.001
+                                for allowed in allowed_lengths
+                            )
+                        ]
+                        if not pipe_lengths_m and allowed_lengths:
+                            pipe_lengths_m = allowed_lengths
+                        st.caption(
+                            "Доступные длины ограничены типоразмерами "
+                            "и справочными массами выбранной строки ГОСТ."
                         )
                         weight_kg_m = (
                             sum(
@@ -2370,6 +2376,10 @@ if st.session_state["gtn_active_section"] == "construction":
             if pd.isna(coupling_weight):
                 coupling_weight = None
 
+            pipe_mass_by_length = row.get("pipe_mass_by_length_kg")
+            if not isinstance(pipe_mass_by_length, dict):
+                pipe_mass_by_length = {}
+
             casing_string = CasingString(
                 casing_type=str(row["type"]),
                 od_mm=int(row["od_mm"]),
@@ -2380,7 +2390,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 pipe_lengths=pipe_lengths,
                 weight_kg_m=float(row["weight_kg_m"]),
                 coupling_weight_kg=coupling_weight,
-                pipe_mass_by_length_kg=row.get("pipe_mass_by_length_kg")
+                pipe_mass_by_length_kg=pipe_mass_by_length
             )
 
             calculator = CasingWeightCalculator(
