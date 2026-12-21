@@ -120,10 +120,11 @@ class CasingMaterialCatalog:
             ]
         return tables
 
-    def get_diameters(self, standard_id, product_type):
+    def get_diameters(self, standard_id, product_type, table_id=None):
         values = {
             float(row["od_mm"])
             for table in self.get_tables(standard_id, product_type)
+            if not table_id or table.get("id") == table_id
             for row in table.get("rows", [])
         }
         return sorted(values)
