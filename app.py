@@ -5,6 +5,7 @@ gtn_calculator.app — интерфейс калькулятора ГТН
 
 import sys
 import json
+import math
 from pathlib import Path
 from io import BytesIO
 
@@ -49,6 +50,7 @@ from core import (
     GTNCalculator,
     CasingString,
     CasingWeightCalculator,
+    CasingMaterialCatalog,
     load_config
 )
 
@@ -90,7 +92,15 @@ except Exception as e:
     st.error(f"Ошибка загрузки конфигурации: {e}")
     st.stop()
 
-PIPE_MASS_OPTIONS = get_mass_options(cfg) # Используем функцию выше, чтобы брать из config
+PIPE_MASS_OPTIONS = get_mass_options(cfg) # Legacy-каталог ГОСТ 632-80
+
+try:
+    casing_material_catalog = CasingMaterialCatalog.load(
+        BASE_DIR / "data" / "casing_material_catalog.json"
+    )
+except Exception as e:
+    casing_material_catalog = CasingMaterialCatalog({})
+    st.warning(f"Новый нормативный каталог труб недоступен: {e}")
 
 @st.cache_resource
 def get_geology_database():
@@ -107,6 +117,21 @@ except Exception as e:
 # -------------------------------------------------
 # 3. Вспомогательные функции
 # -------------------------------------------------
+
+def save_casing_widget_state():
+    """Сохраняет значения карточек обсадных колонн перед переключением вкладок."""
+    for card in st.session_state.get("casing_cards", []):
+        casing_id = card.get("id")
+        if casing_id is None:
+            continue
+
+        prefix = f"casing_{casing_id}_"
+        saved_values = card.setdefault("values", {})
+
+        for key in list(st.session_state.keys()):
+            if key.startswith(prefix):
+                saved_values[key] = st.session_state[key]
+
 
 def make_layer_id(index):
     return f"layer_{index + 1:03d}"
@@ -516,6 +541,7 @@ with tile1:
         key="nav_construction",
         use_container_width=True
     ):
+        save_casing_widget_state()
         st.session_state["gtn_active_section"] = "construction"
         st.rerun()
     st.markdown(
@@ -529,6 +555,7 @@ with tile2:
         key="nav_operations",
         use_container_width=True
     ):
+        save_casing_widget_state()
         st.session_state["gtn_active_section"] = "operations"
         st.rerun()
     st.markdown(
@@ -542,6 +569,7 @@ with tile3:
         key="nav_geology",
         use_container_width=True
     ):
+        save_casing_widget_state()
         st.session_state["gtn_active_section"] = "geology"
         st.rerun()
     st.markdown(
@@ -1152,6 +1180,12 @@ if st.session_state["gtn_active_section"] == "construction":
         casing_id = casing["id"]
         prefix = f"casing_{casing_id}"
 
+        # После перехода на другую вкладку Streamlit может очистить
+        # состояние скрытых виджетов. Восстанавливаем его из данных карточки.
+        for saved_key, saved_value in casing.get("values", {}).items():
+            if saved_key not in st.session_state:
+                st.session_state[saved_key] = saved_value
+
         with st.expander(
             f"Обсадная колонна №{index + 1}",
             expanded=True
@@ -1188,36 +1222,138 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"{prefix}_from"
                 )
 
-                od_mm = st.selectbox(
-                    "Наружный диаметр, мм",
-                    options=diameter_options,
-                    format_func=lambda x: f"{x} мм",
-                    key=f"{prefix}_od"
+                material_source = st.selectbox(
+                    "Материал и нормативный каталог",
+                    options=[
+                        "Сталь — ГОСТ 632-80",
+                        "НПВХ / НПВХ-М — ГОСТ Р 71495-2024",
+                        "Сталь — ГОСТ 31446-2017",
+                        "Нержавеющая сталь — ГОСТ 9940-81 / ГОСТ 9941-2022"
+                    ],
+                    key=f"{prefix}_material_source"
                 )
 
-                steel_grade = st.selectbox(
-                    "Группа прочности",
-                    options=strength_group_options,
-                    key=f"{prefix}_steel"
-                )
+                material_id = None
+                standard_id = None
+                product_type = "casing_pipe"
+                catalog_table_id = None
+                catalog_thread_label = None
+                material_designation = None
+                strength_type = None
+                steel_grade = None
 
+                if ("ГОСТ 632" in material_source):
+                    diameter_choices = diameter_options
+                    od_mm = st.selectbox(
+                        "Наружный диаметр, мм",
+                        options=diameter_choices,
+                        format_func=lambda x: f"{x} мм",
+                        key=f"{prefix}_od"
+                    )
+                    # Для legacy-каталога группа прочности выбирается
+                    # в правой колонке вместе с параметрами соединения.
+                    pipe_lengths_choices = pipe_length_options
 
-                pipe_lengths_m = st.multiselect(
-                     "Доступные длины труб, м",
-                     options=pipe_length_options,
-                     default=pipe_length_options,
-                     format_func=lambda x: f"{x:g} м",
-                     key=f"{prefix}_lengths"
-                )
+                else:
+                    if material_source.startswith("НПВХ"):
+                        material_id = "upvc"
+                    elif material_source.startswith("Нержавеющая"):
+                        material_id = "stainless_steel"
+                    else:
+                        material_id = "steel"
+                    standards = casing_material_catalog.get_standards(material_id)
+                    standard_options = {item["designation"]: item["id"] for item in standards}
+                    standard_label = st.selectbox(
+                        "Нормативный документ",
+                        options=list(standard_options.keys()),
+                        key=f"{prefix}_standard"
+                    )
+                    standard_id = standard_options[standard_label]
+
+                    if material_id == "steel":
+                        product_label = st.selectbox(
+                            "Тип изделия",
+                            options=["Обсадная труба", "Насосно-компрессорная труба"],
+                            key=f"{prefix}_product_type"
+                        )
+                        product_type = (
+                            "casing_pipe"
+                            if product_label == "Обсадная труба"
+                            else "tubing"
+                        )
+                    elif material_id == "upvc":
+                        product_type = "casing_pipe"
+                        material_designation = st.selectbox(
+                            "Исполнение материала",
+                            options=["НПВХ", "НПВХ-М"],
+                            key=f"{prefix}_material_designation"
+                        )
+                        thread_tables = {
+                            "Трубная резьба": "table-1",
+                            "Трапецеидальная резьба": "table-3",
+                            "Коническая упорная резьба": "table-5"
+                        }
+                        catalog_thread_label = st.selectbox(
+                            "Резьбовое исполнение",
+                            options=list(thread_tables.keys()),
+                            key=f"{prefix}_upvc_thread"
+                        )
+                        catalog_table_id = thread_tables[catalog_thread_label]
+                    else:
+                        product_type = "casing_pipe"
+
+                    if material_id == "stainless_steel":
+                        diameter_choices = sorted({
+                            float(item["od_mm"])
+                            for item in casing_material_catalog.get_stainless_pairs(
+                                standard_id
+                            )
+                        })
+                    else:
+                        diameter_choices = casing_material_catalog.get_diameters(
+                            standard_id, product_type, catalog_table_id
+                        )
+                    od_mm = st.selectbox(
+                        "Наружный диаметр, мм",
+                        options=diameter_choices,
+                        format_func=lambda x: f"{x:g} мм",
+                        key=f"{prefix}_od"
+                    )
+                    pipe_lengths_choices = (
+                        [1.0, 2.0, 3.0, 4.0]
+                        if material_id == "upvc"
+                        else pipe_length_options
+                    )
+
+                if material_id in {"upvc", "stainless_steel"}:
+                    # Для НПВХ и нержавеющей стали длины выбираются
+                    # после выбора конкретного типоразмера.
+                    pipe_lengths_m = []
+                else:
+                    pipe_lengths_m = st.multiselect(
+                        "Доступные длины труб, м",
+                        options=pipe_lengths_choices,
+                        default=pipe_lengths_choices,
+                        format_func=lambda x: f"{x:g} м",
+                        key=f"{prefix}_lengths"
+                    )
 
 
             # Получаем допустимые толщины выбранного диаметра
-            pipe_options = casing_standards[str(od_mm)]
-
-            wall_options = [
-                float(item["wall_mm"])
-                for item in pipe_options
-            ]
+            if ("ГОСТ 632" in material_source):
+                pipe_options = casing_standards[str(int(od_mm))]
+                wall_options = [
+                    float(item["wall_mm"])
+                    for item in pipe_options
+                ]
+            elif material_id == "stainless_steel":
+                wall_options = casing_material_catalog.get_stainless_wall_thicknesses(
+                    standard_id, od_mm
+                )
+            else:
+                wall_options = casing_material_catalog.get_wall_thicknesses(
+                    standard_id, product_type, od_mm, catalog_table_id
+                )
 
             # Правая колонка
             with col2:
@@ -1233,23 +1369,307 @@ if st.session_state["gtn_active_section"] == "construction":
                 wall_mm = st.selectbox(
                     "Толщина стенки, мм",
                     options=wall_options,
-                    format_func=lambda x: f"{x:.1f} мм",
+                    format_func=lambda x: f"{x:.2f} мм",
                     key=f"{prefix}_wall"
                 )
 
-
-                st.markdown("**Соединение и резьбовое исполнение**")
-                connection_type_display = st.selectbox(
-                    "Тип соединения",
-                    options=connection_type_options,
-                    key=f"{prefix}_connection"
-                )
-
-                connection_type = connection_type_mapping.get(
-                    connection_type_display
-                )
-
                 coupling_weight_kg = None
+                pipe_mass_by_length_kg = {}
+                mass_basis = None
+                weight_kg_m = None
+                catalog_end_finish = None
+                catalog_connection = None
+                connection_execution = None
+
+                if ("ГОСТ 632" in material_source):
+                    steel_grade = st.selectbox(
+                        "Группа прочности",
+                        options=strength_group_options,
+                        key=f"{prefix}_steel"
+                    )
+                    connection_type_display = st.selectbox(
+                        "Тип соединения",
+                        options=connection_type_options,
+                        key=f"{prefix}_connection"
+                    )
+                    connection_type = connection_type_mapping.get(
+                        connection_type_display
+                    )
+                else:
+                    matching_catalog_rows = []
+                    for table in casing_material_catalog.get_tables(
+                        standard_id, product_type
+                    ):
+                        if catalog_table_id and table["id"] != catalog_table_id:
+                            continue
+                        for item in table.get("rows", []):
+                            if (
+                                float(item["od_mm"]) == float(od_mm)
+                                and float(item["wall_mm"]) == float(wall_mm)
+                            ):
+                                matching_catalog_rows.append((table, item))
+
+                    if material_id == "stainless_steel":
+                        stainless_standard = casing_material_catalog.get_standard(
+                            standard_id
+                        )
+                        grade_options = casing_material_catalog.get_stainless_grades(
+                            standard_id, od_mm, wall_mm
+                        )
+                        grade_by_name = {
+                            item["designation"]: item
+                            for item in grade_options
+                        }
+                        steel_grade = st.selectbox(
+                            "Марка нержавеющей стали",
+                            options=list(grade_by_name.keys()),
+                            key=f"{prefix}_stainless_grade"
+                        )
+                        density = float(
+                            grade_by_name[steel_grade]["density_g_cm3"]
+                        )
+                        weight_kg_m = (
+                            math.pi / 1000.0
+                            * (float(od_mm) - float(wall_mm))
+                            * float(wall_mm)
+                            * density
+                        )
+                        mass_basis = (
+                            f"{standard_label}: расчётная масса по геометрии "
+                            "и плотности выбранной марки стали"
+                        )
+                        selected_pair = next(
+                            (
+                                item for item in casing_material_catalog.get_stainless_pairs(
+                                    standard_id, od_mm
+                                )
+                                if math.isclose(
+                                    float(item["wall_mm"]),
+                                    float(wall_mm),
+                                    abs_tol=0.001
+                                )
+                            ),
+                            None
+                        )
+                        if selected_pair:
+                            max_catalog_length = float(
+                                selected_pair["max_measured_length_m"]
+                            )
+                            st.caption(
+                                "Максимальная мерная длина по таблице 1: "
+                                f"{max_catalog_length:g} м."
+                            )
+                            stainless_length_options = [
+                                float(length)
+                                for length in pipe_length_options
+                                if float(length) <= max_catalog_length
+                            ]
+                            pipe_lengths_m = st.multiselect(
+                                "Доступные длины труб, м",
+                                options=stainless_length_options,
+                                default=stainless_length_options,
+                                format_func=lambda x: f"{x:g} м",
+                                key=f"{prefix}_lengths"
+                            )
+                            if selected_pair.get("availability_status") == "after_equipment_mastering":
+                                st.warning(
+                                    "Стандарт отмечает этот типоразмер как подлежащий "
+                                    "изготовлению после освоения оборудования."
+                                )
+                        connection_type_options_stainless = [
+                            "Резьбовое",
+                            "Муфтовое",
+                            "Сварное",
+                            "Безмуфтовое",
+                            "Специальное заводское",
+                            "Другое"
+                        ]
+                        connection_type_display = st.selectbox(
+                            "Тип соединения",
+                            options=connection_type_options_stainless,
+                            key=f"{prefix}_stainless_connection"
+                        )
+                        if connection_type_display == "Другое":
+                            connection_execution = st.text_input(
+                                "Уточнение типа соединения",
+                                key=f"{prefix}_stainless_connection_other"
+                            )
+                        else:
+                            connection_execution = st.text_input(
+                                "Исполнение / обозначение соединения (если известно)",
+                                key=f"{prefix}_stainless_connection_execution"
+                            )
+                        connection_type = (
+                            "coupling"
+                            if connection_type_display == "Муфтовое"
+                            else "couplingless"
+                        )
+                        if connection_type == "coupling":
+                            coupling_mass_input = st.number_input(
+                                "Масса одной муфты, кг",
+                                min_value=0.0,
+                                value=0.0,
+                                step=0.1,
+                                key=f"{prefix}_stainless_coupling_mass"
+                            )
+                            coupling_weight_kg = (
+                                float(coupling_mass_input)
+                                if coupling_mass_input > 0
+                                else None
+                            )
+                            if coupling_weight_kg is None:
+                                st.warning(
+                                    "Для полного расчёта массы укажите массу муфты. "
+                                    "Без неё масса соединений не будет учтена."
+                                )
+                        else:
+                            st.caption(
+                                "Масса соединения отдельно не добавляется. "
+                                "Если у заводского исполнения есть значимая масса, "
+                                "её следует учитывать по данным изготовителя."
+                            )
+                        st.info(
+                            f"{standard_label} распространяется на трубы общего назначения, "
+                            "а не устанавливает обсадное исполнение для водозаборных скважин. "
+                            "Проверьте сочетание диаметра и стенки по таблице 1; "
+                            "прочерки и промежуточные размеры требуют согласования изготовителя и потребителя."
+                        )
+                    elif material_id == "steel":
+                        steel_grade_options = casing_material_catalog.get_allowed_strength_groups(
+                            standard_id, product_type, od_mm, wall_mm
+                        )
+                        steel_grade = st.selectbox(
+                            "Группа прочности",
+                            options=steel_grade_options,
+                            key=f"{prefix}_steel"
+                        )
+                        if steel_grade == "N80":
+                            strength_type = st.selectbox(
+                                "Тип группы N80",
+                                options=["1", "Q"],
+                                key=f"{prefix}_strength_type"
+                            )
+                        elif steel_grade == "L80":
+                            strength_type = st.selectbox(
+                                "Тип группы L80",
+                                options=["1", "9Cr", "13Cr"],
+                                key=f"{prefix}_strength_type"
+                            )
+                        finish_options = casing_material_catalog.get_allowed_end_finishes(
+                            standard_id, product_type, od_mm, wall_mm, steel_grade
+                        )
+                        finish_code = finish_options[0] if finish_options else ""
+
+                        row_for_mass = matching_catalog_rows[0][1] if matching_catalog_rows else {}
+                        if product_type == "tubing":
+                            mass_choices = row_for_mass.get("connection_masses_kg_m", {})
+                            connection_letters = {
+                                "NU": "N",
+                                "EU": "U",
+                                "НКТН": "K",
+                                "НКТВ": "H",
+                                "НКМ": "C"
+                            }
+                            allowed_mass_connections = [
+                                name for name in mass_choices
+                                if connection_letters.get(name) in finish_code
+                            ]
+                            connection_labels = {
+                                "NU": "NU",
+                                "EU": "EU",
+                                "НКТН": "НКТН",
+                                "НКТВ": "НКТВ",
+                                "НКМ": "НКМ"
+                            }
+                            if "P" in finish_code:
+                                connection_labels["Без резьбы"] = "P"
+                            available_connections = allowed_mass_connections + (
+                                ["Без резьбы"] if "P" in finish_code else []
+                            )
+                            if available_connections:
+                                catalog_connection = st.selectbox(
+                                    "Резьбовое исполнение",
+                                    options=available_connections,
+                                    key=f"{prefix}_catalog_connection"
+                                )
+                                catalog_end_finish = connection_labels[catalog_connection]
+                                weight_kg_m = (
+                                    float(mass_choices[catalog_connection])
+                                    if catalog_connection in mass_choices
+                                    else None
+                                )
+                            else:
+                                weight_kg_m = None
+                                st.warning(
+                                    "Для выбранной группы прочности в таблице "
+                                    "нет доступного исполнения соединения."
+                                )
+                        else:
+                            casing_finish_labels = {
+                                "P": "Без резьбы",
+                                "S": "SC",
+                                "L": "LC",
+                                "B": "BC",
+                                "M": "ОТТМ",
+                                "T": "ОТТГ"
+                            }
+                            allowed_finish_letters = [
+                                letter for letter in casing_finish_labels
+                                if letter in finish_code
+                            ]
+                            catalog_end_finish = st.selectbox(
+                                "Отделка концов по ГОСТ",
+                                options=allowed_finish_letters,
+                                format_func=lambda value: casing_finish_labels[value],
+                                key=f"{prefix}_catalog_end_finish"
+                            )
+                            weight_kg_m = (
+                                float(row_for_mass["weight_kg_m"])
+                                if row_for_mass.get("weight_kg_m") is not None
+                                and catalog_end_finish != "P"
+                                else None
+                            )
+                        if weight_kg_m is not None:
+                            weight_kg_m *= casing_material_catalog.get_mass_correction_factor(
+                                standard_id, steel_grade, strength_type
+                            )
+                        mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
+                    else:
+                        selected_table, selected_catalog_row = matching_catalog_rows[0]
+                        assembled_lengths = selected_catalog_row.get("assembled_length_mm", [])
+                        mass_values = selected_catalog_row.get("mass_by_length_kg", [])
+                        pipe_mass_by_length_kg = {
+                            float(length_mm) / 1000.0: float(mass)
+                            for length_mm, mass in zip(assembled_lengths, mass_values)
+                            if mass is not None
+                        }
+                        allowed_lengths = sorted(pipe_mass_by_length_kg)
+                        pipe_lengths_m = st.multiselect(
+                            "Длины труб по ГОСТ, м",
+                            options=allowed_lengths,
+                            default=allowed_lengths,
+                            format_func=lambda x: f"{x:g} м",
+                            key=f"{prefix}_upvc_lengths"
+                        )
+                        st.caption(
+                            "Доступные длины ограничены типоразмерами "
+                            "и справочными массами выбранной строки ГОСТ."
+                        )
+                        weight_kg_m = (
+                            sum(
+                                mass / length
+                                for length, mass in pipe_mass_by_length_kg.items()
+                            ) / len(pipe_mass_by_length_kg)
+                            if pipe_mass_by_length_kg else None
+                        )
+                        catalog_end_finish = selected_table.get("thread_type")
+                        mass_basis = "ГОСТ Р 71495-2024: масса изделия с резьбой по монтажной длине"
+                    connection_type_display = "Нормативное резьбовое исполнение"
+                    connection_type = "couplingless"
+                    st.caption(
+                        "Используется справочная масса изделия по выбранной таблице ГОСТ. "
+                        "Отдельная масса муфты повторно не добавляется."
+                    )
 
                 # Получаем справочник соединений
                 casing_catalog = cfg.get("casing_catalog", {})
@@ -1261,7 +1681,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 )
 
 
-                if connection_type_display == "Резьбовое":
+                if ("ГОСТ 632" in material_source) and connection_type_display == "Резьбовое":
 
                     threaded_designs = []
 
@@ -1384,7 +1804,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
 
-                elif connection_type_display == "Муфтовое":
+                elif ("ГОСТ 632" in material_source) and connection_type_display == "Муфтовое":
 
                     connection_type = "coupling"
 
@@ -1413,13 +1833,29 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
                 st.markdown("**Параметры цементирования**")
-                cement_to = st.number_input(
-                    "Цементация до, м",
-                    min_value=0.0,
-                    value=0.0,
-                    step=1.0,
-                    key=f"{prefix}_cement"
+                cement_enabled = st.checkbox(
+                    "Цементирование колонны",
+                    value=True,
+                    key=f"{prefix}_cement_enabled"
                 )
+
+                if cement_enabled:
+                    cement_to = st.number_input(
+                        "Цементация до, м",
+                        min_value=0.0,
+                        value=0.0,
+                        step=1.0,
+                        key=f"{prefix}_cement"
+                    )
+                    st.caption(
+                        "Цементирование рассчитывается от заданной глубины до башмака колонны."
+                    )
+                else:
+                    cement_to = None
+                    st.caption(
+                        "Цементирование отключено. Колонна сохраняется в конструкции, "
+                        "но объём цемента для неё не рассчитывается."
+                    )
 
             # Проверка обсадной колонны относительно интервалов бурения
 
@@ -1625,14 +2061,22 @@ if st.session_state["gtn_active_section"] == "construction":
                         f"{part['pass_name']}"
                     )           
 
-            # Автоматически определяем массу выбранной трубы
-            selected_pipe = next(
-                item
-                for item in pipe_options
-                if float(item["wall_mm"]) == float(wall_mm)
-            )
+            # Получаем массу из выбранного нормативного каталога.
+            # Legacy-справочник сохраняет прежний механизм.
+            if ("ГОСТ 632" in material_source):
+                selected_pipe = next(
+                    item
+                    for item in pipe_options
+                    if float(item["wall_mm"]) == float(wall_mm)
+                )
+                weight_kg_m = float(selected_pipe["weight_kg_m"])
 
-            weight_kg_m = float(selected_pipe["weight_kg_m"])
+            if weight_kg_m is None and not pipe_mass_by_length_kg:
+                st.warning(
+                    "Для выбранного сочетания норматив не содержит "
+                    "справочной массы. Геометрия будет доступна, "
+                    "но расчёт массы этой колонны будет пропущен."
+                )
 
 
             # Геометрический внутренний диаметр
@@ -1655,10 +2099,20 @@ if st.session_state["gtn_active_section"] == "construction":
             metric_col1, metric_col2 = st.columns(2)
 
             with metric_col1:
-                st.metric(
-                    "Масса трубы, кг/м",
-                    f"{weight_kg_m:.1f}"
+                mass_metric_label = (
+                    "Средняя справочная масса, кг/м"
+                    if pipe_mass_by_length_kg
+                    else "Масса трубы, кг/м"
                 )
+                st.metric(
+                    mass_metric_label,
+                    f"{weight_kg_m:.2f}" if weight_kg_m is not None else "Нет данных"
+                )
+                if pipe_mass_by_length_kg:
+                    st.caption(
+                        "В расчёте массы учитывается отдельное нормативное значение "
+                        "для каждой выбранной длины трубы."
+                    )
 
             with metric_col2:
                 st.metric(
@@ -1679,11 +2133,27 @@ if st.session_state["gtn_active_section"] == "construction":
                 "od_mm": od_mm if od_mm > 0 else None,
                 "wall_mm": wall_mm if wall_mm > 0 else None,
                 "steel_grade": steel_grade or None,
+                "material_id": material_id,
+                "material_designation": material_designation,
+                "standard_id": standard_id,
+                "product_type": product_type,
+                "strength_group": (
+                    steel_grade or None
+                    if material_id == "steel" or ("ГОСТ 632" in material_source)
+                    else None
+                ),
+                "strength_type": strength_type,
+                "end_finish": catalog_end_finish,
+                "catalog_connection": catalog_connection,
+                "mass_basis": mass_basis,
+                "pipe_mass_by_length_kg": pipe_mass_by_length_kg,
                 "connection_type_display": connection_type_display,
+                "connection_execution": connection_execution,
                 "connection_type": connection_type,
                 "pipe_lengths_m": pipe_lengths_m,
                 "weight_kg_m": weight_kg_m,
                 "coupling_weight_kg": coupling_weight_kg,
+                "cement_enabled": cement_enabled,
                 "cement_to": cement_to,
 
                 # Фактические участки ствола
@@ -1787,14 +2257,30 @@ if st.session_state["gtn_active_section"] == "construction":
         "od_mm",
         "wall_mm",
         "steel_grade",
+        "material_id",
+        "material_designation",
+        "standard_id",
+        "product_type",
+        "strength_group",
+        "strength_type",
+        "end_finish",
+        "catalog_connection",
+        "mass_basis",
+        "pipe_mass_by_length_kg",
         "connection_type",
         "pipe_lengths_m",
         "weight_kg_m",
         "coupling_weight_kg",
+        "cement_enabled",
         "cement_to",
         "drilling_sections",
         "drilling_check_valid"
     ]
+
+    # Сохраняем конструкцию в общем состоянии приложения:
+    # геологический разрез может строиться в другом разделе Streamlit,
+    # где локальная переменная casing_rows недоступна.
+    st.session_state["casing_rows"] = casing_rows
 
     casings_df = pd.DataFrame(
         casing_rows,
@@ -1925,6 +2411,15 @@ if st.session_state["gtn_active_section"] == "construction":
             selected_types = []
             perforation_method = "none"
             installation_method = ""
+            catalog_standard_id = None
+            catalog_table_id = None
+            catalog_od_mm = None
+            catalog_wall_mm = None
+            slot_width_mm = None
+            min_flow_section_mm2 = None
+            min_slots_per_plane = None
+            total_slot_length_mm = None
+            effective_area_percent = None
 
             if section_type == "filter":
 
@@ -1964,6 +2459,181 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"filter_installation_{filter_id}",
                     placeholder="Например: перфорация после спуска колонны"
                 )
+
+                if "slotted" in selected_types:
+                    st.markdown("**Нормативные параметры щелевого фильтра**")
+                    catalog_options = [
+                        "Не использовать нормативный каталог",
+                        "НПВХ / НПВХ-М — ГОСТ Р 71495-2024"
+                    ]
+                    catalog_key = f"{prefix}_catalog_source"
+                    if catalog_key not in st.session_state:
+                        st.session_state[catalog_key] = (
+                            catalog_options[1]
+                            if filter_item.get("catalog_standard_id") == "gost-r-71495-2024"
+                            else catalog_options[0]
+                        )
+                    catalog_choice = st.selectbox(
+                        "Материал и норматив",
+                        options=catalog_options,
+                        key=catalog_key
+                    )
+
+                    if catalog_choice == catalog_options[1]:
+                        catalog_standard_id = "gost-r-71495-2024"
+                        thread_tables = {
+                            "Трубная резьба R/Rp": "table-2",
+                            "Трапецеидальная резьба TR": "table-4",
+                            "Упорная коническая резьба K": "table-6"
+                        }
+                        saved_table = filter_item.get("catalog_table_id")
+                        saved_thread = next(
+                            (
+                                label for label, table_id in thread_tables.items()
+                                if table_id == saved_table
+                            ),
+                            next(iter(thread_tables))
+                        )
+                        thread_key = f"{prefix}_catalog_thread"
+                        if thread_key not in st.session_state:
+                            st.session_state[thread_key] = saved_thread
+                        thread_label = st.selectbox(
+                            "Резьбовое исполнение",
+                            options=list(thread_tables.keys()),
+                            key=thread_key
+                        )
+                        catalog_table_id = thread_tables[thread_label]
+
+                        table_rows = casing_material_catalog.get_rows(
+                            catalog_standard_id,
+                            "slotted_filter",
+                            table_id=catalog_table_id
+                        )
+                        diameter_options = sorted({
+                            float(row["od_mm"]) for row in table_rows
+                        })
+
+                        if not diameter_options:
+                            st.warning(
+                                "Для выбранной резьбы нет типоразмеров "
+                                "в нормативной таблице."
+                            )
+                            catalog_standard_id = None
+                            catalog_table_id = None
+                        else:
+                            od_key = f"{prefix}_catalog_od_{catalog_table_id}"
+                            if od_key not in st.session_state:
+                                saved_od = filter_item.get("catalog_od_mm")
+                                st.session_state[od_key] = (
+                                    float(saved_od)
+                                    if saved_od is not None and float(saved_od) in diameter_options
+                                    else diameter_options[0]
+                                )
+                            catalog_od_mm = st.selectbox(
+                                "Наружный диаметр фильтра, мм",
+                                options=diameter_options,
+                                format_func=lambda value: f"{value:g} мм",
+                                key=od_key
+                            )
+
+                            matching_diameter_rows = [
+                                row for row in table_rows
+                                if float(row["od_mm"]) == float(catalog_od_mm)
+                            ]
+                            wall_options = sorted({
+                                float(row["wall_mm"])
+                                for row in matching_diameter_rows
+                            })
+                            wall_key = (
+                                f"{prefix}_catalog_wall_{catalog_table_id}_"
+                                f"{catalog_od_mm:g}"
+                            )
+                            if wall_key not in st.session_state:
+                                saved_wall = filter_item.get("catalog_wall_mm")
+                                st.session_state[wall_key] = (
+                                    float(saved_wall)
+                                    if saved_wall is not None and float(saved_wall) in wall_options
+                                    else wall_options[0]
+                                )
+                            catalog_wall_mm = st.selectbox(
+                                "Толщина стенки фильтра, мм",
+                                options=wall_options,
+                                format_func=lambda value: f"{value:g} мм",
+                                key=wall_key
+                            )
+
+                            selected_row = next(
+                                row for row in matching_diameter_rows
+                                if float(row["wall_mm"]) == float(catalog_wall_mm)
+                            )
+                            unavailable_slot_widths = {
+                                float(width)
+                                for width in selected_row.get("unavailable_slot_width_mm", [])
+                            }
+                            area_by_width = {
+                                float(width): (
+                                    float(area) if area is not None else None
+                                )
+                                for width, area in zip(
+                                    selected_row.get("slot_width_mm", []),
+                                    selected_row.get("effective_area_by_slot_width_percent", [])
+                                )
+                            }
+                            slot_options = [
+                                (width, area)
+                                for width, area in area_by_width.items()
+                                if width not in unavailable_slot_widths
+                            ]
+                            slot_width_options = [item[0] for item in slot_options]
+                            slot_key = (
+                                f"{prefix}_catalog_slot_{catalog_table_id}_"
+                                f"{catalog_od_mm:g}_{catalog_wall_mm:g}"
+                            )
+                            if slot_key not in st.session_state:
+                                saved_slot = filter_item.get("slot_width_mm")
+                                st.session_state[slot_key] = (
+                                    float(saved_slot)
+                                    if saved_slot is not None and float(saved_slot) in slot_width_options
+                                    else slot_width_options[0]
+                                )
+                            slot_width_mm = st.selectbox(
+                                "Ширина щели, мм",
+                                options=slot_width_options,
+                                format_func=lambda value: f"{value:g} мм",
+                                key=slot_key
+                            )
+                            effective_area_percent = next(
+                                area for width, area in slot_options
+                                if width == float(slot_width_mm)
+                            )
+                            min_flow_section_mm2 = float(
+                                selected_row["min_flow_section_mm2"]
+                            )
+                            min_slots_per_plane = int(
+                                selected_row["min_slots_per_plane"]
+                            )
+                            total_slot_length_mm = (
+                                float(selected_row["total_slot_length_mm"])
+                                if selected_row.get("total_slot_length_mm") is not None
+                                else None
+                            )
+                            slot_length_label = (
+                                f"{total_slot_length_mm:g} мм"
+                                if total_slot_length_mm is not None
+                                else "не указана в таблице"
+                            )
+                            effective_area_label = (
+                                f"{effective_area_percent:g}%"
+                                if effective_area_percent is not None
+                                else "не указана для этого сочетания в таблице"
+                            )
+                            st.caption(
+                                f"По ГОСТ: минимальное проходное сечение — "
+                                f"{min_flow_section_mm2:g} мм²; минимум щелей "
+                                f"в одной плоскости — {min_slots_per_plane}; "
+                                f"суммарная длина щелей в одной плоскости — {slot_length_label}; "
+                                f"эффективная площадь — {effective_area_label}."
+                            )
 
             else:
                 st.info(
@@ -2009,7 +2679,16 @@ if st.session_state["gtn_active_section"] == "construction":
                 "to_m": to_m,
                 "perforation_method": perforation_method,
                 "installation_method": installation_method,
-                "description": description
+                "description": description,
+                "catalog_standard_id": catalog_standard_id,
+                "catalog_table_id": catalog_table_id,
+                "catalog_od_mm": catalog_od_mm,
+                "catalog_wall_mm": catalog_wall_mm,
+                "slot_width_mm": slot_width_mm,
+                "min_flow_section_mm2": min_flow_section_mm2,
+                "min_slots_per_plane": min_slots_per_plane,
+                "total_slot_length_mm": total_slot_length_mm,
+                "effective_area_percent": effective_area_percent
             })
 
     # Сохраняем актуальные значения
@@ -2121,16 +2800,21 @@ if st.session_state["gtn_active_section"] == "construction":
             if pd.isna(coupling_weight):
                 coupling_weight = None
 
+            pipe_mass_by_length = row.get("pipe_mass_by_length_kg")
+            if not isinstance(pipe_mass_by_length, dict):
+                pipe_mass_by_length = {}
+
             casing_string = CasingString(
                 casing_type=str(row["type"]),
-                od_mm=int(row["od_mm"]),
+                od_mm=float(row["od_mm"]),
                 wall_mm=float(row["wall_mm"]),
                 bit_mm=None,
                 depth_m=depth,
                 connection_type=connection,
                 pipe_lengths=pipe_lengths,
                 weight_kg_m=float(row["weight_kg_m"]),
-                coupling_weight_kg=coupling_weight
+                coupling_weight_kg=coupling_weight,
+                pipe_mass_by_length_kg=pipe_mass_by_length
             )
 
             calculator = CasingWeightCalculator(
@@ -2155,13 +2839,59 @@ if st.session_state["gtn_active_section"] == "construction":
                     reverse=True
                 )
             )
+            material_id_value = row.get("material_id")
+            material_label = (
+                str(row.get("material_designation"))
+                if material_id_value == "upvc" and pd.notna(row.get("material_designation"))
+                else (
+                    "Сталь"
+                    if material_id_value == "steel" or pd.isna(material_id_value)
+                    else str(material_id_value)
+                )
+            )
+            standard_id_value = row.get("standard_id")
+            standard_label = next(
+                (
+                    item["designation"]
+                    for item in casing_material_catalog.get_standards()
+                    if item.get("id") == standard_id_value
+                ),
+                "ГОСТ 632-80" if pd.isna(standard_id_value) else str(standard_id_value)
+            )
+            strength_value = (
+                str(row["steel_grade"])
+                if pd.notna(row["steel_grade"])
+                else "—"
+            )
+            if pd.notna(row.get("strength_type")):
+                strength_value += " " + str(row.get("strength_type"))
+
+            execution_value = row.get("end_finish")
+            execution_labels = {
+                "pipe_r_rp": "Трубная резьба R/Rp",
+                "trapezoidal_tr": "Трапецеидальная резьба TR",
+                "tapered_thrust_k": "Упорная коническая резьба K",
+                "P": "Без резьбы",
+                "S": "SC",
+                "L": "LC",
+                "B": "BC",
+                "M": "ОТТМ",
+                "T": "ОТТГ"
+            }
+            execution_label = (
+                execution_labels.get(str(execution_value), str(execution_value))
+                if pd.notna(execution_value)
+                else "—"
+            )
+            if pd.notna(row.get("catalog_connection")):
+                execution_label += " / " + str(row.get("catalog_connection"))
+
             mass_results.append({
                 "Колонна": str(row["type"]),
-                "Группа прочности": (
-                    str(row["steel_grade"])
-                    if pd.notna(row["steel_grade"])
-                    else "Не указана"
-                ),
+                "Материал": material_label,
+                "Норматив": standard_label,
+                "Исполнение": execution_label,
+                "Группа прочности": strength_value,
                 "Диаметр, мм": result["od_mm"],
                 "Толщина стенки, мм": result["wall_mm"],
                 "Интервал, м": (
@@ -2250,6 +2980,18 @@ if st.session_state["gtn_active_section"] == "construction":
     )
     cement_results = []
 
+    noncemented_casings = [
+        row for row in casing_rows
+        if not row.get("cement_enabled", True)
+    ]
+
+    if noncemented_casings:
+        st.info(
+            "Цементирование отключено для колонн: "
+            + ", ".join(str(row.get("type", "Без названия")) for row in noncemented_casings)
+            + ". Они исключены из расчёта объёма цемента."
+        )
+
     cement_casings = [
         row for row in casing_rows
         if (
@@ -2257,6 +2999,7 @@ if st.session_state["gtn_active_section"] == "construction":
             and float(row["from_m"]) <= 0.001
             and row.get("od_mm") is not None
             and row.get("wall_mm") is not None
+            and row.get("cement_enabled", True)
         )
     ]
 
@@ -4798,6 +5541,12 @@ if st.session_state["gtn_active_section"] == "geology":
                     "notes": notes
                 })
 
+        # Сохраняем отредактированные данные слоёв после каждого rerun.
+        # Это важно для дополнительных особенностей: при переключении
+        # породы виджеты другой породы временно не отображаются, поэтому
+        # их значения должны оставаться в модели геологического слоя.
+        st.session_state["geology_layers"] = edited_layers
+
         # ---------------------------------------------
         # Добавление нового пустого слоя
         # ---------------------------------------------
@@ -5230,8 +5979,8 @@ if st.session_state["gtn_active_section"] == "geology":
 
         gs = fig.add_gridspec(
             1,
-            3,
-            width_ratios=[3.9, 1.5, 4.5],
+            4,
+            width_ratios=[3.9, 1.5, 4.5, 1.8],
             wspace=0.08
         )
 
@@ -5242,7 +5991,8 @@ if st.session_state["gtn_active_section"] == "geology":
             sharey=ax_table
         )
 
-        ax_desc = fig.add_subplot(gs[0, 2])
+        ax_desc = fig.add_subplot(gs[0, 2], sharey=ax_table)
+        ax_casing = fig.add_subplot(gs[0, 3], sharey=ax_table)
 
         # ---------------------------------------------
         # Нейтральная чёрно-белая основа разреза.
@@ -5544,264 +6294,305 @@ if st.session_state["gtn_active_section"] == "geology":
             pad=10
         )
         # ---------------------------------------------
-        # Текстовая колонка геологического состава
-        # ---------------------------------------------
-
+        # Текстовая колонка литологического описания.
+        # Вертикальная шкала совпадает с таблицей и литологической колонкой:
+        # каждый прямоугольник занимает фактическую мощность своего слоя.
         ax_desc.set_title(
             "Литологическое описание",
             fontsize=10,
             pad=10
         )
-
-        layer_count = len(display_layers)
-
         ax_desc.set_xlim(0, 1)
-
-        ax_desc.set_ylim(
-            layer_count,
-            0
-        )
-
+        ax_desc.set_ylim(float(total_depth), 0)
         ax_desc.set_xticks([])
-        ax_desc.set_yticks([])
+        ax_desc.tick_params(axis="y", left=False, labelleft=False)
 
-        # ---------------------------------------------
-        # Формирование описания каждого слоя
-        # ---------------------------------------------
-
-        for i, layer in enumerate(display_layers):
-
-            description_lines = []
+        # Формируем описание каждого слоя в порядке глубины.
+        for layer in display_layers:
+            top = float(layer.from_m)
+            bottom = float(layer.to_m)
+            thickness = max(0.0, bottom - top)
+            if thickness <= 0:
+                continue
 
             rock_ids = [
                 rock_id
                 for rock_id in layer.lithology_ids
                 if rock_id in lithology_name_by_id
             ]
-
             composition = layer.lithology_composition or {}
-
             conditions = layer.lithology_conditions or {}
 
-            # -----------------------------------------
-            # Основной литологический состав
-            # -----------------------------------------
+            # Основные породы перечисляются в одну строку.
+            # Значения характеристик добавляются непосредственно к названию.
+            rock_descriptions = []
+            for rock_id in rock_ids:
+                try:
+                    percentage = float(composition.get(rock_id, 0) or 0)
+                except (TypeError, ValueError):
+                    percentage = 0.0
+                if percentage <= 0:
+                    continue
 
-            description_lines.append(
-                "ОСНОВНОЙ СОСТАВ:"
-            )
+                rock_name = lithology_name_by_id[rock_id].lower()
+                rock_conditions = conditions.get(rock_id, {})
+                property_phrases = []
 
-            if rock_ids:
+                if isinstance(rock_conditions, dict):
+                    for property_id, value in rock_conditions.items():
+                        if value is None or value == "" or value == []:
+                            continue
 
-                for rock_id in rock_ids:
+                        property_data = condition_catalog.get(property_id, {})
+                        property_name = str(
+                            property_data.get("name", property_id)
+                        ).lower()
 
-                    percentage = float(
-                        composition.get(rock_id, 0)
-                    )
+                        if isinstance(value, (list, tuple, set)):
+                            value_text = ", ".join(str(item) for item in value if item)
+                        elif isinstance(value, dict):
+                            value_text = ", ".join(
+                                str(item) for item in value.values() if item
+                            )
+                        else:
+                            value_text = str(value)
 
-                    if percentage <= 0:
-                        continue
+                        if not value_text:
+                            continue
 
-                    rock_name = lithology_name_by_id[rock_id]
-
-                    description_lines.append(
-                        f"• {rock_name} — {percentage:g}%"
-                    )
-
-                    # Характеристики конкретной породы
-
-                    rock_conditions = conditions.get(
-                        rock_id,
-                        {}
-                    )
-
-                    if isinstance(rock_conditions, dict):
-
-                        for property_id, value in rock_conditions.items():
-
-                            property_data = condition_catalog.get(
-                                property_id,
-                                {}
+                        value_text = value_text.strip()
+                        # Эти значения являются готовыми описательными
+                        # прилагательными: "крупнозернистый", "тугопластичная".
+                        if property_id in {
+                            "grain_size",
+                            "consistency",
+                            "density_state",
+                            "weathering",
+                        }:
+                            property_phrases.append(value_text.lower())
+                        elif property_id == "cementation":
+                            property_phrases.append(
+                                f"{value_text.lower()} цементация"
+                            )
+                        else:
+                            property_phrases.append(
+                                f"{property_name}: {value_text.lower()}"
                             )
 
-                            property_name = property_data.get(
-                                "name",
-                                property_id
-                            )
+                rock_text = rock_name
+                if property_phrases:
+                    rock_text += " " + ", ".join(property_phrases)
+                rock_text += f" ({percentage:g}%)"
+                rock_descriptions.append(rock_text)
 
-                            description_lines.append(
-                                f"  {property_name}: {value}"
-                            )
-
+            description_lines = []
+            if rock_descriptions:
+                description_lines.append("; ".join(rock_descriptions))
             else:
+                description_lines.append("Литологический состав не указан")
 
+            # Дополнительные особенности сохраняются в описании,
+            # но не меняют вертикальную высоту основного слоя.
+            inclusions = conditions.get("__inclusions__", [])
+            inclusion_descriptions = []
+            for inclusion in inclusions:
+                if not isinstance(inclusion, dict):
+                    continue
+                inclusion_name = inclusion_name_by_id.get(
+                    inclusion.get("id"),
+                    inclusion.get("id", "Неизвестное включение")
+                )
+                host_name = lithology_name_by_id.get(
+                    inclusion.get("host_rock_id"), ""
+                )
+                fraction_name = fraction_name_by_id.get(
+                    inclusion.get("fraction_id"), ""
+                )
+                inclusion_text = inclusion_name
+                if fraction_name:
+                    inclusion_text += f" ({fraction_name})"
+                if host_name:
+                    inclusion_text += f" в породе: {host_name}"
+                inclusion_descriptions.append(inclusion_text)
+
+            if inclusion_descriptions:
                 description_lines.append(
-                    "Литологический состав не указан"
+                    "Примеси и включения: " + "; ".join(inclusion_descriptions)
                 )
 
-            # -----------------------------------------
-            # Обломочные включения и примеси
-            # -----------------------------------------
-
-            inclusions = conditions.get(
-                "__inclusions__",
-                []
+            interbeds = conditions.get("__interbeds__", [])
+            interbed_descriptions = []
+            sorted_interbeds = sorted(
+                [item for item in interbeds if isinstance(item, dict)],
+                key=lambda item: float(item.get("from_m", 0) or 0)
             )
+            for interbed in sorted_interbeds:
+                interbed_rock_name = lithology_name_by_id.get(
+                    interbed.get("lithology_id"),
+                    interbed.get("lithology_id", "Неизвестная порода")
+                )
+                structure_name = interbed_structure_names.get(
+                    interbed.get("structure_id"),
+                    "Прослой / линза"
+                )
+                interbed_from = float(interbed.get("from_m", 0) or 0)
+                interbed_to = float(interbed.get("to_m", 0) or 0)
+                interbed_text = (
+                    f"{structure_name.lower()}: {interbed_rock_name.lower()} "
+                    f"{interbed_from:.2f}–{interbed_to:.2f} м"
+                )
+                host_rock_name = lithology_name_by_id.get(
+                    interbed.get("host_rock_id"), ""
+                )
+                if host_rock_name:
+                    interbed_text += f" в породе: {host_rock_name.lower()}"
+                interbed_descriptions.append(interbed_text)
 
-            host_inclusions = [
-                item
-                for item in inclusions
-                if isinstance(item, dict)
-            ]
-
-            if host_inclusions:
-
-                description_lines.append("")
+            if interbed_descriptions:
                 description_lines.append(
-                    "ПРИМЕСИ И ВКЛЮЧЕНИЯ:"
+                    "Прослои и линзы: " + "; ".join(interbed_descriptions)
                 )
 
-                for inclusion in host_inclusions:
-
-                    inclusion_name = inclusion_name_by_id.get(
-                        inclusion.get("id"),
-                        inclusion.get("id", "Неизвестное включение")
-                    )
-
-                    host_name = lithology_name_by_id.get(
-                        inclusion.get("host_rock_id"),
-                        ""
-                    )
-
-                    fraction_id = inclusion.get("fraction_id")
-
-                    fraction_name = fraction_name_by_id.get(
-                        fraction_id,
-                        ""
-                    )
-
-                    inclusion_text = inclusion_name
-
-                    if fraction_name:
-                        inclusion_text += (
-                            f" ({fraction_name})"
-                        )
-
-                    if host_name:
-                        inclusion_text += (
-                            f" — в породе: {host_name}"
-                        )
-
-                    description_lines.append(
-                        f"• {inclusion_text}"
-                    )
-
-            # -----------------------------------------
-            # Прослои и линзы
-            # -----------------------------------------
-
-            interbeds = conditions.get(
-                "__interbeds__",
-                []
-            )
-
-            if interbeds:
-
-                description_lines.append("")
-                description_lines.append(
-                    "ПРОСЛОИ И ЛИНЗЫ:"
-                )
-
-                sorted_interbeds = sorted(
-                    [
-                        item
-                        for item in interbeds
-                        if isinstance(item, dict)
-                    ],
-                    key=lambda item: float(
-                        item.get("from_m", 0)
-                    )
-                )
-
-                for interbed in sorted_interbeds:
-
-                    interbed_rock_name = lithology_name_by_id.get(
-                        interbed.get("lithology_id"),
-                        interbed.get("lithology_id", "Неизвестная порода")
-                    )
-
-                    host_rock_name = lithology_name_by_id.get(
-                        interbed.get("host_rock_id"),
-                        ""
-                    )
-
-                    structure_id = interbed.get(
-                        "structure_id"
-                    )
-
-                    structure_name = interbed_structure_names.get(
-                        structure_id,
-                        "Прослой / линза"
-                    )
-
-                    interbed_from = float(
-                        interbed.get("from_m", 0)
-                    )
-
-                    interbed_to = float(
-                        interbed.get("to_m", 0)
-                    )
-
-                    description_lines.append(
-                        f"• {structure_name}: {interbed_rock_name}"
-                    )
-
-                    description_lines.append(
-                        f"  {interbed_from:.2f}–{interbed_to:.2f} м"
-                    )
-
-                    if host_rock_name:
-
-                        description_lines.append(
-                            f"  Основная порода: {host_rock_name}"
-                        )
-
-            # -----------------------------------------
-            # Границы строки описания
-            # -----------------------------------------
-
+            # Границы описания точно совпадают с кровлей и подошвой слоя.
             row_rect = patches.Rectangle(
-                (0, i),
+                (0, top),
                 1,
-                1,
+                thickness,
                 facecolor="#FFFFFF",
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
             )
-
             ax_desc.add_patch(row_rect)
 
-            # -----------------------------------------
-            # Вывод текстового описания
-            # -----------------------------------------
-
-            description_text = "\n".join(
-                description_lines
+            description_text = "\\n".join(description_lines)
+            # Размер шрифта немного уменьшается для тонких интервалов.
+            fontsize = min(
+                7.0,
+                max(4.5, 7.0 * (thickness / 30.0) ** 0.25)
             )
-
             ax_desc.text(
                 0.025,
-                i + 0.5,
+                top + thickness / 2,
                 description_text,
                 ha="left",
                 va="center",
-                fontsize=7,
+                fontsize=fontsize,
                 color="black",
                 wrap=True,
+                clip_on=True,
                 zorder=2
             )
+
         # ---------------------------------------------
+        # Колонка конструкции скважины
+        # Глубины совпадают с литологией; названия колонн не выводятся.
+        # Обычная колонна начинается от устья, потайная имеет две отметки.
+        # ---------------------------------------------
+
+        ax_casing.set_title(
+            "Конструкция скважины",
+            fontsize=10,
+            pad=10
+        )
+        ax_casing.set_xlim(0, 1)
+        ax_casing.set_ylim(float(total_depth), 0)
+        ax_casing.set_xticks([])
+        ax_casing.tick_params(axis="y", left=False, labelleft=False)
+
+        valid_casings = []
+        saved_casing_rows = st.session_state.get("casing_rows", [])
+        for casing in saved_casing_rows:
+            try:
+                casing_top = float(casing.get("from_m", 0) or 0)
+                casing_bottom = float(casing.get("to_m", 0) or 0)
+                casing_diameter = float(casing.get("od_mm") or 0)
+            except (TypeError, ValueError):
+                continue
+
+            if (
+                casing_diameter > 0
+                and casing_bottom > casing_top
+                and casing_top < float(total_depth)
+                and casing_bottom > 0
+            ):
+                valid_casings.append((
+                    max(0.0, casing_top),
+                    min(float(total_depth), casing_bottom),
+                    casing_diameter
+                ))
+
+        if valid_casings:
+            max_casing_diameter = max(item[2] for item in valid_casings)
+
+            # Сначала широкие колонны, затем более узкие:
+            # так сохраняется видимость вложенной конструкции.
+            for casing_top, casing_bottom, casing_diameter in sorted(
+                valid_casings,
+                key=lambda item: item[2],
+                reverse=True
+            ):
+                casing_width = 0.66 * casing_diameter / max_casing_diameter
+                casing_left = 0.5 - casing_width / 2
+
+                casing_rect = patches.Rectangle(
+                    (casing_left, casing_top),
+                    casing_width,
+                    casing_bottom - casing_top,
+                    facecolor="white",
+                    edgecolor="black",
+                    linewidth=1.1,
+                    zorder=3
+                )
+                ax_casing.add_patch(casing_rect)
+
+                # Диаметр ставим рядом с серединой интервала,
+                # а отметки — у соответствующих границ.
+                middle_depth = (casing_top + casing_bottom) / 2
+                ax_casing.text(
+                    0.84,
+                    middle_depth,
+                    f"Ø{casing_diameter:g}",
+                    ha="center",
+                    va="center",
+                    fontsize=6.5,
+                    clip_on=True,
+                    zorder=5
+                )
+
+                if casing_top > 0.001:
+                    ax_casing.text(
+                        0.84,
+                        casing_top,
+                        f"{casing_top:g}",
+                        ha="center",
+                        va="bottom",
+                        fontsize=6,
+                        clip_on=True,
+                        zorder=5
+                    )
+
+                ax_casing.text(
+                    0.84,
+                    casing_bottom,
+                    f"{casing_bottom:g}",
+                    ha="center",
+                    va="top",
+                    fontsize=6,
+                    clip_on=True,
+                    zorder=5
+                )
+        else:
+            ax_casing.text(
+                0.5,
+                0.5,
+                "Конструкция\nне задана",
+                transform=ax_casing.transAxes,
+                ha="center",
+                va="center",
+                fontsize=7
+            )
+
         # Общая шкала глубин
         # ---------------------------------------------
 
@@ -5865,11 +6656,19 @@ if st.session_state["gtn_active_section"] == "geology":
         # ---------------------------------------------
 
         ax_desc.set_ylim(
-            layer_count,
+            float(total_depth),
             0
         )
 
         ax_desc.tick_params(
+            axis="both",
+            length=0,
+            labelleft=False,
+            labelbottom=False
+        )
+
+        ax_casing.set_ylim(float(total_depth), 0)
+        ax_casing.tick_params(
             axis="both",
             length=0,
             labelleft=False,

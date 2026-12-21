@@ -79,6 +79,189 @@ class CasingCatalog:
         return self.bit_sizes.get(str(int(od_mm)), [])
 
 
+class CasingMaterialCatalog:
+    """Нормативный каталог трубных изделий, независимый от legacy config.json."""
+
+    def __init__(self, data):
+        self.data = data or {}
+        self.standards = {
+            item.get("id"): item
+            for item in self.data.get("standards", [])
+            if item.get("id")
+        }
+
+    @classmethod
+    def load(cls, path):
+        with open(path, "r", encoding="utf-8") as file:
+            return cls(json.load(file))
+
+    def get_standards(self, material_id=None):
+        items = list(self.standards.values())
+        if material_id:
+            items = [
+                item for item in items
+                if item.get("material_id") == material_id
+            ]
+        return items
+
+    def get_standard(self, standard_id):
+        try:
+            return self.standards[standard_id]
+        except KeyError as exc:
+            raise ValueError(f"Неизвестный нормативный документ: {standard_id}") from exc
+
+    def get_tables(self, standard_id, product_type=None):
+        standard = self.get_standard(standard_id)
+        tables = standard.get("tables", [])
+        if product_type:
+            tables = [
+                table for table in tables
+                if table.get("product_type") == product_type
+            ]
+        return tables
+
+    def get_stainless_pairs(self, standard_id, od_mm=None):
+        """Точные пары наружного диаметра и стенки из таблицы 1 выбранного стандарта."""
+        standard = self.get_standard(standard_id)
+        pairs = standard.get("allowed_pairs", [])
+        if od_mm is not None:
+            pairs = [
+                item for item in pairs
+                if math.isclose(
+                    float(item["od_mm"]), float(od_mm), abs_tol=0.001
+                )
+            ]
+        return [dict(item) for item in pairs]
+
+    def get_stainless_wall_thicknesses(self, standard_id, od_mm):
+        return sorted({
+            float(item["wall_mm"])
+            for item in self.get_stainless_pairs(standard_id, od_mm)
+        })
+
+    def get_stainless_grades(self, standard_id, od_mm, wall_mm):
+        """Марки стали с учётом возможных ограничений выбранного стандарта."""
+        standard = self.get_standard(standard_id)
+        limits = {
+            item["designation"]: item
+            for item in standard.get("steel_grade_limits", [])
+        }
+        result = []
+        for grade in standard.get("steel_grades", []):
+            limit = limits.get(grade["designation"])
+            if limit:
+                max_od = limit.get("max_od_mm")
+                exceptions = limit.get("exception_pairs", [])
+                exception_matches = any(
+                    math.isclose(float(pair["od_mm"]), float(od_mm), abs_tol=0.001)
+                    and math.isclose(float(pair["wall_mm"]), float(wall_mm), abs_tol=0.001)
+                    for pair in exceptions
+                )
+                if max_od is not None and float(od_mm) > float(max_od) and not exception_matches:
+                    continue
+            result.append(dict(grade))
+        return result
+
+
+    def get_diameters(self, standard_id, product_type, table_id=None):
+        values = {
+            float(row["od_mm"])
+            for table in self.get_tables(standard_id, product_type)
+            if not table_id or table.get("id") == table_id
+            for row in table.get("rows", [])
+        }
+        return sorted(values)
+
+    def get_rows(self, standard_id, product_type, od_mm=None, table_id=None):
+        rows = []
+        for table in self.get_tables(standard_id, product_type):
+            if table_id and table.get("id") != table_id:
+                continue
+            for row in table.get("rows", []):
+                if od_mm is None or math.isclose(
+                    float(row["od_mm"]), float(od_mm), abs_tol=0.001
+                ):
+                    item = dict(row)
+                    item["table_id"] = table["id"]
+                    item["mass_basis"] = table.get("mass_basis")
+                    item["mass_unit"] = table.get("mass_unit")
+                    rows.append(item)
+        return rows
+
+    def get_wall_thicknesses(self, standard_id, product_type, od_mm, table_id=None):
+        rows = self.get_rows(standard_id, product_type, od_mm)
+        if table_id:
+            rows = [row for row in rows if row.get("table_id") == table_id]
+        return sorted({float(row["wall_mm"]) for row in rows})
+
+    def get_allowed_strength_groups(self, standard_id, product_type, od_mm, wall_mm):
+        groups = set()
+        for row in self.get_rows(standard_id, product_type, od_mm):
+            if not math.isclose(float(row["wall_mm"]), float(wall_mm), abs_tol=0.001):
+                continue
+            groups.update(
+                key for key, value in row.get("end_finish_by_strength", {}).items()
+                if value and value != "-"
+            )
+        return sorted(groups)
+
+    def get_allowed_end_finishes(
+        self, standard_id, product_type, od_mm, wall_mm, strength_group
+    ):
+        finishes = set()
+        for row in self.get_rows(standard_id, product_type, od_mm):
+            if not math.isclose(float(row["wall_mm"]), float(wall_mm), abs_tol=0.001):
+                continue
+            value = row.get("end_finish_by_strength", {}).get(strength_group)
+            if value and value != "-":
+                finishes.add(value)
+        return sorted(finishes)
+
+    def get_mass_correction_factor(self, standard_id, strength_group=None, strength_type=None):
+        standard = self.get_standard(standard_id)
+        correction = standard.get("martensitic_mass_correction", {})
+        designation = f"{strength_group}_{strength_type}" if strength_group and strength_type else None
+        if designation and designation in correction.get("applies_to", []):
+            return float(correction.get("factor", 1.0))
+        return 1.0
+
+    def get_mass_options(self, standard_id, product_type, od_mm, wall_mm):
+        """Возвращает только явно опубликованные значения массы и их базис."""
+        options = []
+        for row in self.get_rows(standard_id, product_type, od_mm):
+            if not math.isclose(float(row["wall_mm"]), float(wall_mm), abs_tol=0.001):
+                continue
+            if row.get("weight_kg_m") is not None:
+                options.append({
+                    "value": float(row["weight_kg_m"]),
+                    "basis": row.get("mass_basis"),
+                    "unit": row.get("mass_unit"),
+                    "table_id": row.get("table_id")
+                })
+            if row.get("connection_masses_kg_m"):
+                for connection, value in row["connection_masses_kg_m"].items():
+                    options.append({
+                        "value": float(value),
+                        "basis": row.get("mass_basis"),
+                        "unit": row.get("mass_unit"),
+                        "connection": connection,
+                        "table_id": row.get("table_id")
+                    })
+            if row.get("mass_by_length_kg"):
+                for length_mm, value in zip(
+                    row.get("assembled_length_mm", []),
+                    row.get("mass_by_length_kg", [])
+                ):
+                    options.append({
+                        "value": float(value),
+                        "length_mm": int(length_mm),
+                        "basis": row.get("mass_basis"),
+                        "unit": row.get("mass_unit"),
+                        "table_id": row.get("table_id")
+                    })
+        return options
+
+
 # =========================================================
 # 3. Справочник соединений
 # =========================================================
@@ -156,8 +339,40 @@ class Casing:
         self.from_m = float(kwargs["from_m"])
         self.to_m = float(kwargs["to_m"])
 
-        self.od_mm = int(kwargs["od_mm"])
+        self.od_mm = float(kwargs["od_mm"])
+        if math.isclose(self.od_mm, round(self.od_mm), abs_tol=0.001):
+            self.od_mm = int(round(self.od_mm))
         self.wall_mm = float(kwargs["wall_mm"])
+
+        # Нормативная идентификация трубы; legacy-проекты могут не содержать эти поля.
+        def optional_value(key, default=None):
+            value = kwargs.get(key, default)
+            if isinstance(value, float) and math.isnan(value):
+                return default
+            return value
+
+        self.material_id = optional_value("material_id")
+        self.material_designation = optional_value("material_designation")
+        self.standard_id = optional_value("standard_id")
+        self.product_type = optional_value("product_type")
+        self.steel_grade = optional_value("steel_grade")
+        self.strength_group = optional_value(
+            "strength_group", optional_value("steel_grade")
+        )
+        self.strength_type = optional_value("strength_type")
+        self.end_finish = optional_value("end_finish")
+        self.catalog_connection = optional_value("catalog_connection")
+        self.connection_type_display = optional_value("connection_type_display")
+        self.connection_execution = optional_value("connection_execution")
+        self.mass_basis = optional_value("mass_basis")
+        pipe_mass_data = optional_value("pipe_mass_by_length_kg", {})
+        self.pipe_mass_by_length_kg = (
+            dict(pipe_mass_data) if isinstance(pipe_mass_data, dict) else {}
+        )
+
+        self.cement_enabled = bool(
+            kwargs.get("cement_enabled", True)
+        )
 
         self.cement_to = kwargs.get(
             "cement_to",
@@ -193,6 +408,20 @@ class Casing:
             "to_m": self.to_m,
             "od_mm": self.od_mm,
             "wall_mm": self.wall_mm,
+            "material_id": self.material_id,
+            "material_designation": self.material_designation,
+            "standard_id": self.standard_id,
+            "product_type": self.product_type,
+            "steel_grade": self.steel_grade,
+            "strength_group": self.strength_group,
+            "strength_type": self.strength_type,
+            "end_finish": self.end_finish,
+            "catalog_connection": self.catalog_connection,
+            "connection_type_display": self.connection_type_display,
+            "connection_execution": self.connection_execution,
+            "mass_basis": self.mass_basis,
+            "pipe_mass_by_length_kg": self.pipe_mass_by_length_kg,
+            "cement_enabled": self.cement_enabled,
             "cement_to": self.cement_to,
             "drilling_sections": self.drilling_sections
         }
@@ -216,12 +445,15 @@ class CasingString:
         pipe_lengths,
         weight_kg_m,
         coupling_weight_kg=None,
-        coupling_data=None
+        coupling_data=None,
+        pipe_mass_by_length_kg=None
     ):
 
         self.casing_type = str(casing_type)
 
-        self.od_mm = int(od_mm)
+        self.od_mm = float(od_mm)
+        if math.isclose(self.od_mm, round(self.od_mm), abs_tol=0.001):
+            self.od_mm = int(round(self.od_mm))
         self.wall_mm = float(wall_mm)
 
         self.bit_mm = (
@@ -240,6 +472,11 @@ class CasingString:
         self.weight_kg_m = float(weight_kg_m)
 
         self.coupling_data = coupling_data
+
+        self.pipe_mass_by_length_kg = {
+            float(length): float(mass)
+            for length, mass in (pipe_mass_by_length_kg or {}).items()
+        }
 
         self.coupling_weight_kg = (
             float(coupling_weight_kg)
@@ -403,10 +640,43 @@ class CasingWeightCalculator:
 
         pipe_count = len(layout)
 
-        # Масса труб
-        pipe_mass = (
-            casing.depth_m * casing.weight_kg_m
-        )
+        # Масса труб. Для НПВХ норматив задаёт массу по монтажной
+        # длине изделия, поэтому используем отдельную массу для каждой
+        # фактической трубы. Укороченный последний отрезок учитывается
+        # пропорционально его длине.
+        mass_estimation_notes = []
+        if casing.pipe_mass_by_length_kg:
+            pipe_mass = 0.0
+            for actual_length in layout:
+                matching_length = next(
+                    (
+                        nominal for nominal in casing.pipe_mass_by_length_kg
+                        if math.isclose(nominal, actual_length, abs_tol=0.001)
+                    ),
+                    None
+                )
+                if matching_length is None:
+                    matching_length = next(
+                        (
+                            nominal for nominal in sorted(
+                                casing.pipe_mass_by_length_kg, reverse=True
+                            )
+                            if nominal >= actual_length
+                        ),
+                        None
+                    )
+                if matching_length is None:
+                    raise ValueError(
+                        f"Нет нормативной массы для трубы длиной {actual_length:g} м."
+                    )
+                nominal_mass = casing.pipe_mass_by_length_kg[matching_length]
+                if actual_length < matching_length - 0.001:
+                    mass_estimation_notes.append(
+                        "Масса укороченного последнего отрезка оценена пропорционально длине."
+                    )
+                pipe_mass += nominal_mass * actual_length / matching_length
+        else:
+            pipe_mass = casing.depth_m * casing.weight_kg_m
 
         # Количество муфт
         if casing.connection_type == "coupling":
@@ -469,9 +739,13 @@ class CasingWeightCalculator:
             ),
 
             "warning": (
-                None
-                if total_mass is not None
-                else "Не задана масса муфты. Общая масса не рассчитана."
+                " ".join(dict.fromkeys(mass_estimation_notes))
+                if total_mass is not None and mass_estimation_notes
+                else (
+                    None
+                    if total_mass is not None
+                    else "Не задана масса муфты. Общая масса не рассчитана."
+                )
             )
         }
 
@@ -514,7 +788,16 @@ class WellFilter:
         installation_method="",
         description="",
         section_type="filter",
-        id=None
+        id=None,
+        catalog_standard_id=None,
+        catalog_table_id=None,
+        catalog_od_mm=None,
+        catalog_wall_mm=None,
+        slot_width_mm=None,
+        min_flow_section_mm2=None,
+        min_slots_per_plane=None,
+        total_slot_length_mm=None,
+        effective_area_percent=None
     ):
 
         if isinstance(filter_types, str):
@@ -539,6 +822,25 @@ class WellFilter:
         )
 
         self.description = str(description)
+
+        # Optional normative data for a slotted filter; absent in legacy projects.
+        self.catalog_standard_id = catalog_standard_id
+        self.catalog_table_id = catalog_table_id
+        self.catalog_od_mm = float(catalog_od_mm) if catalog_od_mm is not None else None
+        self.catalog_wall_mm = float(catalog_wall_mm) if catalog_wall_mm is not None else None
+        self.slot_width_mm = float(slot_width_mm) if slot_width_mm is not None else None
+        self.min_flow_section_mm2 = (
+            float(min_flow_section_mm2) if min_flow_section_mm2 is not None else None
+        )
+        self.min_slots_per_plane = (
+            int(min_slots_per_plane) if min_slots_per_plane is not None else None
+        )
+        self.total_slot_length_mm = (
+            float(total_slot_length_mm) if total_slot_length_mm is not None else None
+        )
+        self.effective_area_percent = (
+            float(effective_area_percent) if effective_area_percent is not None else None
+        )
 
         self._validate()
 
@@ -598,6 +900,32 @@ class WellFilter:
                 "Неизвестный способ перфорации."
             )
 
+        if self.catalog_standard_id is not None:
+            if self.catalog_standard_id != "gost-r-71495-2024":
+                raise ValueError("Неизвестный нормативный каталог фильтра.")
+            if self.section_type != "filter" or "slotted" not in self.filter_types:
+                raise ValueError("Нормативные параметры применимы только к щелевому фильтру.")
+            if self.catalog_table_id not in {"table-2", "table-4", "table-6"}:
+                raise ValueError("Неизвестная таблица щелевого фильтра.")
+            catalog_values = (
+                self.catalog_od_mm, self.catalog_wall_mm, self.slot_width_mm,
+                self.min_flow_section_mm2, self.min_slots_per_plane
+            )
+            if any(value is None for value in catalog_values):
+                raise ValueError("Не заполнены нормативные параметры щелевого фильтра.")
+            if any(value <= 0 for value in catalog_values):
+                raise ValueError("Нормативные параметры щелевого фильтра должны быть положительными.")
+            if (
+                self.effective_area_percent is not None
+                and self.effective_area_percent <= 0
+            ):
+                raise ValueError("Эффективная площадь щелей должна быть положительной.")
+            if (
+                self.total_slot_length_mm is not None
+                and self.total_slot_length_mm <= 0
+            ):
+                raise ValueError("Нормативная длина щелей должна быть положительной.")
+
     @property
     def length(self):
         return self.to_m - self.from_m
@@ -615,7 +943,16 @@ class WellFilter:
             "installation_method": (
                 self.installation_method
             ),
-            "description": self.description
+            "description": self.description,
+            "catalog_standard_id": self.catalog_standard_id,
+            "catalog_table_id": self.catalog_table_id,
+            "catalog_od_mm": self.catalog_od_mm,
+            "catalog_wall_mm": self.catalog_wall_mm,
+            "slot_width_mm": self.slot_width_mm,
+            "min_flow_section_mm2": self.min_flow_section_mm2,
+            "min_slots_per_plane": self.min_slots_per_plane,
+            "total_slot_length_mm": self.total_slot_length_mm,
+            "effective_area_percent": self.effective_area_percent
         }
 
 
@@ -775,6 +1112,15 @@ class Well:
                 "filter_types": filter_item.filter_types,
                 "from_m": filter_item.from_m,
                 "to_m": filter_item.to_m,
+                "catalog_standard_id": filter_item.catalog_standard_id,
+                "catalog_table_id": filter_item.catalog_table_id,
+                "catalog_od_mm": filter_item.catalog_od_mm,
+                "catalog_wall_mm": filter_item.catalog_wall_mm,
+                "slot_width_mm": filter_item.slot_width_mm,
+                "min_flow_section_mm2": filter_item.min_flow_section_mm2,
+                "min_slots_per_plane": filter_item.min_slots_per_plane,
+                "total_slot_length_mm": filter_item.total_slot_length_mm,
+                "effective_area_percent": filter_item.effective_area_percent,
                 "sections": sections
             })
 
@@ -804,6 +1150,10 @@ class Well:
         tolerance = 0.001
 
         for casing in self.casings:
+
+            # Не рассчитываем цементирование для отключённых колонн.
+            if not casing.cement_enabled:
+                continue
 
             # Потайные колонны пока не рассчитываем
             if casing.from_m > tolerance:
