@@ -35,6 +35,53 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         self.assertEqual(grades["08Х18Н10"], 7.90)
         self.assertEqual(grades["08Х17Н15М3Т"], 8.10)
 
+    def test_stainless_exact_dimension_pairs_follow_gost_table_1(self):
+        walls_76 = self.catalog.get_stainless_wall_thicknesses(
+            "gost-9940-81", 76
+        )
+        self.assertIn(3.5, walls_76)
+        self.assertIn(4.0, walls_76)
+        self.assertNotIn(10.0, walls_76)
+
+        # Для диаметра 95 мм таблица не содержит стенок 3,5 и 4 мм.
+        walls_95 = self.catalog.get_stainless_wall_thicknesses(
+            "gost-9940-81", 95
+        )
+        self.assertNotIn(3.5, walls_95)
+        self.assertNotIn(4.0, walls_95)
+        self.assertIn(5.0, walls_95)
+
+    def test_stainless_pairs_include_table_length_and_equipment_note(self):
+        pairs = self.catalog.get_stainless_pairs("gost-9940-81", 76)
+        pair_35 = next(
+            item for item in pairs
+            if abs(float(item["wall_mm"]) - 3.5) < 0.001
+        )
+        self.assertEqual(pair_35["max_measured_length_m"], 7)
+        self.assertEqual(
+            pair_35["availability_status"],
+            "after_equipment_mastering"
+        )
+
+    def test_stainless_grade_limits_from_table_1_notes(self):
+        grades_245 = {
+            item["designation"]
+            for item in self.catalog.get_stainless_grades(
+                "gost-9940-81", 245, 12
+            )
+        }
+        self.assertNotIn("08Х17Т", grades_245)
+        self.assertNotIn("08Х18Н12Б", grades_245)
+        self.assertIn("08Х18Н10", grades_245)
+
+        grades_159 = {
+            item["designation"]
+            for item in self.catalog.get_stainless_grades(
+                "gost-9940-81", 159, 9
+            )
+        }
+        self.assertIn("08Х17Н15М3Т", grades_159)
+
     def test_stainless_pipe_mass_formula(self):
         # ГОСТ 9940-81: pi/1000 * (D - s) * s * rho.
         mass = 3.141592653589793 / 1000 * (76 - 5) * 5 * 7.90
