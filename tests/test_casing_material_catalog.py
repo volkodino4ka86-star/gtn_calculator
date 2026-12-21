@@ -21,6 +21,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         standards = {item["id"] for item in self.catalog.get_standards()}
         self.assertIn("gost-r-71495-2024", standards)
         self.assertIn("gost-31446-2017", standards)
+        self.assertIn("gost-9940-81", standards)
 
     def test_stainless_standard_exposes_grades_and_table_dimensions(self):
         standard = self.catalog.get_standard("gost-9940-81")
