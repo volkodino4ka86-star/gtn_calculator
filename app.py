@@ -434,12 +434,15 @@ def decimal_to_dms(value, coordinate_kind):
 
 def convert_dms_to_decimal():
     try:
-        st.session_state["geographic_latitude_decimal"] = (
-            f"{parse_dms_coordinate(st.session_state.get('geographic_latitude_dms', ''), 'latitude'):.8f}"
-        )
-        st.session_state["geographic_longitude_decimal"] = (
-            f"{parse_dms_coordinate(st.session_state.get('geographic_longitude_dms', ''), 'longitude'):.8f}"
-        )
+        for source_key, target_key, coordinate_kind in (
+            ("geographic_latitude_dms", "geographic_latitude_decimal", "latitude"),
+            ("geographic_longitude_dms", "geographic_longitude_decimal", "longitude"),
+        ):
+            source_value = st.session_state.get(source_key, "").strip()
+            st.session_state[target_key] = (
+                f"{parse_dms_coordinate(source_value, coordinate_kind):.8f}"
+                if source_value else ""
+            )
         st.session_state["coordinate_conversion_error"] = ""
     except (ValueError, TypeError) as error:
         st.session_state["coordinate_conversion_error"] = str(error)
@@ -447,16 +450,17 @@ def convert_dms_to_decimal():
 
 def convert_decimal_to_dms():
     try:
-        st.session_state["geographic_latitude_dms"] = decimal_to_dms(
-            st.session_state.get("geographic_latitude_decimal", ""), "latitude"
-        )
-        st.session_state["geographic_longitude_dms"] = decimal_to_dms(
-            st.session_state.get("geographic_longitude_decimal", ""), "longitude"
-        )
+        for source_key, target_key, coordinate_kind in (
+            ("geographic_latitude_decimal", "geographic_latitude_dms", "latitude"),
+            ("geographic_longitude_decimal", "geographic_longitude_dms", "longitude"),
+        ):
+            source_value = st.session_state.get(source_key, "").strip()
+            st.session_state[target_key] = (
+                decimal_to_dms(source_value, coordinate_kind) if source_value else ""
+            )
         st.session_state["coordinate_conversion_error"] = ""
     except (ValueError, TypeError) as error:
         st.session_state["coordinate_conversion_error"] = str(error)
-
 
 # Адрес и координаты скважины
 # -------------------------------------------------
