@@ -1248,11 +1248,8 @@ if st.session_state["gtn_active_section"] == "construction":
                         format_func=lambda x: f"{x} мм",
                         key=f"{prefix}_od"
                     )
-                    steel_grade = st.selectbox(
-                        "Группа прочности",
-                        options=strength_group_options,
-                        key=f"{prefix}_steel"
-                    )
+                    # Для legacy-каталога группа прочности выбирается
+                    # в правой колонке вместе с параметрами соединения.
                     pipe_lengths_choices = pipe_length_options
 
                 else:
