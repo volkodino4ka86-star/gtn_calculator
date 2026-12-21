@@ -5390,8 +5390,2556 @@
         }
       ],
       "mass_formula": "pi/1000 * (OD_mm - wall_mm) * wall_mm * density_g_cm3",
-      "dimension_selection_note": "Диаметры и толщины выбираются из перечней таблицы 1. Доступность конкретной пары OD×S следует сверять с ячейкой таблицы 1; изготовление размеров, не указанных в таблице, допускается только по согласованию изготовителя и потребителя.",
-      "tables": []
+      "dimension_selection_note": "Допустимые пары OD×S и максимальная мерная длина взяты из числовых ячеек таблицы 1. Прочерки не предлагаются. Размеры по согласованию с изготовителем и потребителем не включены в стандартные варианты. Примечание 4 таблицы 1 отдельно помечает некоторые типоразмеры как подлежащие изготовлению после освоения оборудования.",
+      "tables": [],
+      "allowed_pairs": [
+        {
+          "od_mm": 73,
+          "wall_mm": 3.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 73,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 3.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 3.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 3.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 11,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 12,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 13,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 14,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 11,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 12,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 13,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 14,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 15,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 16,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 11,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 12,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 13,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 14,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 15,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 16,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 17,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 18,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 19,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 11,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 12,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 13,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 14,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 15,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 16,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 17,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 18,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 19,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 11,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 12,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 13,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 14,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 15,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 16,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 17,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 18,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 19,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 22,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 11,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 12,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 13,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 14,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 15,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 16,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 17,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 18,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 19,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 22,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 24,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 121,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 11,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 12,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 13,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 14,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 15,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 16,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 17,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 18,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 19,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 22,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 24,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 127,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 11,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 12,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 13,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 14,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 15,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 16,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 17,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 18,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 19,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 22,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 24,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 133,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 9,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 10,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 11,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 12,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 13,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 14,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 15,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 16,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 17,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 18,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 19,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 20,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 22,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 24,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 6,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 7,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 8,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 9,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 10,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 11,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 13,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 14,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 15,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 146,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "after_equipment_mastering"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 6,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 7,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 8,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 9,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 10,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 11,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 13,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 14,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 15,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 152,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 4,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 4.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 5.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 6,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 6.5,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 7,
+          "max_measured_length_m": 8.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 8,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 9,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 10,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 11,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 13,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 14,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 15,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 159,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 7,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 8,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 9,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 10,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 11,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 13,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 14,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 15,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 25,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 168,
+          "wall_mm": 26,
+          "max_measured_length_m": 3,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 8,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 8.5,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 9,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 10,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 11,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 13,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 14,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 15,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 25,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 26,
+          "max_measured_length_m": 3.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 28,
+          "max_measured_length_m": 3.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 9,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 9.5,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 10,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 11,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 13,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 14,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 15,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 25,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 26,
+          "max_measured_length_m": 3.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 194,
+          "wall_mm": 28,
+          "max_measured_length_m": 3.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 10,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 11,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 12,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 13,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 14,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 15,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 16,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 22,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 25,
+          "max_measured_length_m": 4,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 26,
+          "max_measured_length_m": 3.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 219,
+          "wall_mm": 28,
+          "max_measured_length_m": 3.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 11,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 12,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 13,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 14,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 15,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 16,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 17,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 22,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 24,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 245,
+          "wall_mm": 25,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 11,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 12,
+          "max_measured_length_m": 8,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 13,
+          "max_measured_length_m": 7.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 14,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 15,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 16,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 17,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 18,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 19,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 273,
+          "wall_mm": 20,
+          "max_measured_length_m": 4.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 325,
+          "wall_mm": 12,
+          "max_measured_length_m": 6.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 325,
+          "wall_mm": 13,
+          "max_measured_length_m": 6,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 325,
+          "wall_mm": 14,
+          "max_measured_length_m": 5.5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 325,
+          "wall_mm": 15,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 325,
+          "wall_mm": 16,
+          "max_measured_length_m": 5,
+          "availability_status": "standard"
+        }
+      ],
+      "steel_grade_limits": [
+        {
+          "designation": "08Х17Т",
+          "max_od_mm": 219
+        },
+        {
+          "designation": "15Х28",
+          "max_od_mm": 219
+        },
+        {
+          "designation": "12Х17",
+          "max_od_mm": 219
+        },
+        {
+          "designation": "10Х17Н13М2Т",
+          "max_od_mm": 219
+        },
+        {
+          "designation": "08Х17Н15М3Т",
+          "max_od_mm": 140,
+          "exception_pairs": [
+            {
+              "od_mm": 159,
+              "wall_mm": 9
+            }
+          ]
+        },
+        {
+          "designation": "10Х23Н18",
+          "max_od_mm": 168
+        },
+        {
+          "designation": "08Х18Н12Б",
+          "max_od_mm": 108
+        },
+        {
+          "designation": "08Х22Н6Т",
+          "max_od_mm": 108
+        },
+        {
+          "designation": "08Х20Н14С2",
+          "max_od_mm": 108
+        }
+      ]
     }
   ],
   "materials": [
