@@ -288,6 +288,14 @@ class Casing:
         self.od_mm = int(kwargs["od_mm"])
         self.wall_mm = float(kwargs["wall_mm"])
 
+        # Нормативная идентификация трубы; legacy-проекты могут не содержать эти поля.
+        self.material_id = kwargs.get("material_id")
+        self.standard_id = kwargs.get("standard_id")
+        self.product_type = kwargs.get("product_type")
+        self.strength_group = kwargs.get("strength_group", kwargs.get("steel_grade"))
+        self.end_finish = kwargs.get("end_finish")
+        self.mass_basis = kwargs.get("mass_basis")
+
         self.cement_enabled = bool(
             kwargs.get("cement_enabled", True)
         )
@@ -326,6 +334,12 @@ class Casing:
             "to_m": self.to_m,
             "od_mm": self.od_mm,
             "wall_mm": self.wall_mm,
+            "material_id": self.material_id,
+            "standard_id": self.standard_id,
+            "product_type": self.product_type,
+            "strength_group": self.strength_group,
+            "end_finish": self.end_finish,
+            "mass_basis": self.mass_basis,
             "cement_enabled": self.cement_enabled,
             "cement_to": self.cement_to,
             "drilling_sections": self.drilling_sections
