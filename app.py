@@ -634,9 +634,16 @@ if st.session_state["gtn_active_section"] == "construction":
     bit_sizes_catalog = cfg.get("bit_sizes", {})
 
     available_bit_sizes = sorted({
-        float(bit)
-        for sizes in bit_sizes_catalog.values()
-        for bit in sizes
+        *(
+            float(bit)
+            for sizes in bit_sizes_catalog.values()
+            for bit in sizes
+        ),
+        *(
+            float(bit)
+            for tool in cfg.get("tool_catalog", {}).get("drilling", [])
+            for bit in tool.get("sizes_mm", [])
+        )
     })
 
     # Инициализация интервалов
