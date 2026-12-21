@@ -1225,7 +1225,7 @@ if st.session_state["gtn_active_section"] == "construction":
                     "Материал и нормативный каталог",
                     options=[
                         "ГОСТ 632-80 (существующий каталог)",
-                        "НПВХ — ГОСТ Р 71495-2024",
+                        "НПВХ / НПВХ-М — ГОСТ Р 71495-2024",
                         "Сталь — ГОСТ 31446-2017"
                     ],
                     key=f"{prefix}_material_source"
@@ -2469,7 +2469,7 @@ if st.session_state["gtn_active_section"] == "construction":
                                 f"По ГОСТ: минимальное проходное сечение — "
                                 f"{min_flow_section_mm2:g} мм²; минимум щелей "
                                 f"в одной плоскости — {min_slots_per_plane}; "
-                                f"суммарная длина щелей — {slot_length_label}; "
+                                f"суммарная длина щелей в одной плоскости — {slot_length_label}; "
                                 f"эффективная площадь — {effective_area_percent:g}%."
                             )
 
