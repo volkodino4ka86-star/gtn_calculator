@@ -108,6 +108,21 @@ except Exception as e:
 # 3. Вспомогательные функции
 # -------------------------------------------------
 
+def save_casing_widget_state():
+    """Сохраняет значения карточек обсадных колонн перед переключением вкладок."""
+    for card in st.session_state.get("casing_cards", []):
+        casing_id = card.get("id")
+        if casing_id is None:
+            continue
+
+        prefix = f"casing_{casing_id}_"
+        saved_values = card.setdefault("values", {})
+
+        for key in list(st.session_state.keys()):
+            if key.startswith(prefix):
+                saved_values[key] = st.session_state[key]
+
+
 def make_layer_id(index):
     return f"layer_{index + 1:03d}"
 
@@ -516,6 +531,7 @@ with tile1:
         key="nav_construction",
         use_container_width=True
     ):
+        save_casing_widget_state()
         st.session_state["gtn_active_section"] = "construction"
         st.rerun()
     st.markdown(
@@ -529,6 +545,7 @@ with tile2:
         key="nav_operations",
         use_container_width=True
     ):
+        save_casing_widget_state()
         st.session_state["gtn_active_section"] = "operations"
         st.rerun()
     st.markdown(
@@ -542,6 +559,7 @@ with tile3:
         key="nav_geology",
         use_container_width=True
     ):
+        save_casing_widget_state()
         st.session_state["gtn_active_section"] = "geology"
         st.rerun()
     st.markdown(
@@ -1151,6 +1169,12 @@ if st.session_state["gtn_active_section"] == "construction":
 
         casing_id = casing["id"]
         prefix = f"casing_{casing_id}"
+
+        # После перехода на другую вкладку Streamlit может очистить
+        # состояние скрытых виджетов. Восстанавливаем его из данных карточки.
+        for saved_key, saved_value in casing.get("values", {}).items():
+            if saved_key not in st.session_state:
+                st.session_state[saved_key] = saved_value
 
         with st.expander(
             f"Обсадная колонна №{index + 1}",
