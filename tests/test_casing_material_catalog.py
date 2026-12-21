@@ -96,6 +96,23 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         self.assertEqual(grades["08Х17Н15М3Т"], 8.10)
         self.assertEqual(grades["15Х25Т"], 7.60)
 
+    def test_gost_9941_2022_preserves_non_half_step_wall_sizes(self):
+        walls_48 = self.catalog.get_stainless_wall_thicknesses(
+            "gost-9941-2022", 48
+        )
+        self.assertIn(0.6, walls_48)
+        self.assertIn(0.8, walls_48)
+        self.assertIn(1.2, walls_48)
+        self.assertNotIn(0.7, walls_48)
+
+        pair_48_03 = next(
+            item for item in self.catalog.get_stainless_pairs(
+                "gost-9941-2022", 48
+            )
+            if abs(float(item["wall_mm"]) - 0.3) < 0.001
+        )
+        self.assertEqual(pair_48_03["max_measured_length_m"], 6.0)
+
     def test_gost_9941_2022_exact_pairs_and_table_lengths(self):
         walls_76 = self.catalog.get_stainless_wall_thicknesses(
             "gost-9941-2022", 76
