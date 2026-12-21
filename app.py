@@ -377,10 +377,10 @@ def parse_dms_coordinate(value, coordinate_kind):
         raise ValueError("Поле координаты пустое.")
 
     pattern = (
-        r"^\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*(?:°|D)?\\s*"
-        r"(?:(\\d+(?:[.,]\\d+)?)\\s*(?:['′]|M)?\\s*)?"
-        r"(?:(\\d+(?:[.,]\\d+)?)\\s*(?:[\"″]|S)?\\s*)?"
-        r"([NSEWСЮВЗ])?\\s*$"
+        r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*(?:°|D)?\s*"
+        r"(?:(\d+(?:[.,]\d+)?)\s*(?:['′]|M)?\s*)?"
+        r"(?:(\d+(?:[.,]\d+)?)\s*(?:[\"″]|S)?\s*)?"
+        r"([NSEWСЮВЗ])?\s*$"
     )
     match = re.match(pattern, text)
     if not match:
