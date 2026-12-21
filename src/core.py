@@ -128,9 +128,11 @@ class CasingMaterialCatalog:
         }
         return sorted(values)
 
-    def get_rows(self, standard_id, product_type, od_mm=None):
+    def get_rows(self, standard_id, product_type, od_mm=None, table_id=None):
         rows = []
         for table in self.get_tables(standard_id, product_type):
+            if table_id and table.get("id") != table_id:
+                continue
             for row in table.get("rows", []):
                 if od_mm is None or math.isclose(
                     float(row["od_mm"]), float(od_mm), abs_tol=0.001
@@ -142,11 +144,11 @@ class CasingMaterialCatalog:
                     rows.append(item)
         return rows
 
-    def get_wall_thicknesses(self, standard_id, product_type, od_mm):
-        return sorted({
-            float(row["wall_mm"])
-            for row in self.get_rows(standard_id, product_type, od_mm)
-        })
+    def get_wall_thicknesses(self, standard_id, product_type, od_mm, table_id=None):
+        rows = self.get_rows(standard_id, product_type, od_mm)
+        if table_id:
+            rows = [row for row in rows if row.get("table_id") == table_id]
+        return sorted({float(row["wall_mm"]) for row in rows})
 
     def get_allowed_strength_groups(self, standard_id, product_type, od_mm, wall_mm):
         groups = set()
