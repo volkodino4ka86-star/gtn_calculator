@@ -49,6 +49,7 @@ from core import (
     GTNCalculator,
     CasingString,
     CasingWeightCalculator,
+    CasingMaterialCatalog,
     load_config
 )
 
@@ -90,7 +91,15 @@ except Exception as e:
     st.error(f"Ошибка загрузки конфигурации: {e}")
     st.stop()
 
-PIPE_MASS_OPTIONS = get_mass_options(cfg) # Используем функцию выше, чтобы брать из config
+PIPE_MASS_OPTIONS = get_mass_options(cfg) # Legacy-каталог ГОСТ 632-80
+
+try:
+    casing_material_catalog = CasingMaterialCatalog.load(
+        BASE_DIR / "data" / "casing_material_catalog.json"
+    )
+except Exception as e:
+    casing_material_catalog = CasingMaterialCatalog({})
+    st.warning(f"Новый нормативный каталог труб недоступен: {e}")
 
 @st.cache_resource
 def get_geology_database():
