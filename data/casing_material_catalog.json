@@ -842,11 +842,2839 @@
       "official_registry_url": "https://protect.gost.ru/gost/details/c99d20b0-9748-4915-9608-953ca5053ddc",
       "text_reference_url": "https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/16/gost_31446-2017_ISO_11960_2014_mezhgosudarstvennyy_standart.html",
       "scope": "Стальные обсадные и насосно-компрессорные трубы для нефтяной и газовой промышленности; размеры, массы, группы прочности и отделка концов в таблицах C.1 и C.2.",
-      "catalog_status": "awaiting_full_table_transcription_and_cross_check",
-      "tables": [],
+      "catalog_status": "transcribed_from_published_tables_c1_c2_needs_automated_validation",
+      "tables": [
+        {
+          "id": "table-c1",
+          "product_type": "casing_pipe",
+          "mass_basis": "reference_average_mass_of_threaded_pipe_with_screwed_coupling_8_2m",
+          "mass_unit": "kg_per_m",
+          "diameter_precision_note": "Diameters above 168.28 mm are shown to two decimal places for design and interchangeability.",
+          "strength_groups": [
+            "H40",
+            "J55",
+            "K55",
+            "M65",
+            "L80",
+            "R95",
+            "N80",
+            "C90",
+            "T95",
+            "C110",
+            "P110",
+            "Q125",
+            "Q135"
+          ],
+          "end_finish_codes": {
+            "P": "plain_end",
+            "S": "SC",
+            "L": "LC",
+            "B": "BC",
+            "M": "OTTМ",
+            "T": "OTTG"
+          },
+          "martensitic_mass_correction": {
+            "applies_to": [
+              "L80_9Cr",
+              "L80_13Cr"
+            ],
+            "factor": 0.989
+          },
+          "rows": [
+            {
+              "od_mm": 101.6,
+              "wall_mm": 6.5,
+              "weight_kg_m": 11.2,
+              "end_finish_by_strength": {
+                "J55": "PM",
+                "K55": "PM",
+                "L80": "PM",
+                "R95": "PM",
+                "P110": "PM"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 5.21,
+              "weight_kg_m": 14.14,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PS",
+                "K55": "PS",
+                "N80": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 5.69,
+              "weight_kg_m": 15.63,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "PSB",
+                "K55": "PSB",
+                "N80": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 6.35,
+              "weight_kg_m": 17.26,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PLBM",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P",
+                "P110": "PLBM",
+                "Q125": "PLM",
+                "Q135": "PLM"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 7.37,
+              "weight_kg_m": 20.09,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "PLM",
+                "K55": "PLBM",
+                "M65": "PLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PLBM",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P",
+                "P110": "PLBM",
+                "Q125": "PLM",
+                "Q135": "PLM"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 8.56,
+              "weight_kg_m": 22.47,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "PLMT",
+                "K55": "PLMT",
+                "M65": "PLMT",
+                "L80": "PLMT",
+                "R95": "PLMT",
+                "N80": "PLMT",
+                "C90": "PLMT",
+                "T95": "PLMT",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 10.2,
+              "weight_kg_m": 26.32,
+              "end_finish_by_strength": {
+                "L80": "PLMT",
+                "R95": "PLMT",
+                "N80": "PLMT",
+                "C90": "PLMT",
+                "T95": "PLMT",
+                "P110": "PLMT",
+                "Q125": "PLMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 5.59,
+              "weight_kg_m": 17.11,
+              "end_finish_by_strength": {
+                "J55": "PS",
+                "K55": "PS",
+                "M65": "PS"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 6.43,
+              "weight_kg_m": 19.35,
+              "end_finish_by_strength": {
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLM",
+                "R95": "PLM",
+                "N80": "PLM",
+                "C90": "PLM",
+                "T95": "PLM",
+                "P110": "PLM"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 7.52,
+              "weight_kg_m": 22.32,
+              "end_finish_by_strength": {
+                "J55": "PSLBM",
+                "K55": "PLBM",
+                "M65": "PLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PLBM",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P",
+                "P110": "PLBM",
+                "Q135": "PLM"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 9.19,
+              "weight_kg_m": 26.79,
+              "end_finish_by_strength": {
+                "J55": "PLMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 10.7,
+              "weight_kg_m": 30.92,
+              "end_finish_by_strength": {
+                "J55": "PLMT",
+                "K55": "PLMT",
+                "L80": "PLMT",
+                "R95": "PLMT",
+                "N80": "PLMT",
+                "P110": "PLMT",
+                "Q125": "PLMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 11.1,
+              "weight_kg_m": 31.85,
+              "end_finish_by_strength": {
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 12.14,
+              "weight_kg_m": 34.53,
+              "end_finish_by_strength": {
+                "L80": "PLB",
+                "R95": "PLB",
+                "N80": "PLB",
+                "C90": "PLB",
+                "T95": "PLB",
+                "C110": "P",
+                "P110": "PLB",
+                "Q125": "PLB"
+              }
+            },
+            {
+              "od_mm": 127,
+              "wall_mm": 12.7,
+              "weight_kg_m": 35.86,
+              "end_finish_by_strength": {
+                "L80": "PLB",
+                "R95": "PLB",
+                "N80": "PLB",
+                "C90": "PLB",
+                "T95": "PLB",
+                "C110": "P",
+                "P110": "PLB",
+                "Q125": "PLB"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 6.2,
+              "weight_kg_m": 20.83,
+              "end_finish_by_strength": {
+                "H40": "PSM",
+                "J55": "PSM",
+                "K55": "PSM",
+                "N80": "PSM"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 6.98,
+              "weight_kg_m": 23.07,
+              "end_finish_by_strength": {
+                "H40": "PSLM",
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLM",
+                "R95": "PLM",
+                "N80": "PSLM",
+                "C90": "PLM",
+                "T95": "PLM",
+                "P110": "PSM"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 7.72,
+              "weight_kg_m": 25.3,
+              "end_finish_by_strength": {
+                "H40": "PSLM",
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PSLBM",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P",
+                "P110": "PLBM",
+                "Q125": "PLM",
+                "Q135": "PLM"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 9.17,
+              "weight_kg_m": 29.76,
+              "end_finish_by_strength": {
+                "H40": "PLMT",
+                "J55": "PLMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 10.54,
+              "weight_kg_m": 34.23,
+              "end_finish_by_strength": {
+                "H40": "PLMT",
+                "J55": "PLMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 12.7,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P",
+                "L80": "P",
+                "N80": "P",
+                "C90": "P",
+                "T95": "P",
+                "C110": "P",
+                "P110": "P"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 14.27,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "T95": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 15.88,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "T95": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 17.45,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "T95": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 19.05,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "T95": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 20.62,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "T95": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 139.7,
+              "wall_mm": 22.22,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "T95": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 6.5,
+              "weight_kg_m": 22.25,
+              "end_finish_by_strength": {
+                "H40": "PSM",
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "N80": "PSM"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 7,
+              "weight_kg_m": 23.86,
+              "end_finish_by_strength": {
+                "H40": "PSLM",
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PSLBM",
+                "C90": "PLM",
+                "P110": "PLB"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 7.7,
+              "weight_kg_m": 26.13,
+              "end_finish_by_strength": {
+                "H40": "PSLM",
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PSLBM",
+                "C90": "PLBM",
+                "P110": "PLBM"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 8.5,
+              "weight_kg_m": 28.7,
+              "end_finish_by_strength": {
+                "H40": "PLMT",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 9.5,
+              "weight_kg_m": 31.85,
+              "end_finish_by_strength": {
+                "H40": "PLMT",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 10.7,
+              "weight_kg_m": 35.58,
+              "end_finish_by_strength": {
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLMT"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 12.7,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 14.27,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 15.88,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 17.45,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 19.05,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 20.62,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 146.05,
+              "wall_mm": 22.22,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 7.32,
+              "weight_kg_m": 29.76,
+              "end_finish_by_strength": {
+                "H40": "PSLBM",
+                "J55": "PSLBM",
+                "K55": "PSLBM",
+                "M65": "PSLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PSLBM"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 8.94,
+              "weight_kg_m": 35.72,
+              "end_finish_by_strength": {
+                "H40": "PSLBMT",
+                "J55": "PSLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PSLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 10.59,
+              "weight_kg_m": 41.67,
+              "end_finish_by_strength": {
+                "H40": "PLBMT",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 12.06,
+              "weight_kg_m": 47.62,
+              "end_finish_by_strength": {
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 12.7,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 14.27,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 15.88,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 17.45,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 19.05,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 20.62,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 168.28,
+              "wall_mm": 22.22,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 5.87,
+              "weight_kg_m": 25.89,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PS",
+                "N80": "PS"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 6.91,
+              "weight_kg_m": 30.06,
+              "end_finish_by_strength": {
+                "H40": "PSBM",
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSB",
+                "N80": "PSM"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 8.05,
+              "weight_kg_m": 34.67,
+              "end_finish_by_strength": {
+                "H40": "PSLBM",
+                "J55": "PSLBM",
+                "K55": "PLBM",
+                "M65": "PLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PSLBM",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 9.19,
+              "weight_kg_m": 39.14,
+              "end_finish_by_strength": {
+                "H40": "PSLBMT",
+                "J55": "PSLBMT",
+                "K55": "PLBM",
+                "M65": "PLBM",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PSLBMT",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBM",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 10.36,
+              "weight_kg_m": 43.6,
+              "end_finish_by_strength": {
+                "H40": "PLBMT",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 11.51,
+              "weight_kg_m": 47.92,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 12.65,
+              "weight_kg_m": 52.23,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 13.72,
+              "weight_kg_m": 56.1,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 15,
+              "weight_kg_m": 60.45,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "P110": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 15.88,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 17.45,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 19.05,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 20.62,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 177.8,
+              "wall_mm": 22.22,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 7.62,
+              "weight_kg_m": 35.72,
+              "end_finish_by_strength": {
+                "H40": "PSBM",
+                "J55": "PSBM"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 8.33,
+              "weight_kg_m": 39.29,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSLBM",
+                "K55": "PSLB",
+                "M65": "PLBM",
+                "L80": "PLBM",
+                "R95": "PLBM",
+                "N80": "PLBM",
+                "C90": "PLBM",
+                "T95": "PLBM",
+                "C110": "P",
+                "P110": "PLMB",
+                "Q125": "PLMB",
+                "Q135": "PLMB"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 9.52,
+              "weight_kg_m": 44.2,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBM",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 10.92,
+              "weight_kg_m": 50.15,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 12.7,
+              "weight_kg_m": 58.04,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 14.27,
+              "weight_kg_m": 63.69,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 15.11,
+              "weight_kg_m": 67.41,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 15.88,
+              "weight_kg_m": 70.09,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 17.45,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 193.68,
+              "wall_mm": 19.05,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 196.85,
+              "wall_mm": 15.11,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "L80": "P",
+                "R95": "P",
+                "N80": "P",
+                "C90": "P",
+                "T95": "P",
+                "C110": "P",
+                "P110": "P",
+                "Q125": "P"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 6.71,
+              "weight_kg_m": 35.72,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PS",
+                "K55": "PS",
+                "N80": "PS"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 7.72,
+              "weight_kg_m": 41.67,
+              "end_finish_by_strength": {
+                "H40": "PSBM",
+                "J55": "PSBM",
+                "K55": "PS",
+                "N80": "PSM"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 8.94,
+              "weight_kg_m": 47.62,
+              "end_finish_by_strength": {
+                "H40": "PSLBMT",
+                "J55": "PSLBMT",
+                "K55": "PSLBMT",
+                "M65": "PSLBMT",
+                "L80": "PBMT",
+                "R95": "PBMT",
+                "N80": "PSLBMT",
+                "C90": "PLBM",
+                "P110": "PLBMT",
+                "Q125": "PBM",
+                "Q135": "PBM"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 10.16,
+              "weight_kg_m": 53.57,
+              "end_finish_by_strength": {
+                "H40": "PSLBMT",
+                "J55": "PSLBMT",
+                "K55": "PSLBMT",
+                "M65": "PSLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PSLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 11.43,
+              "weight_kg_m": 59.53,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 12.7,
+              "weight_kg_m": 65.48,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 219.08,
+              "wall_mm": 14.15,
+              "weight_kg_m": 72.92,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "T95": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 7.92,
+              "weight_kg_m": 48.07,
+              "end_finish_by_strength": {
+                "H40": "PSBM",
+                "J55": "PSBM",
+                "N80": "PSM"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 8.94,
+              "weight_kg_m": 53.57,
+              "end_finish_by_strength": {
+                "H40": "PSLBMT",
+                "J55": "PSLBMT",
+                "K55": "PSLBMT",
+                "M65": "PSLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PSLBMT",
+                "C90": "PLBM",
+                "P110": "PLBMT",
+                "Q125": "PBM",
+                "Q135": "PBM"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 10.03,
+              "weight_kg_m": 59.53,
+              "end_finish_by_strength": {
+                "H40": "PSLBMT",
+                "J55": "PSLBMT",
+                "K55": "PSLBMT",
+                "M65": "PSLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PSLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 11.05,
+              "weight_kg_m": 64.73,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 11.99,
+              "weight_kg_m": 69.94,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "K55": "PLBMT",
+                "M65": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 13.84,
+              "weight_kg_m": 79.62,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PLBMT",
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 15.11,
+              "weight_kg_m": 86.91,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "N80": "PLBMT",
+                "C90": "PLBMT",
+                "C110": "P",
+                "P110": "PLBMT",
+                "Q125": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 15.47,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 15.9,
+              "weight_kg_m": 91.11,
+              "end_finish_by_strength": {
+                "L80": "PLBMT",
+                "R95": "PLBMT",
+                "P110": "PLBMT",
+                "Q135": "PLBMT"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 17.07,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 18.64,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 244.48,
+              "wall_mm": 20.24,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 250.83,
+              "wall_mm": 15.88,
+              "weight_kg_m": 87.8,
+              "end_finish_by_strength": {
+                "N80": "PT",
+                "C90": "PT",
+                "P110": "PT",
+                "Q125": "PT",
+                "Q135": "PT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 7.09,
+              "weight_kg_m": 48.74,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PS"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 8.89,
+              "weight_kg_m": 60.27,
+              "end_finish_by_strength": {
+                "H40": "PSBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSMT",
+                "C90": "PSBM",
+                "P110": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 10.16,
+              "weight_kg_m": 67.71,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSMT",
+                "C90": "PSBMT",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 11.43,
+              "weight_kg_m": 75.9,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "T95": "PSBMT",
+                "C110": "P",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 12.57,
+              "weight_kg_m": 82.59,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "T95": "PSBMT",
+                "C110": "P",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 13.84,
+              "weight_kg_m": 90.33,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "C110": "P",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 15.11,
+              "weight_kg_m": 97.77,
+              "end_finish_by_strength": {
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "C110": "P",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 16.5,
+              "weight_kg_m": 105.49,
+              "end_finish_by_strength": {
+                "J55": "PMT",
+                "L80": "PSMT",
+                "P110": "PSMT",
+                "Q135": "PSMT"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 17.07,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 18.64,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 273.05,
+              "wall_mm": 20.24,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "C90": "P",
+                "C110": "P"
+              }
+            },
+            {
+              "od_mm": 298.45,
+              "wall_mm": 8.46,
+              "weight_kg_m": 62.5,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PSM"
+              }
+            },
+            {
+              "od_mm": 298.45,
+              "wall_mm": 9.53,
+              "weight_kg_m": 69.94,
+              "end_finish_by_strength": {
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSBM",
+                "L80": "PM",
+                "R95": "PM",
+                "N80": "PM"
+              }
+            },
+            {
+              "od_mm": 298.45,
+              "wall_mm": 11.05,
+              "weight_kg_m": 80.36,
+              "end_finish_by_strength": {
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSBM",
+                "L80": "PSM",
+                "R95": "PSM",
+                "N80": "PSM",
+                "C90": "PSM",
+                "P110": "PSM"
+              }
+            },
+            {
+              "od_mm": 298.45,
+              "wall_mm": 12.42,
+              "weight_kg_m": 89.29,
+              "end_finish_by_strength": {
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSBM",
+                "L80": "PSBM",
+                "R95": "PSBM",
+                "N80": "PSBM",
+                "C90": "PSBM",
+                "C110": "P",
+                "P110": "PSBM",
+                "Q125": "PSBM",
+                "Q135": "PSM"
+              }
+            },
+            {
+              "od_mm": 298.45,
+              "wall_mm": 13.56,
+              "weight_kg_m": 96.73,
+              "end_finish_by_strength": {
+                "J55": "PM",
+                "L80": "P",
+                "R95": "P",
+                "N80": "P",
+                "C90": "P",
+                "C110": "P",
+                "P110": "P",
+                "Q125": "P"
+              }
+            },
+            {
+              "od_mm": 298.45,
+              "wall_mm": 14.78,
+              "weight_kg_m": 105.86,
+              "end_finish_by_strength": {
+                "J55": "PM",
+                "L80": "PSM",
+                "R95": "PSM",
+                "N80": "PSM",
+                "C90": "PSM",
+                "C110": "P",
+                "P110": "PSM",
+                "Q125": "PSM",
+                "Q135": "PSM"
+              }
+            },
+            {
+              "od_mm": 323.85,
+              "wall_mm": 7.7,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 323.85,
+              "wall_mm": 8.5,
+              "weight_kg_m": 68.32,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBM",
+                "K55": "PS",
+                "M65": "PM",
+                "P110": "PBM"
+              }
+            },
+            {
+              "od_mm": 323.85,
+              "wall_mm": 9.5,
+              "weight_kg_m": 75.72,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "P110": "PBM",
+                "Q125": "PB",
+                "Q135": "PB"
+              }
+            },
+            {
+              "od_mm": 323.85,
+              "wall_mm": 11,
+              "weight_kg_m": 87.46,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "P110": "PSBM",
+                "Q125": "PB",
+                "Q135": "PB"
+              }
+            },
+            {
+              "od_mm": 323.85,
+              "wall_mm": 12.4,
+              "weight_kg_m": 96.91,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "PSBMT",
+                "C90": "PSBMT",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 323.85,
+              "wall_mm": 14,
+              "weight_kg_m": 108.43,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBMT",
+                "K55": "PSBMT",
+                "M65": "PSBMT",
+                "L80": "PSBMT",
+                "R95": "PSBMT",
+                "N80": "-",
+                "P110": "PSBMT",
+                "Q125": "PSBMT",
+                "Q135": "PSBMT"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 8.38,
+              "weight_kg_m": 71.43,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PS"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 9.65,
+              "weight_kg_m": 81.1,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSBM",
+                "L80": "PSBM",
+                "R95": "PSBM",
+                "N80": "PSBM",
+                "C90": "PSBM"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 10.92,
+              "weight_kg_m": 90.78,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSBM",
+                "L80": "PSBM",
+                "R95": "PSBM",
+                "N80": "PSBM",
+                "C90": "PSBM"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 12.19,
+              "weight_kg_m": 101.19,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PSBM",
+                "K55": "PSBM",
+                "M65": "PSBM",
+                "L80": "PSBM",
+                "R95": "PSBM",
+                "N80": "PSBM",
+                "C90": "PSBM",
+                "C110": "P",
+                "P110": "PSBM"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 13.06,
+              "weight_kg_m": 107.15,
+              "end_finish_by_strength": {
+                "H40": "PBM",
+                "J55": "PBM",
+                "L80": "PSBM",
+                "R95": "PSBM",
+                "N80": "PSBM",
+                "C90": "PSBM",
+                "C110": "P",
+                "P110": "PSBM",
+                "Q125": "PSBM",
+                "Q135": "PSBM"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 14,
+              "weight_kg_m": 114.86,
+              "end_finish_by_strength": {
+                "J55": "PSM",
+                "L80": "PSM",
+                "R95": "PSM",
+                "N80": "-",
+                "P110": "PSM",
+                "Q135": "PSM"
+              }
+            },
+            {
+              "od_mm": 339.72,
+              "wall_mm": 15.4,
+              "weight_kg_m": 126.35,
+              "end_finish_by_strength": {
+                "J55": "PM",
+                "L80": "PSM",
+                "P110": "PSM",
+                "Q135": "PSM"
+              }
+            },
+            {
+              "od_mm": 350.52,
+              "wall_mm": 9,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 350.52,
+              "wall_mm": 10,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 350.52,
+              "wall_mm": 11,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 350.52,
+              "wall_mm": 12,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 376.76,
+              "wall_mm": 9,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 376.76,
+              "wall_mm": 10,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 376.76,
+              "wall_mm": 11,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 376.76,
+              "wall_mm": 12,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P"
+              }
+            },
+            {
+              "od_mm": 406.4,
+              "wall_mm": 9.53,
+              "weight_kg_m": 96.73,
+              "end_finish_by_strength": {
+                "H40": "PS"
+              }
+            },
+            {
+              "od_mm": 406.4,
+              "wall_mm": 11.13,
+              "weight_kg_m": 111.61,
+              "end_finish_by_strength": {
+                "J55": "PSB",
+                "K55": "PSB"
+              }
+            },
+            {
+              "od_mm": 406.4,
+              "wall_mm": 12.57,
+              "weight_kg_m": 125.01,
+              "end_finish_by_strength": {
+                "J55": "PSB",
+                "K55": "PSB"
+              }
+            },
+            {
+              "od_mm": 406.4,
+              "wall_mm": 16.66,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "J55": "P",
+                "L80": "P",
+                "N80": "P",
+                "C90": "P",
+                "P110": "P",
+                "Q125": "P"
+              }
+            },
+            {
+              "od_mm": 425.45,
+              "wall_mm": 8,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "H40": "P"
+              }
+            },
+            {
+              "od_mm": 425.45,
+              "wall_mm": 8.9,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "H40": "P"
+              }
+            },
+            {
+              "od_mm": 425.45,
+              "wall_mm": 10,
+              "weight_kg_m": 108.53,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "PB",
+                "L80": "PB",
+                "N80": "PB"
+              }
+            },
+            {
+              "od_mm": 425.45,
+              "wall_mm": 11,
+              "weight_kg_m": 118.5,
+              "end_finish_by_strength": {
+                "J55": "PB",
+                "L80": "PB",
+                "N80": "PB"
+              }
+            },
+            {
+              "od_mm": 425.45,
+              "wall_mm": 11.5,
+              "weight_kg_m": null,
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "P",
+                "K55": "P",
+                "M65": "P"
+              }
+            },
+            {
+              "od_mm": 425.45,
+              "wall_mm": 12,
+              "weight_kg_m": 128.42,
+              "end_finish_by_strength": {
+                "J55": "PB",
+                "L80": "PB",
+                "N80": "PB"
+              }
+            },
+            {
+              "od_mm": 473.08,
+              "wall_mm": 11.05,
+              "weight_kg_m": 130.21,
+              "end_finish_by_strength": {
+                "H40": "PS",
+                "J55": "PSB",
+                "K55": "PSB"
+              }
+            },
+            {
+              "od_mm": 508,
+              "wall_mm": 11.13,
+              "weight_kg_m": 139.89,
+              "end_finish_by_strength": {
+                "H40": "PSL",
+                "J55": "PSLB",
+                "K55": "PSLB"
+              }
+            },
+            {
+              "od_mm": 508,
+              "wall_mm": 12.7,
+              "weight_kg_m": 158.49,
+              "end_finish_by_strength": {
+                "J55": "PSLB",
+                "K55": "PSLB"
+              }
+            },
+            {
+              "od_mm": 508,
+              "wall_mm": 16.13,
+              "weight_kg_m": 197.93,
+              "end_finish_by_strength": {
+                "J55": "PSLB"
+              }
+            }
+          ]
+        },
+        {
+          "id": "table-c2",
+          "product_type": "tubing",
+          "mass_basis": "reference_average_mass_of_threaded_pipe_with_screwed_coupling_8_2m",
+          "mass_unit": "kg_per_m",
+          "diameter_precision_note": "Table values as printed in ГОСТ 31446-2017.",
+          "strength_groups": [
+            "H40",
+            "J55",
+            "K55",
+            "K72",
+            "L80",
+            "R95",
+            "N80",
+            "C90",
+            "T95",
+            "P110",
+            "Q135"
+          ],
+          "end_finish_codes": {
+            "P": "plain_end",
+            "N": "NU",
+            "U": "EU",
+            "K": "НКТН",
+            "H": "НКТВ",
+            "C": "НКМ"
+          },
+          "mass_variants": [
+            "NU",
+            "EU",
+            "НКТН",
+            "НКТВ",
+            "НКМ"
+          ],
+          "rows": [
+            {
+              "od_mm": 26.67,
+              "wall_mm": 2.87,
+              "connection_masses_kg_m": {
+                "NU": 1.7,
+                "EU": 1.79,
+                "НКТВ": 1.74
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUH",
+                "K55": "PNUH",
+                "K72": "PH",
+                "L80": "PNU",
+                "R95": "PNU",
+                "N80": "PNUH",
+                "C90": "PNU",
+                "T95": "PNU",
+                "P110": null,
+                "Q135": null
+              }
+            },
+            {
+              "od_mm": 26.67,
+              "wall_mm": 3.91,
+              "connection_masses_kg_m": {
+                "EU": 2.29
+              },
+              "end_finish_by_strength": {
+                "H40": "PU",
+                "J55": "PU",
+                "K55": "PU",
+                "L80": "PU",
+                "R95": "PU",
+                "N80": "PU",
+                "C90": "PU",
+                "T95": "PU",
+                "P110": "PU"
+              }
+            },
+            {
+              "od_mm": 33.4,
+              "wall_mm": 3.38,
+              "connection_masses_kg_m": {
+                "NU": 2.53,
+                "EU": 2.68,
+                "НКТН": 2.54,
+                "НКТВ": 2.57
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKH",
+                "K55": "PNUKH",
+                "L80": "PNUKH",
+                "R95": "PNUKH",
+                "N80": "PNUKH",
+                "C90": "PNUKH",
+                "T95": "PNUKH"
+              }
+            },
+            {
+              "od_mm": 33.4,
+              "wall_mm": 3.5,
+              "connection_masses_kg_m": {
+                "НКТН": 2.62,
+                "НКТВ": 2.65
+              },
+              "end_finish_by_strength": {
+                "J55": "PKH",
+                "K55": "PKH",
+                "L80": "PKH",
+                "R95": "PKH",
+                "N80": "PKH"
+              }
+            },
+            {
+              "od_mm": 33.4,
+              "wall_mm": 4.55,
+              "connection_masses_kg_m": {
+                "EU": 3.33,
+                "НКТН": 3.27,
+                "НКТВ": 3.3
+              },
+              "end_finish_by_strength": {
+                "H40": "PU",
+                "J55": "PUKH",
+                "K55": "PUKH",
+                "L80": "PUKH",
+                "R95": "PUKH",
+                "N80": "PUH",
+                "C90": "PUH",
+                "T95": "PUH",
+                "P110": "PUH"
+              }
+            },
+            {
+              "od_mm": 42.16,
+              "wall_mm": 3.18,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "P",
+                "K55": "P"
+              }
+            },
+            {
+              "od_mm": 42.16,
+              "wall_mm": 3.56,
+              "connection_masses_kg_m": {
+                "NU": 3.42,
+                "EU": 3.57,
+                "НКТН": 3.45,
+                "НКТВ": 3.49
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKH",
+                "K55": "PNUKH",
+                "K72": "PNUKH",
+                "L80": "PNUKH",
+                "R95": "PNUKH",
+                "N80": "PNUKH",
+                "C90": "PNUKH",
+                "T95": "PNUKH"
+              }
+            },
+            {
+              "od_mm": 42.16,
+              "wall_mm": 4.85,
+              "connection_masses_kg_m": {
+                "EU": 4.57,
+                "НКТН": 4.51,
+                "НКТВ": 4.55
+              },
+              "end_finish_by_strength": {
+                "H40": "PU",
+                "J55": "PUKH",
+                "K55": "PUKH",
+                "L80": "PUKH",
+                "N80": "PUH",
+                "C90": "PUH",
+                "T95": "PUH",
+                "P110": "PUH"
+              }
+            },
+            {
+              "od_mm": 48.26,
+              "wall_mm": 3.18,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "P",
+                "K55": "P"
+              }
+            },
+            {
+              "od_mm": 48.26,
+              "wall_mm": 3.68,
+              "connection_masses_kg_m": {
+                "NU": 4.09,
+                "EU": 4.32,
+                "НКТН": 4.08,
+                "НКТВ": 4.19
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKH",
+                "K55": "PNUKH",
+                "L80": "PNUKH",
+                "R95": "PNUKH",
+                "N80": "PNUKH",
+                "C90": "PNU",
+                "T95": "PNU"
+              }
+            },
+            {
+              "od_mm": 48.26,
+              "wall_mm": 4,
+              "connection_masses_kg_m": {
+                "НКТН": 4.42,
+                "НКТВ": 4.53
+              },
+              "end_finish_by_strength": {
+                "J55": "PKH",
+                "K55": "PKH",
+                "L80": "PKH",
+                "R95": "PKH",
+                "N80": "PKH"
+              }
+            },
+            {
+              "od_mm": 48.26,
+              "wall_mm": 5.08,
+              "connection_masses_kg_m": {
+                "EU": 5.55
+              },
+              "end_finish_by_strength": {
+                "H40": "PU",
+                "J55": "PU",
+                "K55": "PU",
+                "L80": "PU",
+                "R95": "PU",
+                "N80": "PU",
+                "C90": "PU",
+                "T95": "PU",
+                "P110": "PU"
+              }
+            },
+            {
+              "od_mm": 48.26,
+              "wall_mm": 6.35,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 48.26,
+              "wall_mm": 7.62,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 52.4,
+              "wall_mm": 3.96,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "P",
+                "K55": "P",
+                "L80": "P",
+                "N80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 52.4,
+              "wall_mm": 5.72,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "H40": "P",
+                "J55": "P",
+                "K55": "P",
+                "L80": "P",
+                "N80": "P",
+                "C90": "P",
+                "T95": "P",
+                "P110": "P"
+              }
+            },
+            {
+              "od_mm": 60.32,
+              "wall_mm": 4.24,
+              "connection_masses_kg_m": {
+                "NU": 5.95,
+                "НКТН": 5.99,
+                "НКТВ": 6.12,
+                "НКМ": 6.04
+              },
+              "end_finish_by_strength": {
+                "H40": "PN",
+                "J55": "PNKH",
+                "K55": "PNKH",
+                "L80": "PNKH",
+                "R95": "PNKH",
+                "N80": "PNKH",
+                "C90": "PNKH",
+                "T95": "PNKH",
+                "Q135": "PKH"
+              }
+            },
+            {
+              "od_mm": 60.32,
+              "wall_mm": 4.83,
+              "connection_masses_kg_m": {
+                "NU": 6.85,
+                "EU": 6.99,
+                "НКТН": 6.73,
+                "НКТВ": 6.86,
+                "НКМ": 6.78
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKH",
+                "K55": "PNUKH",
+                "L80": "PNUKH",
+                "R95": "PNUKH",
+                "N80": "PNUKH",
+                "C90": "PNUKH",
+                "T95": "PNUKH",
+                "P110": "PNUH",
+                "Q135": "PKH"
+              }
+            },
+            {
+              "od_mm": 60.32,
+              "wall_mm": 5,
+              "connection_masses_kg_m": {
+                "НКТН": 6.94,
+                "НКТВ": 7.06,
+                "НКМ": 6.99
+              },
+              "end_finish_by_strength": {
+                "J55": "PKHC",
+                "K55": "PKHC",
+                "K72": "PKHC",
+                "L80": "PKHC",
+                "R95": "PKHC",
+                "N80": "PKHC",
+                "C90": "PKHC",
+                "T95": "PKHC",
+                "P110": "PHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 60.32,
+              "wall_mm": 6.45,
+              "connection_masses_kg_m": {
+                "NU": 8.63,
+                "EU": 8.85,
+                "НКТН": 8.67,
+                "НКТВ": 8.79,
+                "НКМ": 8.72
+              },
+              "end_finish_by_strength": {
+                "L80": "PNUKH",
+                "R95": "PNUKH",
+                "N80": "PNUKH",
+                "C90": "PNUKH",
+                "T95": "PNUKH",
+                "P110": "PNUKH",
+                "Q135": "PKH"
+              }
+            },
+            {
+              "od_mm": 60.32,
+              "wall_mm": 7.49,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 60.32,
+              "wall_mm": 8.53,
+              "connection_masses_kg_m": {
+                "EU": 11.09
+              },
+              "end_finish_by_strength": {
+                "L80": "PU",
+                "C90": "PU",
+                "T95": "PU"
+              }
+            },
+            {
+              "od_mm": 73.02,
+              "wall_mm": 5.51,
+              "connection_masses_kg_m": {
+                "NU": 9.52,
+                "EU": 9.67,
+                "НКТН": 9.41,
+                "НКТВ": 9.61,
+                "НКМ": 9.41
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKHC",
+                "K55": "PNUKHC",
+                "K72": "PNUKHC",
+                "L80": "PNUKHC",
+                "R95": "PNUKHC",
+                "N80": "PNUKHC",
+                "C90": "PNUKHC",
+                "T95": "PNUKHC",
+                "P110": "PNUKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 73.02,
+              "wall_mm": 7.01,
+              "connection_masses_kg_m": {
+                "NU": 11.61,
+                "EU": 11.76,
+                "НКТН": 11.62,
+                "НКТВ": 11.82,
+                "НКМ": 11.63
+              },
+              "end_finish_by_strength": {
+                "J55": "PKHC",
+                "K55": "PKHC",
+                "K72": "PNUKHC",
+                "L80": "PNUKHC",
+                "R95": "PNUKHC",
+                "N80": "PNUKHC",
+                "C90": "PNUKHC",
+                "T95": "PNUKHC",
+                "P110": "PNUKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 73.02,
+              "wall_mm": 7.82,
+              "connection_masses_kg_m": {
+                "NU": 12.8,
+                "EU": 12.95
+              },
+              "end_finish_by_strength": {
+                "L80": "PNU",
+                "R95": "PNU",
+                "N80": "PNU",
+                "C90": "PNU",
+                "T95": "PNU",
+                "P110": "PNU"
+              }
+            },
+            {
+              "od_mm": 73.02,
+              "wall_mm": 8.64,
+              "connection_masses_kg_m": {
+                "EU": 14.06
+              },
+              "end_finish_by_strength": {
+                "L80": "PU",
+                "C90": "PU",
+                "T95": "PU"
+              }
+            },
+            {
+              "od_mm": 73.02,
+              "wall_mm": 9.96,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 73.02,
+              "wall_mm": 11.18,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 5.49,
+              "connection_masses_kg_m": {
+                "NU": 11.46
+              },
+              "end_finish_by_strength": {
+                "H40": "PN",
+                "J55": "PN",
+                "K55": "PN",
+                "L80": "PN",
+                "R95": "PN",
+                "N80": "PN",
+                "C90": "PN",
+                "T95": "PN"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 6.45,
+              "connection_masses_kg_m": {
+                "NU": 13.69,
+                "EU": 13.84,
+                "НКТН": 13.47,
+                "НКТВ": 13.78,
+                "НКМ": 13.52
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKHC",
+                "K55": "PNUKHC",
+                "K72": "PNUKHC",
+                "L80": "PNUKHC",
+                "R95": "PNUKHC",
+                "N80": "PNUKHC",
+                "C90": "PNUKHC",
+                "T95": "PNUKHC",
+                "P110": "PNUKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 7.34,
+              "connection_masses_kg_m": {
+                "NU": 15.18,
+                "НКТН": 15.09,
+                "НКТВ": 15.39,
+                "НКМ": 15.14
+              },
+              "end_finish_by_strength": {
+                "H40": "PN",
+                "J55": "PNKHC",
+                "K55": "PNKHC",
+                "L80": "PNKHC",
+                "R95": "PNKHC",
+                "N80": "PNKHC",
+                "C90": "PNKHC",
+                "T95": "PNKHC",
+                "P110": "PKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 8,
+              "connection_masses_kg_m": {
+                "НКТН": 16.27,
+                "НКТВ": 16.58,
+                "НКМ": 16.33
+              },
+              "end_finish_by_strength": {
+                "J55": "PKHC",
+                "K55": "PHC",
+                "K72": "PHC",
+                "L80": "PKHC",
+                "R95": "PKHC",
+                "N80": "PKHC",
+                "C90": "PKHC",
+                "T95": "PKHC",
+                "P110": "PKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 9.52,
+              "connection_masses_kg_m": {
+                "NU": 18.9,
+                "EU": 19.27,
+                "НКТН": 18.92,
+                "НКТВ": 19.22,
+                "НКМ": 18.97
+              },
+              "end_finish_by_strength": {
+                "L80": "PNUKHC",
+                "R95": "PNUKHC",
+                "N80": "PNUKHC",
+                "C90": "PNUKHC",
+                "T95": "PNUKHC",
+                "P110": "PNUKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 10.92,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 12.09,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 88.9,
+              "wall_mm": 13.46,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 5.74,
+              "connection_masses_kg_m": {
+                "NU": 14.14
+              },
+              "end_finish_by_strength": {
+                "H40": "PN",
+                "J55": "PN",
+                "K55": "PN",
+                "L80": "PN",
+                "R95": "PN",
+                "N80": "PN",
+                "C90": "PN",
+                "T95": "PN"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 6.5,
+              "connection_masses_kg_m": {
+                "НКТН": 15.69,
+                "НКТВ": 15.98,
+                "НКМ": 15.77
+              },
+              "end_finish_by_strength": {
+                "J55": "PKHC",
+                "K55": "PKHC",
+                "K72": "PKHC",
+                "L80": "PKHC",
+                "R95": "PKHC",
+                "N80": "PKHC",
+                "C90": "PKHC",
+                "T95": "PKHC",
+                "P110": "PKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 6.65,
+              "connection_masses_kg_m": {
+                "EU": 16.37,
+                "НКТН": 16.01,
+                "НКТВ": 16.31,
+                "НКМ": 16.09
+              },
+              "end_finish_by_strength": {
+                "H40": "PU",
+                "J55": "PUKHC",
+                "K55": "PUKHC",
+                "L80": "PUKHC",
+                "R95": "PUKHC",
+                "N80": "PUKHC",
+                "C90": "PUKHC",
+                "T95": "PUKHC",
+                "P110": "PKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 8.38,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 10.54,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 12.7,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 101.6,
+              "wall_mm": 15.49,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 6.88,
+              "connection_masses_kg_m": {
+                "NU": 18.75,
+                "EU": 18.97,
+                "НКТН": 18.71,
+                "НКТВ": 19.15,
+                "НКМ": 18.95
+              },
+              "end_finish_by_strength": {
+                "H40": "PNU",
+                "J55": "PNUKHC",
+                "K55": "PNUKHC",
+                "L80": "PNUKHC",
+                "R95": "PNUKHC",
+                "N80": "PNUKHC",
+                "C90": "PNUKHC",
+                "T95": "PNUKHC",
+                "P110": "PKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 7,
+              "connection_masses_kg_m": {
+                "НКТН": 18.92,
+                "НКТВ": 19.44,
+                "НКМ": 19.23
+              },
+              "end_finish_by_strength": {
+                "J55": "PKHC",
+                "K55": "PKHC",
+                "K72": "PKHC",
+                "L80": "PKHC",
+                "R95": "PKHC",
+                "N80": "PKHC",
+                "C90": "PKHC",
+                "T95": "PKHC",
+                "P110": "PKHC",
+                "Q135": "PKHC"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 8.56,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 9.65,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 10.92,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 12.7,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 14.22,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            },
+            {
+              "od_mm": 114.3,
+              "wall_mm": 16,
+              "connection_masses_kg_m": {},
+              "end_finish_by_strength": {
+                "L80": "P",
+                "C90": "P",
+                "T95": "P"
+              }
+            }
+          ]
+        }
+      ],
       "notes": [
-        "Не добавлять сочетания размера, толщины, массы, группы прочности и вида отделки концов до переноса и проверки полных таблиц C.1 и C.2.",
-        "Группы прочности не являются марками стали; обозначения и типы должны храниться в отдельных полях согласно стандарту."
+        "Таблица C.1: справочная масса трубы с резьбой и навинченной муфтой рассчитана как среднее для типов соединений и длины трубы 8,2 м.",
+        "Для L80 тип 9Cr и L80 тип 13Cr применять коэффициент коррекции массы 0,989; значения таблицы не являются точными для мартенситных хромистых сталей.",
+        "Таблица C.1: коды P, S, L, B, M, T соответствуют отсутствию резьбы, SC, LC, BC, ОТТМ, ОТТГ.",
+        "Таблица C.2: массы приведены отдельно для NU, EU, НКТН, НКТВ, НКМ; отсутствие массы означает, что вариант не предусмотрен в таблице.",
+        "Коды отделки концов в таблицах — буквенные составные коды; хранить как исходное обозначение стандарта, не интерпретировать как отдельный тип соединения без таблиц стандарта."
       ]
     }
   ],
