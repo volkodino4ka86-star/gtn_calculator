@@ -22,6 +22,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         self.assertIn("gost-r-71495-2024", standards)
         self.assertIn("gost-31446-2017", standards)
         self.assertIn("gost-9940-81", standards)
+        self.assertIn("gost-9941-2022", standards)
 
     def test_stainless_standard_exposes_grades_and_table_dimensions(self):
         standard = self.catalog.get_standard("gost-9940-81")
@@ -81,6 +82,66 @@ class TestCasingMaterialCatalog(unittest.TestCase):
             )
         }
         self.assertIn("08Х17Н15М3Т", grades_159)
+
+    def test_gost_9941_2022_has_all_24_grades_and_density_values(self):
+        standard = self.catalog.get_standard("gost-9941-2022")
+        self.assertEqual(standard["material_id"], "stainless_steel")
+        self.assertEqual(len(standard["steel_grades"]), 24)
+        grades = {
+            item["designation"]: item["density_g_cm3"]
+            for item in standard["steel_grades"]
+        }
+        self.assertEqual(grades["03Х18Н11"], 8.12)
+        self.assertEqual(grades["06ХН28МДТ"], 7.96)
+        self.assertEqual(grades["08Х17Н15М3Т"], 8.10)
+        self.assertEqual(grades["15Х25Т"], 7.60)
+
+    def test_gost_9941_2022_exact_pairs_and_table_lengths(self):
+        walls_76 = self.catalog.get_stainless_wall_thicknesses(
+            "gost-9941-2022", 76
+        )
+        self.assertIn(1.5, walls_76)
+        self.assertIn(8.0, walls_76)
+        self.assertIn(10.0, walls_76)
+        self.assertNotIn(11.0, walls_76)
+
+        pair_273_11 = next(
+            item for item in self.catalog.get_stainless_pairs(
+                "gost-9941-2022", 273
+            )
+            if abs(float(item["wall_mm"]) - 11.0) < 0.001
+        )
+        self.assertEqual(pair_273_11["max_measured_length_m"], 4.0)
+
+        pair_325_16 = next(
+            item for item in self.catalog.get_stainless_pairs(
+                "gost-9941-2022", 325
+            )
+            if abs(float(item["wall_mm"]) - 16.0) < 0.001
+        )
+        self.assertEqual(pair_325_16["max_measured_length_m"], 11.0)
+
+    def test_gost_9941_2022_pairs_are_unique_and_exclude_agreement_sizes(self):
+        pairs = self.catalog.get_stainless_pairs("gost-9941-2022")
+        keys = {
+            (float(item["od_mm"]), float(item["wall_mm"]))
+            for item in pairs
+        }
+        self.assertEqual(len(pairs), len(keys))
+        self.assertGreater(len(pairs), 700)
+        self.assertNotIn((426.0, 8.0), keys)
+        self.assertIn((426.0, 10.0), keys)
+
+    def test_gost_9941_2022_mass_formula_uses_selected_grade_density(self):
+        density = next(
+            item["density_g_cm3"]
+            for item in self.catalog.get_standard(
+                "gost-9941-2022"
+            )["steel_grades"]
+            if item["designation"] == "08Х18Н10"
+        )
+        mass = 3.141592653589793 / 1000 * (76 - 5) * 5 * density
+        self.assertAlmostEqual(mass, 8.8106, places=3)
 
     def test_stainless_pipe_mass_formula(self):
         # ГОСТ 9940-81: pi/1000 * (D - s) * s * rho.
