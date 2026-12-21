@@ -350,7 +350,8 @@ class CasingString:
         pipe_lengths,
         weight_kg_m,
         coupling_weight_kg=None,
-        coupling_data=None
+        coupling_data=None,
+        pipe_mass_by_length_kg=None
     ):
 
         self.casing_type = str(casing_type)
@@ -374,6 +375,11 @@ class CasingString:
         self.weight_kg_m = float(weight_kg_m)
 
         self.coupling_data = coupling_data
+
+        self.pipe_mass_by_length_kg = {
+            float(length): float(mass)
+            for length, mass in (pipe_mass_by_length_kg or {}).items()
+        }
 
         self.coupling_weight_kg = (
             float(coupling_weight_kg)
@@ -537,10 +543,38 @@ class CasingWeightCalculator:
 
         pipe_count = len(layout)
 
-        # Масса труб
-        pipe_mass = (
-            casing.depth_m * casing.weight_kg_m
-        )
+        # Масса труб. Для НПВХ норматив задаёт массу по монтажной
+        # длине изделия, поэтому используем отдельную массу для каждой
+        # фактической трубы. Укороченный последний отрезок учитывается
+        # пропорционально его длине.
+        if casing.pipe_mass_by_length_kg:
+            pipe_mass = 0.0
+            for actual_length in layout:
+                matching_length = next(
+                    (
+                        nominal for nominal in casing.pipe_mass_by_length_kg
+                        if math.isclose(nominal, actual_length, abs_tol=0.001)
+                    ),
+                    None
+                )
+                if matching_length is None:
+                    matching_length = next(
+                        (
+                            nominal for nominal in sorted(
+                                casing.pipe_mass_by_length_kg, reverse=True
+                            )
+                            if nominal >= actual_length
+                        ),
+                        None
+                    )
+                if matching_length is None:
+                    raise ValueError(
+                        f"Нет нормативной массы для трубы длиной {actual_length:g} м."
+                    )
+                nominal_mass = casing.pipe_mass_by_length_kg[matching_length]
+                pipe_mass += nominal_mass * actual_length / matching_length
+        else:
+            pipe_mass = casing.depth_m * casing.weight_kg_m
 
         # Количество муфт
         if casing.connection_type == "coupling":
