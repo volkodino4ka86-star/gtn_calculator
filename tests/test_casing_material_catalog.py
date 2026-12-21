@@ -37,7 +37,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
     def test_stainless_pipe_mass_formula(self):
         # ГОСТ 9940-81: pi/1000 * (D - s) * s * rho.
         mass = 3.141592653589793 / 1000 * (76 - 5) * 5 * 7.90
-        self.assertAlmostEqual(mass, 8.8126, places=3)
+        self.assertAlmostEqual(mass, 8.8106, places=3)
 
     def test_casing_preserves_stainless_connection_description(self):
         casing = Casing(
