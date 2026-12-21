@@ -318,6 +318,8 @@ class Casing:
         self.strength_type = optional_value("strength_type")
         self.end_finish = optional_value("end_finish")
         self.catalog_connection = optional_value("catalog_connection")
+        self.connection_type_display = optional_value("connection_type_display")
+        self.connection_execution = optional_value("connection_execution")
         self.mass_basis = optional_value("mass_basis")
         pipe_mass_data = optional_value("pipe_mass_by_length_kg", {})
         self.pipe_mass_by_length_kg = (
@@ -370,6 +372,8 @@ class Casing:
             "strength_type": self.strength_type,
             "end_finish": self.end_finish,
             "catalog_connection": self.catalog_connection,
+            "connection_type_display": self.connection_type_display,
+            "connection_execution": self.connection_execution,
             "mass_basis": self.mass_basis,
             "pipe_mass_by_length_kg": self.pipe_mass_by_length_kg,
             "cement_enabled": self.cement_enabled,
