@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +11,35 @@ from core import Casing, CasingMaterialCatalog, CasingString, CasingWeightCalcul
 
 
 class TestCasingMaterialCatalog(unittest.TestCase):
+
+    def test_casing_keeps_steel_grade_separate_from_strength_group(self):
+        casing = Casing(
+            type="Эксплуатационная",
+            from_m=0,
+            to_m=100,
+            od_mm=168,
+            wall_mm=8,
+            steel_grade="32Г2У",
+            strength_group="Л"
+        )
+        self.assertEqual(casing.steel_grade, "32Г2У")
+        self.assertEqual(casing.strength_group, "Л")
+        self.assertEqual(casing.to_dict()["steel_grade"], "32Г2У")
+        self.assertEqual(casing.to_dict()["strength_group"], "Л")
+
+    def test_legacy_casing_catalog_includes_additional_gost_632_sizes(self):
+        with (ROOT / "config.json").open(encoding="utf-8") as file:
+            config = json.load(file)
+        diameters = config["casing_standards"]["diameters"]
+        for diameter in ("340", "351", "377", "406", "426", "473", "508"):
+            self.assertIn(diameter, diameters)
+            self.assertTrue(diameters[diameter])
+        self.assertEqual(
+            next(row["weight_kg_m"] for row in diameters["508"]
+                 if row["wall_mm"] == 16.1),
+            195.6
+        )
+
 
     @classmethod
     def setUpClass(cls):
