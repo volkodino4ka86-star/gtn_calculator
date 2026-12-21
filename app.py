@@ -514,80 +514,81 @@ def convert_decimal_to_dms():
     except (ValueError, TypeError) as error:
         st.session_state["coordinate_conversion_error"] = str(error)
 
-# Адрес и координаты скважины
-# -------------------------------------------------
+with st.expander("Местоположение и координаты скважины", expanded=False):
+    # Адрес и координаты скважины
+    # -------------------------------------------------
 
-well_address = st.text_input(
-    "Адрес скважины",
-    placeholder="Введите адрес или местоположение скважины",
-    key="well_address"
-)
-
-st.markdown("**Координаты устья скважины**")
-
-coord_col1, coord_col2, coord_col3 = st.columns(3)
-
-with coord_col1:
-    wellhead_x = st.text_input(
-        "X",
-        placeholder="Координата X",
-        key="wellhead_x"
+    well_address = st.text_input(
+        "Адрес скважины",
+        placeholder="Введите адрес или местоположение скважины",
+        key="well_address"
     )
 
-with coord_col2:
-    wellhead_y = st.text_input(
-        "Y",
-        placeholder="Координата Y",
-        key="wellhead_y"
+    st.markdown("**Координаты устья скважины**")
+
+    coord_col1, coord_col2, coord_col3 = st.columns(3)
+
+    with coord_col1:
+        wellhead_x = st.text_input(
+            "X",
+            placeholder="Координата X",
+            key="wellhead_x"
+        )
+
+    with coord_col2:
+        wellhead_y = st.text_input(
+            "Y",
+            placeholder="Координата Y",
+            key="wellhead_y"
+        )
+
+    with coord_col3:
+        coordinate_system = st.text_input(
+            "Система координат",
+            placeholder="Например, МСК или WGS 84",
+            key="coordinate_system"
+        )
+
+    st.markdown("**Географические координаты (WGS 84)**")
+    st.caption(
+        "Для удобства градусы, минуты и секунды вводятся в отдельные небольшие поля. "
+        "Направление координаты выбирается отдельно."
     )
 
-with coord_col3:
-    coordinate_system = st.text_input(
-        "Система координат",
-        placeholder="Например, МСК или WGS 84",
-        key="coordinate_system"
-    )
+    geo_col1, geo_col2 = st.columns(2)
 
-st.markdown("**Географические координаты (WGS 84)**")
-st.caption(
-    "Для удобства градусы, минуты и секунды вводятся в отдельные небольшие поля. "
-    "Направление координаты выбирается отдельно."
-)
+    with geo_col1:
+        st.markdown("**Десятичные градусы**")
+        st.text_input("Широта, °", placeholder="55.75583333", key="geographic_latitude_decimal")
+        st.text_input("Долгота, °", placeholder="37.61730000", key="geographic_longitude_decimal")
+        st.button("Десятичные → градусы, минуты, секунды", key="convert_decimal_to_dms", on_click=convert_decimal_to_dms)
 
-geo_col1, geo_col2 = st.columns(2)
+    with geo_col2:
+        st.markdown("**Градусы, минуты, секунды**")
+        st.caption("Широта")
+        lat_d, lat_m, lat_s, lat_dir = st.columns([1.2, 1, 1.2, 0.9])
+        with lat_d:
+            st.text_input("°", placeholder="55", key="geographic_latitude_degrees")
+        with lat_m:
+            st.text_input("′", placeholder="45", key="geographic_latitude_minutes")
+        with lat_s:
+            st.text_input("″", placeholder="21.00", key="geographic_latitude_seconds")
+        with lat_dir:
+            st.selectbox("N/S", ["N", "S"], key="geographic_latitude_direction")
+        st.caption("Долгота")
+        lon_d, lon_m, lon_s, lon_dir = st.columns([1.2, 1, 1.2, 0.9])
+        with lon_d:
+            st.text_input("°", placeholder="37", key="geographic_longitude_degrees")
+        with lon_m:
+            st.text_input("′", placeholder="37", key="geographic_longitude_minutes")
+        with lon_s:
+            st.text_input("″", placeholder="02.00", key="geographic_longitude_seconds")
+        with lon_dir:
+            st.selectbox("E/W", ["E", "W"], key="geographic_longitude_direction")
+        st.button("Градусы, минуты, секунды → десятичные", key="convert_dms_to_decimal", on_click=convert_dms_to_decimal)
 
-with geo_col1:
-    st.markdown("**Десятичные градусы**")
-    st.text_input("Широта, °", placeholder="55.75583333", key="geographic_latitude_decimal")
-    st.text_input("Долгота, °", placeholder="37.61730000", key="geographic_longitude_decimal")
-    st.button("Десятичные → градусы, минуты, секунды", key="convert_decimal_to_dms", on_click=convert_decimal_to_dms)
-
-with geo_col2:
-    st.markdown("**Градусы, минуты, секунды**")
-    st.caption("Широта")
-    lat_d, lat_m, lat_s, lat_dir = st.columns([1.2, 1, 1.2, 0.9])
-    with lat_d:
-        st.text_input("°", placeholder="55", key="geographic_latitude_degrees")
-    with lat_m:
-        st.text_input("′", placeholder="45", key="geographic_latitude_minutes")
-    with lat_s:
-        st.text_input("″", placeholder="21.00", key="geographic_latitude_seconds")
-    with lat_dir:
-        st.selectbox("N/S", ["N", "S"], key="geographic_latitude_direction")
-    st.caption("Долгота")
-    lon_d, lon_m, lon_s, lon_dir = st.columns([1.2, 1, 1.2, 0.9])
-    with lon_d:
-        st.text_input("°", placeholder="37", key="geographic_longitude_degrees")
-    with lon_m:
-        st.text_input("′", placeholder="37", key="geographic_longitude_minutes")
-    with lon_s:
-        st.text_input("″", placeholder="02.00", key="geographic_longitude_seconds")
-    with lon_dir:
-        st.selectbox("E/W", ["E", "W"], key="geographic_longitude_direction")
-    st.button("Градусы, минуты, секунды → десятичные", key="convert_dms_to_decimal", on_click=convert_dms_to_decimal)
-
-if st.session_state.get("coordinate_conversion_error"):
-    st.error(st.session_state["coordinate_conversion_error"])
+    if st.session_state.get("coordinate_conversion_error"):
+        st.error(st.session_state["coordinate_conversion_error"])
 
 # -------------------------------------------------
 # Абсолютная отметка устья
