@@ -312,6 +312,7 @@ class Casing:
         self.material_designation = optional_value("material_designation")
         self.standard_id = optional_value("standard_id")
         self.product_type = optional_value("product_type")
+        self.steel_grade = optional_value("steel_grade")
         self.strength_group = optional_value(
             "strength_group", optional_value("steel_grade")
         )
@@ -368,6 +369,7 @@ class Casing:
             "material_designation": self.material_designation,
             "standard_id": self.standard_id,
             "product_type": self.product_type,
+            "steel_grade": self.steel_grade,
             "strength_group": self.strength_group,
             "strength_type": self.strength_type,
             "end_finish": self.end_finish,
