@@ -2362,7 +2362,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         if not diameter_options:
                             st.warning(
                                 "Для выбранной резьбы нет типоразмеров "
-                                "с опубликованной эффективной площадью щелей."
+                                "в нормативной таблице."
                             )
                             catalog_standard_id = None
                             catalog_table_id = None
