@@ -1796,6 +1796,11 @@ if st.session_state["gtn_active_section"] == "construction":
         "drilling_check_valid"
     ]
 
+    # Сохраняем конструкцию в общем состоянии приложения:
+    # геологический разрез может строиться в другом разделе Streamlit,
+    # где локальная переменная casing_rows недоступна.
+    st.session_state["casing_rows"] = casing_rows
+
     casings_df = pd.DataFrame(
         casing_rows,
         columns=casings_columns
@@ -5758,7 +5763,8 @@ if st.session_state["gtn_active_section"] == "geology":
         ax_casing.tick_params(axis="y", left=False, labelleft=False)
 
         valid_casings = []
-        for casing in casing_rows:
+        saved_casing_rows = st.session_state.get("casing_rows", [])
+        for casing in saved_casing_rows:
             try:
                 casing_top = float(casing.get("from_m", 0) or 0)
                 casing_bottom = float(casing.get("to_m", 0) or 0)
