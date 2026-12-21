@@ -276,6 +276,124 @@
           "wall_mm": 14,
           "weight_kg_m": 106.9
         }
+      ],
+      "340": [
+        {
+          "wall_mm": 8.4,
+          "weight_kg_m": 68.5
+        },
+        {
+          "wall_mm": 9.7,
+          "weight_kg_m": 78.6
+        },
+        {
+          "wall_mm": 10.9,
+          "weight_kg_m": 88.6
+        },
+        {
+          "wall_mm": 12.2,
+          "weight_kg_m": 98.5
+        },
+        {
+          "wall_mm": 13.1,
+          "weight_kg_m": 105.2
+        },
+        {
+          "wall_mm": 14,
+          "weight_kg_m": 112.2
+        },
+        {
+          "wall_mm": 15.4,
+          "weight_kg_m": 123.5
+        }
+      ],
+      "351": [
+        {
+          "wall_mm": 9,
+          "weight_kg_m": 75.9
+        },
+        {
+          "wall_mm": 10,
+          "weight_kg_m": 81.1
+        },
+        {
+          "wall_mm": 11,
+          "weight_kg_m": 92.2
+        },
+        {
+          "wall_mm": 12,
+          "weight_kg_m": 100.3
+        }
+      ],
+      "377": [
+        {
+          "wall_mm": 9,
+          "weight_kg_m": 81.7
+        },
+        {
+          "wall_mm": 10,
+          "weight_kg_m": 90.5
+        },
+        {
+          "wall_mm": 11,
+          "weight_kg_m": 99.3
+        },
+        {
+          "wall_mm": 12,
+          "weight_kg_m": 108
+        }
+      ],
+      "406": [
+        {
+          "wall_mm": 9.5,
+          "weight_kg_m": 93.2
+        },
+        {
+          "wall_mm": 11.1,
+          "weight_kg_m": 108.3
+        },
+        {
+          "wall_mm": 12.6,
+          "weight_kg_m": 122.1
+        },
+        {
+          "wall_mm": 16.7,
+          "weight_kg_m": 160.1
+        }
+      ],
+      "426": [
+        {
+          "wall_mm": 10,
+          "weight_kg_m": 102.7
+        },
+        {
+          "wall_mm": 11,
+          "weight_kg_m": 112.6
+        },
+        {
+          "wall_mm": 12,
+          "weight_kg_m": 122.5
+        }
+      ],
+      "473": [
+        {
+          "wall_mm": 11.1,
+          "weight_kg_m": 125.9
+        }
+      ],
+      "508": [
+        {
+          "wall_mm": 11.1,
+          "weight_kg_m": 136.3
+        },
+        {
+          "wall_mm": 12.7,
+          "weight_kg_m": 155.1
+        },
+        {
+          "wall_mm": 16.1,
+          "weight_kg_m": 195.6
+        }
       ]
     }
   },
