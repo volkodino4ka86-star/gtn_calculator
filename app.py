@@ -1480,8 +1480,10 @@ if st.session_state["gtn_active_section"] == "construction":
                                 and catalog_end_finish != "P"
                                 else None
                             )
-                        if strength_type in ("9Cr", "13Cr") and weight_kg_m is not None:
-                            weight_kg_m *= 0.989
+                        if weight_kg_m is not None:
+                            weight_kg_m *= casing_material_catalog.get_mass_correction_factor(
+                                standard_id, steel_grade, strength_type
+                            )
                         mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
                     else:
                         selected_table, selected_catalog_row = matching_catalog_rows[0]
