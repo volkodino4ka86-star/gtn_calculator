@@ -76,6 +76,19 @@ class TestCasingMaterialCatalog(unittest.TestCase):
 
 
 
+
+    def test_upvc_thread_table_limits_diameter_choices(self):
+        pipe_thread = self.catalog.get_diameters(
+            "gost-r-71495-2024", "casing_pipe", "table-1"
+        )
+        trapezoidal = self.catalog.get_diameters(
+            "gost-r-71495-2024", "casing_pipe", "table-3"
+        )
+        self.assertIn(42.0, pipe_thread)
+        self.assertNotIn(42.0, trapezoidal)
+        self.assertIn(280.0, trapezoidal)
+        self.assertNotIn(280.0, pipe_thread)
+
     def test_upvc_filter_slots_are_catalogued_separately(self):
         diameters = self.catalog.get_diameters(
             "gost-r-71495-2024", "slotted_filter"
