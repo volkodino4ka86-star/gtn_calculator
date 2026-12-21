@@ -1224,7 +1224,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 material_source = st.selectbox(
                     "Материал и нормативный каталог",
                     options=[
-                        "ГОСТ 632-80 (существующий каталог)",
+                        "Сталь — ГОСТ 632-80",
                         "НПВХ / НПВХ-М — ГОСТ Р 71495-2024",
                         "Сталь — ГОСТ 31446-2017"
                     ],
