@@ -22,6 +22,45 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         self.assertIn("gost-r-71495-2024", standards)
         self.assertIn("gost-31446-2017", standards)
 
+    def test_stainless_standard_exposes_grades_and_table_dimensions(self):
+        standard = self.catalog.get_standard("gost-9940-81")
+        self.assertEqual(standard["material_id"], "stainless_steel")
+        self.assertIn(57, standard["nominal_od_mm"])
+        self.assertIn(325, standard["nominal_od_mm"])
+        self.assertIn(3.5, standard["nominal_wall_mm"])
+        self.assertIn(32, standard["nominal_wall_mm"])
+        grades = {item["designation"]: item["density_g_cm3"]
+                  for item in standard["steel_grades"]}
+        self.assertEqual(grades["08Х18Н10"], 7.90)
+        self.assertEqual(grades["08Х17Н15М3Т"], 8.10)
+
+    def test_stainless_pipe_mass_formula(self):
+        # ГОСТ 9940-81: pi/1000 * (D - s) * s * rho.
+        mass = 3.141592653589793 / 1000 * (76 - 5) * 5 * 7.90
+        self.assertAlmostEqual(mass, 8.8126, places=3)
+
+    def test_casing_preserves_stainless_connection_description(self):
+        casing = Casing(
+            type="Эксплуатационная",
+            from_m=0,
+            to_m=100,
+            od_mm=76,
+            wall_mm=5,
+            material_id="stainless_steel",
+            standard_id="gost-9940-81",
+            strength_group=None,
+            steel_grade="08Х18Н10",
+            connection_type_display="Сварное",
+            connection_execution="стыковая сварка по ТУ изготовителя"
+        )
+        saved = casing.to_dict()
+        self.assertIsNone(saved["strength_group"])
+        self.assertEqual(saved["connection_type_display"], "Сварное")
+        self.assertEqual(
+            saved["connection_execution"],
+            "стыковая сварка по ТУ изготовителя"
+        )
+
     def test_upvc_casing_dimensions_and_mass_basis(self):
         diameters = self.catalog.get_diameters(
             "gost-r-71495-2024", "casing_pipe"
