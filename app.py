@@ -2484,13 +2484,34 @@ if st.session_state["gtn_active_section"] == "construction":
                     reverse=True
                 )
             )
+            material_id_value = row.get("material_id")
+            material_label = (
+                "НПВХ"
+                if material_id_value == "upvc"
+                else ("Сталь" if material_id_value == "steel" or pd.isna(material_id_value) else str(material_id_value))
+            )
+            standard_id_value = row.get("standard_id")
+            standard_label = next(
+                (
+                    item["designation"]
+                    for item in casing_material_catalog.get_standards()
+                    if item.get("id") == standard_id_value
+                ),
+                "ГОСТ 632-80" if pd.isna(standard_id_value) else str(standard_id_value)
+            )
+            strength_value = (
+                str(row["steel_grade"])
+                if pd.notna(row["steel_grade"])
+                else "—"
+            )
+            if pd.notna(row.get("strength_type")):
+                strength_value += " " + str(row.get("strength_type"))
+
             mass_results.append({
                 "Колонна": str(row["type"]),
-                "Группа прочности": (
-                    str(row["steel_grade"])
-                    if pd.notna(row["steel_grade"])
-                    else "Не указана"
-                ),
+                "Материал": material_label,
+                "Норматив": standard_label,
+                "Группа прочности": strength_value,
                 "Диаметр, мм": result["od_mm"],
                 "Толщина стенки, мм": result["wall_mm"],
                 "Интервал, м": (
