@@ -79,6 +79,135 @@ class CasingCatalog:
         return self.bit_sizes.get(str(int(od_mm)), [])
 
 
+class CasingMaterialCatalog:
+    """Нормативный каталог трубных изделий, независимый от legacy config.json."""
+
+    def __init__(self, data):
+        self.data = data or {}
+        self.standards = {
+            item.get("id"): item
+            for item in self.data.get("standards", [])
+            if item.get("id")
+        }
+
+    @classmethod
+    def load(cls, path):
+        with open(path, "r", encoding="utf-8") as file:
+            return cls(json.load(file))
+
+    def get_standards(self, material_id=None):
+        items = list(self.standards.values())
+        if material_id:
+            items = [
+                item for item in items
+                if item.get("material_id") == material_id
+            ]
+        return items
+
+    def get_standard(self, standard_id):
+        try:
+            return self.standards[standard_id]
+        except KeyError as exc:
+            raise ValueError(f"Неизвестный нормативный документ: {standard_id}") from exc
+
+    def get_tables(self, standard_id, product_type=None):
+        standard = self.get_standard(standard_id)
+        tables = standard.get("tables", [])
+        if product_type:
+            tables = [
+                table for table in tables
+                if table.get("product_type") == product_type
+            ]
+        return tables
+
+    def get_diameters(self, standard_id, product_type):
+        values = {
+            float(row["od_mm"])
+            for table in self.get_tables(standard_id, product_type)
+            for row in table.get("rows", [])
+        }
+        return sorted(values)
+
+    def get_rows(self, standard_id, product_type, od_mm=None):
+        rows = []
+        for table in self.get_tables(standard_id, product_type):
+            for row in table.get("rows", []):
+                if od_mm is None or math.isclose(
+                    float(row["od_mm"]), float(od_mm), abs_tol=0.001
+                ):
+                    item = dict(row)
+                    item["table_id"] = table["id"]
+                    item["mass_basis"] = table.get("mass_basis")
+                    item["mass_unit"] = table.get("mass_unit")
+                    rows.append(item)
+        return rows
+
+    def get_wall_thicknesses(self, standard_id, product_type, od_mm):
+        return sorted({
+            float(row["wall_mm"])
+            for row in self.get_rows(standard_id, product_type, od_mm)
+        })
+
+    def get_allowed_strength_groups(self, standard_id, product_type, od_mm, wall_mm):
+        groups = set()
+        for row in self.get_rows(standard_id, product_type, od_mm):
+            if not math.isclose(float(row["wall_mm"]), float(wall_mm), abs_tol=0.001):
+                continue
+            groups.update(
+                key for key, value in row.get("end_finish_by_strength", {}).items()
+                if value and value != "-"
+            )
+        return sorted(groups)
+
+    def get_allowed_end_finishes(
+        self, standard_id, product_type, od_mm, wall_mm, strength_group
+    ):
+        finishes = set()
+        for row in self.get_rows(standard_id, product_type, od_mm):
+            if not math.isclose(float(row["wall_mm"]), float(wall_mm), abs_tol=0.001):
+                continue
+            value = row.get("end_finish_by_strength", {}).get(strength_group)
+            if value and value != "-":
+                finishes.add(value)
+        return sorted(finishes)
+
+    def get_mass_options(self, standard_id, product_type, od_mm, wall_mm):
+        """Возвращает только явно опубликованные значения массы и их базис."""
+        options = []
+        for row in self.get_rows(standard_id, product_type, od_mm):
+            if not math.isclose(float(row["wall_mm"]), float(wall_mm), abs_tol=0.001):
+                continue
+            if row.get("weight_kg_m") is not None:
+                options.append({
+                    "value": float(row["weight_kg_m"]),
+                    "basis": row.get("mass_basis"),
+                    "unit": row.get("mass_unit"),
+                    "table_id": row.get("table_id")
+                })
+            if row.get("connection_masses_kg_m"):
+                for connection, value in row["connection_masses_kg_m"].items():
+                    options.append({
+                        "value": float(value),
+                        "basis": row.get("mass_basis"),
+                        "unit": row.get("mass_unit"),
+                        "connection": connection,
+                        "table_id": row.get("table_id")
+                    })
+            if row.get("mass_by_length_kg"):
+                for length_mm, value in zip(
+                    row.get("assembled_length_mm", []),
+                    row.get("mass_by_length_kg", [])
+                ):
+                    options.append({
+                        "value": float(value),
+                        "length_mm": int(length_mm),
+                        "basis": row.get("mass_basis"),
+                        "unit": row.get("mass_unit"),
+                        "table_id": row.get("table_id")
+                    })
+        return options
+
+
 # =========================================================
 # 3. Справочник соединений
 # =========================================================
