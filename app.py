@@ -1311,13 +1311,16 @@ if st.session_state["gtn_active_section"] == "construction":
                         else pipe_length_options
                     )
 
-                pipe_lengths_m = st.multiselect(
-                    "Доступные длины труб, м",
-                    options=pipe_lengths_choices,
-                    default=pipe_lengths_choices,
-                    format_func=lambda x: f"{x:g} м",
-                    key=f"{prefix}_lengths"
-                )
+                if material_id == "upvc":
+                    pipe_lengths_m = []
+                else:
+                    pipe_lengths_m = st.multiselect(
+                        "Доступные длины труб, м",
+                        options=pipe_lengths_choices,
+                        default=pipe_lengths_choices,
+                        format_func=lambda x: f"{x:g} м",
+                        key=f"{prefix}_lengths"
+                    )
 
 
             # Получаем допустимые толщины выбранного диаметра
@@ -1495,15 +1498,13 @@ if st.session_state["gtn_active_section"] == "construction":
                             if mass is not None
                         }
                         allowed_lengths = sorted(pipe_mass_by_length_kg)
-                        pipe_lengths_m = [
-                            length for length in pipe_lengths_m
-                            if any(
-                                abs(float(length) - allowed) < 0.001
-                                for allowed in allowed_lengths
-                            )
-                        ]
-                        if not pipe_lengths_m and allowed_lengths:
-                            pipe_lengths_m = allowed_lengths
+                        pipe_lengths_m = st.multiselect(
+                            "Длины труб по ГОСТ, м",
+                            options=allowed_lengths,
+                            default=allowed_lengths,
+                            format_func=lambda x: f"{x:g} м",
+                            key=f"{prefix}_upvc_lengths"
+                        )
                         st.caption(
                             "Доступные длины ограничены типоразмерами "
                             "и справочными массами выбранной строки ГОСТ."
