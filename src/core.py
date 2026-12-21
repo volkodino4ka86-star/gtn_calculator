@@ -292,9 +292,11 @@ class Casing:
 
         # Нормативная идентификация трубы; legacy-проекты могут не содержать эти поля.
         self.material_id = kwargs.get("material_id")
+        self.material_designation = kwargs.get("material_designation")
         self.standard_id = kwargs.get("standard_id")
         self.product_type = kwargs.get("product_type")
         self.strength_group = kwargs.get("strength_group", kwargs.get("steel_grade"))
+        self.strength_type = kwargs.get("strength_type")
         self.end_finish = kwargs.get("end_finish")
         self.mass_basis = kwargs.get("mass_basis")
         self.pipe_mass_by_length_kg = dict(
@@ -340,9 +342,11 @@ class Casing:
             "od_mm": self.od_mm,
             "wall_mm": self.wall_mm,
             "material_id": self.material_id,
+            "material_designation": self.material_designation,
             "standard_id": self.standard_id,
             "product_type": self.product_type,
             "strength_group": self.strength_group,
+            "strength_type": self.strength_type,
             "end_finish": self.end_finish,
             "mass_basis": self.mass_basis,
             "pipe_mass_by_length_kg": self.pipe_mass_by_length_kg,
