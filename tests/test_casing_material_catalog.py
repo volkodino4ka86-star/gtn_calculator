@@ -73,6 +73,10 @@ class TestCasingMaterialCatalog(unittest.TestCase):
                         self.assertGreater(float(mass), 0)
                     if row.get("weight_kg_m") is not None:
                         self.assertGreater(float(row["weight_kg_m"]), 0)
+                    if row.get("slot_width_mm"):
+                        unavailable = set(row.get("unavailable_slot_width_mm", []))
+                        self.assertTrue(unavailable.issubset(set(row["slot_width_mm"])))
+                        self.assertTrue(set(row["slot_width_mm"]) - unavailable)
 
 
 
@@ -176,6 +180,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         table2 = self.catalog.get_rows(
             "gost-r-71495-2024", "slotted_filter", table_id="table-2"
         )
+        self.assertEqual(len(table2), 10)
         row_48 = next(
             row for row in table2
             if float(row["od_mm"]) == 48 and float(row["wall_mm"]) == 3.5
