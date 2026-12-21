@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from core import CasingMaterialCatalog, CasingString, CasingWeightCalculator
+from core import Casing, CasingMaterialCatalog, CasingString, CasingWeightCalculator
 
 
 
@@ -122,6 +122,20 @@ class TestCasingMaterialCatalog(unittest.TestCase):
             ),
             1.0
         )
+
+
+    def test_legacy_casing_data_keeps_default_cementing_and_optional_catalog_fields(self):
+        casing = Casing(
+            type="Эксплуатационная",
+            from_m=0,
+            to_m=100,
+            od_mm=168,
+            wall_mm=8.0
+        )
+        saved = casing.to_dict()
+        self.assertTrue(saved["cement_enabled"])
+        self.assertIsNone(saved["material_id"])
+        self.assertIsNone(saved["standard_id"])
 
     def test_unavailable_combination_returns_no_strength_groups(self):
         self.assertEqual(
