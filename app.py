@@ -409,37 +409,35 @@ with st.expander(
     use_absolute_marks = st.checkbox(
         "Использовать абсолютную отметку устья",
         value=False,
-        key="use_absolute_marks"
+        key="use_absolute_marks",
+        help="Включите, когда потребуется пересчитать глубины в абсолютные отметки."
     )
 
-    wellhead_elevation = None
-    elevation_system = None
+    # Отметку устья можно заполнить заранее. Само наличие значения
+    # не включает пересчёт — он выполняется только по флажку выше.
+    col1, col2 = st.columns(2)
 
-    if use_absolute_marks:
+    with col1:
 
-        col1, col2 = st.columns(2)
+        wellhead_elevation = st.number_input(
+            "Абсолютная отметка устья, м",
+            value=185.0,
+            step=0.1,
+            format="%.2f",
+            key="wellhead_elevation"
+        )
 
-        with col1:
+    with col2:
 
-            wellhead_elevation = st.number_input(
-                "Абсолютная отметка устья, м",
-                value=185.0,
-                step=0.1,
-                format="%.2f",
-                key="wellhead_elevation"
-            )
-
-        with col2:
-
-            elevation_system = st.selectbox(
-                "Система высот",
-                [
-                    "Балтийская система высот (БСВ)",
-                    "Местная система высот",
-                    "Другая / не указана"
-                ],
-                key="elevation_system"
-            )
+        elevation_system = st.selectbox(
+            "Система высот",
+            [
+                "Балтийская система высот (БСВ)",
+                "Местная система высот",
+                "Другая / не указана"
+            ],
+            key="elevation_system"
+        )
 
 st.divider()
 
