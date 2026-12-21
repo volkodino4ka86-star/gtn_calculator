@@ -1236,6 +1236,8 @@ if st.session_state["gtn_active_section"] == "construction":
                 product_type = "casing_pipe"
                 catalog_table_id = None
                 catalog_thread_label = None
+                material_designation = None
+                strength_type = None
                 steel_grade = None
 
                 if material_source.startswith("ГОСТ 632"):
@@ -1277,6 +1279,11 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
                     else:
                         product_type = "casing_pipe"
+                        material_designation = st.selectbox(
+                            "Исполнение материала",
+                            options=["НПВХ", "НПВХ-М"],
+                            key=f"{prefix}_material_designation"
+                        )
                         thread_tables = {
                             "Трубная резьба": "table-1",
                             "Трапецеидальная резьба": "table-3",
@@ -1387,6 +1394,18 @@ if st.session_state["gtn_active_section"] == "construction":
                             options=steel_grade_options,
                             key=f"{prefix}_steel"
                         )
+                        if steel_grade == "N80":
+                            strength_type = st.selectbox(
+                                "Тип группы N80",
+                                options=["1", "Q"],
+                                key=f"{prefix}_strength_type"
+                            )
+                        elif steel_grade == "L80":
+                            strength_type = st.selectbox(
+                                "Тип группы L80",
+                                options=["1", "9Cr", "13Cr"],
+                                key=f"{prefix}_strength_type"
+                            )
                         finish_options = casing_material_catalog.get_allowed_end_finishes(
                             standard_id, product_type, od_mm, wall_mm, steel_grade
                         )
@@ -1458,8 +1477,11 @@ if st.session_state["gtn_active_section"] == "construction":
                             weight_kg_m = (
                                 float(row_for_mass["weight_kg_m"])
                                 if row_for_mass.get("weight_kg_m") is not None
+                                and catalog_end_finish != "P"
                                 else None
                             )
+                        if strength_type in ("9Cr", "13Cr") and weight_kg_m is not None:
+                            weight_kg_m *= 0.989
                         mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
                     else:
                         selected_table, selected_catalog_row = matching_catalog_rows[0]
@@ -1953,9 +1975,11 @@ if st.session_state["gtn_active_section"] == "construction":
                 "wall_mm": wall_mm if wall_mm > 0 else None,
                 "steel_grade": steel_grade or None,
                 "material_id": material_id,
+                "material_designation": material_designation,
                 "standard_id": standard_id,
                 "product_type": product_type,
                 "strength_group": steel_grade or None,
+                "strength_type": strength_type,
                 "end_finish": catalog_end_finish,
                 "catalog_connection": catalog_connection,
                 "mass_basis": mass_basis,
@@ -2070,9 +2094,11 @@ if st.session_state["gtn_active_section"] == "construction":
         "wall_mm",
         "steel_grade",
         "material_id",
+        "material_designation",
         "standard_id",
         "product_type",
         "strength_group",
+        "strength_type",
         "end_finish",
         "catalog_connection",
         "mass_basis",
