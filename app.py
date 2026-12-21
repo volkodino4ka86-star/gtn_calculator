@@ -1325,7 +1325,9 @@ if st.session_state["gtn_active_section"] == "construction":
                         else pipe_length_options
                     )
 
-                if material_id == "upvc":
+                if material_id in {"upvc", "stainless_steel"}:
+                    # Для НПВХ и нержавеющей стали длины выбираются
+                    # после выбора конкретного типоразмера.
                     pipe_lengths_m = []
                 else:
                     pipe_lengths_m = st.multiselect(
@@ -1450,9 +1452,24 @@ if st.session_state["gtn_active_section"] == "construction":
                             None
                         )
                         if selected_pair:
+                            max_catalog_length = float(
+                                selected_pair["max_measured_length_m"]
+                            )
                             st.caption(
                                 "Максимальная мерная длина по таблице 1: "
-                                f"{selected_pair['max_measured_length_m']:g} м."
+                                f"{max_catalog_length:g} м."
+                            )
+                            stainless_length_options = [
+                                float(length)
+                                for length in pipe_length_options
+                                if float(length) <= max_catalog_length
+                            ]
+                            pipe_lengths_m = st.multiselect(
+                                "Доступные длины труб, м",
+                                options=stainless_length_options,
+                                default=stainless_length_options,
+                                format_func=lambda x: f"{x:g} м",
+                                key=f"{prefix}_lengths"
                             )
                             if selected_pair.get("availability_status") == "after_equipment_mastering":
                                 st.warning(
