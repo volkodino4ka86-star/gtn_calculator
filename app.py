@@ -2462,7 +2462,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
             casing_string = CasingString(
                 casing_type=str(row["type"]),
-                od_mm=int(row["od_mm"]),
+                od_mm=float(row["od_mm"]),
                 wall_mm=float(row["wall_mm"]),
                 bit_mm=None,
                 depth_m=depth,
