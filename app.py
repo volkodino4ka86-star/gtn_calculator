@@ -1342,9 +1342,13 @@ if st.session_state["gtn_active_section"] == "construction":
                     for item in pipe_options
                 ]
             elif material_id == "stainless_steel":
-                wall_options = casing_material_catalog.get_standard(
-                    standard_id
-                ).get("nominal_wall_mm", [])
+                wall_options = [
+                    wall
+                    for wall in casing_material_catalog.get_standard(
+                        standard_id
+                    ).get("nominal_wall_mm", [])
+                    if float(wall) * 2 < float(od_mm)
+                ]
             else:
                 wall_options = casing_material_catalog.get_wall_thicknesses(
                     standard_id, product_type, od_mm, catalog_table_id
