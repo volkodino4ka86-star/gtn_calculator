@@ -6,6 +6,7 @@ gtn_calculator.app — интерфейс калькулятора ГТН
 import sys
 import json
 import math
+import re
 from pathlib import Path
 from io import BytesIO
 
@@ -318,6 +319,28 @@ if "pending_project_parameters" in st.session_state:
     st.session_state["coordinate_system"] = (
         pending.get("coordinate_system", "")
     )
+    st.session_state["geographic_latitude_decimal"] = pending.get("geographic_latitude_decimal", "")
+    st.session_state["geographic_longitude_decimal"] = pending.get("geographic_longitude_decimal", "")
+    st.session_state["geographic_latitude_dms"] = pending.get("geographic_latitude_dms", "")
+    st.session_state["geographic_longitude_dms"] = pending.get("geographic_longitude_dms", "")
+    for coordinate_key in (
+        "geographic_latitude_degrees", "geographic_latitude_minutes", "geographic_latitude_seconds",
+        "geographic_longitude_degrees", "geographic_longitude_minutes", "geographic_longitude_seconds",
+    ):
+        st.session_state[coordinate_key] = pending.get(coordinate_key, "")
+    st.session_state["geographic_latitude_direction"] = pending.get("geographic_latitude_direction", "N")
+    st.session_state["geographic_longitude_direction"] = pending.get("geographic_longitude_direction", "E")
+    # Поддержка проектов, сохранённых со старым вводом DMS в одной строке.
+    for prefix in ("geographic_latitude", "geographic_longitude"):
+        legacy = pending.get(f"{prefix}_dms", "")
+        if legacy and not st.session_state.get(f"{prefix}_degrees"):
+            match = re.match(r"^\s*(\d+)°\s*(\d+)′\s*([0-9.,]+)″\s*([NSEW])\s*$", legacy)
+            if match:
+                st.session_state[f"{prefix}_degrees"] = match.group(1)
+                st.session_state[f"{prefix}_minutes"] = match.group(2)
+                st.session_state[f"{prefix}_seconds"] = match.group(3)
+                st.session_state[f"{prefix}_direction"] = match.group(4)
+    st.session_state["coordinate_conversion_error"] = ""
 
 st.header("1. Исходные данные скважины")
 
@@ -363,39 +386,209 @@ rig_type = st.text_input(
 )
 
 # -------------------------------------------------
-# Адрес и координаты скважины
-# -------------------------------------------------
 
-well_address = st.text_input(
-    "Адрес скважины",
-    placeholder="Введите адрес или местоположение скважины",
-    key="well_address"
-)
+def parse_dms_coordinate(value, coordinate_kind):
+    """Преобразует запись градусов, минут и секунд в десятичные градусы."""
+    text = str(value or "").strip().upper()
+    if not text:
+        raise ValueError("Поле координаты пустое.")
 
-st.markdown("**Координаты устья скважины**")
+    pattern = (
+        r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*(?:°|D)?\s*"
+        r"(?:(\d+(?:[.,]\d+)?)\s*(?:['′]|M)?\s*)?"
+        r"(?:(\d+(?:[.,]\d+)?)\s*(?:[\"″]|S)?\s*)?"
+        r"([NSEWСЮВЗ])?\s*$"
+    )
+    match = re.match(pattern, text)
+    if not match:
+        raise ValueError("Используйте формат, например: 55° 45′ 12″ N.")
 
-coord_col1, coord_col2, coord_col3 = st.columns(3)
+    degrees = float(match.group(1).replace(",", "."))
+    minutes = float((match.group(2) or "0").replace(",", "."))
+    seconds = float((match.group(3) or "0").replace(",", "."))
+    hemisphere = match.group(4)
 
-with coord_col1:
-    wellhead_x = st.text_input(
-        "X",
-        placeholder="Координата X",
-        key="wellhead_x"
+    if minutes >= 60 or seconds >= 60:
+        raise ValueError("Минуты и секунды должны быть меньше 60.")
+
+    limit = 90 if coordinate_kind == "latitude" else 180
+    if abs(degrees) > limit or (abs(degrees) == limit and (minutes or seconds)):
+        raise ValueError(f"Допустимый диапазон градусов: от 0 до {limit}.")
+
+    result = abs(degrees) + minutes / 60 + seconds / 3600
+    negative = degrees < 0
+    if hemisphere in ("S", "W", "Ю", "З"):
+        negative = True
+    elif hemisphere in ("N", "E", "С", "В"):
+        negative = False
+    return -result if negative else result
+
+
+def decimal_to_dms(value, coordinate_kind):
+    """Преобразует десятичные градусы в запись градусов, минут и секунд."""
+    number = float(str(value).strip().replace(",", "."))
+    limit = 90 if coordinate_kind == "latitude" else 180
+    if not math.isfinite(number) or abs(number) > limit:
+        raise ValueError(f"Допустимый диапазон: от {-limit} до {limit}.")
+
+    hemisphere = (
+        ("S" if number < 0 else "N") if coordinate_kind == "latitude"
+        else ("W" if number < 0 else "E")
+    )
+    absolute = abs(number)
+    degrees = int(absolute)
+    minutes_full = (absolute - degrees) * 60
+    minutes = int(minutes_full)
+    seconds = round((minutes_full - minutes) * 60, 2)
+    if seconds >= 60:
+        seconds = 0
+        minutes += 1
+    if minutes >= 60:
+        minutes = 0
+        degrees += 1
+    return f"{degrees}° {minutes:02d}′ {seconds:05.2f}″ {hemisphere}"
+
+
+def _coordinate_component(key, default="0"):
+    value = str(st.session_state.get(key, default) or default).strip().replace(",", ".")
+    return float(value)
+
+
+def convert_dms_to_decimal():
+    try:
+        for prefix, coordinate_kind, direction_key in (
+            ("geographic_latitude", "latitude", "geographic_latitude_direction"),
+            ("geographic_longitude", "longitude", "geographic_longitude_direction"),
+        ):
+            degrees = _coordinate_component(f"{prefix}_degrees")
+            minutes = _coordinate_component(f"{prefix}_minutes")
+            seconds = _coordinate_component(f"{prefix}_seconds")
+            limit = 90 if coordinate_kind == "latitude" else 180
+            if minutes < 0 or minutes >= 60 or seconds < 0 or seconds >= 60:
+                raise ValueError("Минуты и секунды должны быть в диапазоне от 0 до 60.")
+            if degrees < 0 or degrees > limit or (degrees == limit and (minutes or seconds)):
+                raise ValueError(f"Допустимый диапазон градусов: от 0 до {limit}.")
+            decimal_value = degrees + minutes / 60 + seconds / 3600
+            if st.session_state.get(direction_key) in ("S", "W"):
+                decimal_value = -decimal_value
+            st.session_state[f"{prefix}_decimal"] = f"{decimal_value:.8f}"
+        st.session_state["coordinate_conversion_error"] = ""
+    except (ValueError, TypeError) as error:
+        st.session_state["coordinate_conversion_error"] = str(error)
+
+
+def convert_decimal_to_dms():
+    try:
+        for prefix, coordinate_kind, direction_key in (
+            ("geographic_latitude", "latitude", "geographic_latitude_direction"),
+            ("geographic_longitude", "longitude", "geographic_longitude_direction"),
+        ):
+            value = str(st.session_state.get(f"{prefix}_decimal", "")).strip()
+            if not value:
+                for part in ("degrees", "minutes", "seconds"):
+                    st.session_state[f"{prefix}_{part}"] = ""
+                continue
+            number = float(value.replace(",", "."))
+            limit = 90 if coordinate_kind == "latitude" else 180
+            if not math.isfinite(number) or abs(number) > limit:
+                raise ValueError(f"Допустимый диапазон: от {-limit} до {limit}.")
+            st.session_state[direction_key] = (
+                ("S" if number < 0 else "N") if coordinate_kind == "latitude"
+                else ("W" if number < 0 else "E")
+            )
+            absolute = abs(number)
+            degrees = int(absolute)
+            minutes_full = (absolute - degrees) * 60
+            minutes = int(minutes_full)
+            seconds = round((minutes_full - minutes) * 60, 2)
+            if seconds >= 60:
+                seconds = 0
+                minutes += 1
+            if minutes >= 60:
+                minutes = 0
+                degrees += 1
+            st.session_state[f"{prefix}_degrees"] = str(degrees)
+            st.session_state[f"{prefix}_minutes"] = f"{minutes:02d}"
+            st.session_state[f"{prefix}_seconds"] = f"{seconds:05.2f}"
+        st.session_state["coordinate_conversion_error"] = ""
+    except (ValueError, TypeError) as error:
+        st.session_state["coordinate_conversion_error"] = str(error)
+
+with st.expander("Местоположение и координаты скважины", expanded=False):
+    # Адрес и координаты скважины
+    # -------------------------------------------------
+
+    well_address = st.text_input(
+        "Адрес скважины",
+        placeholder="Введите адрес или местоположение скважины",
+        key="well_address"
     )
 
-with coord_col2:
-    wellhead_y = st.text_input(
-        "Y",
-        placeholder="Координата Y",
-        key="wellhead_y"
+    st.markdown("**Координаты устья скважины**")
+
+    coord_col1, coord_col2, coord_col3 = st.columns(3)
+
+    with coord_col1:
+        wellhead_x = st.text_input(
+            "X",
+            placeholder="Координата X",
+            key="wellhead_x"
+        )
+
+    with coord_col2:
+        wellhead_y = st.text_input(
+            "Y",
+            placeholder="Координата Y",
+            key="wellhead_y"
+        )
+
+    with coord_col3:
+        coordinate_system = st.text_input(
+            "Система координат",
+            placeholder="Например, МСК или WGS 84",
+            key="coordinate_system"
+        )
+
+    st.markdown("**Географические координаты (WGS 84)**")
+    st.caption(
+        "Для удобства градусы, минуты и секунды вводятся в отдельные небольшие поля. "
+        "Направление координаты выбирается отдельно."
     )
 
-with coord_col3:
-    coordinate_system = st.text_input(
-        "Система координат",
-        placeholder="Например, МСК или WGS 84",
-        key="coordinate_system"
-    )
+    geo_col1, geo_col2 = st.columns(2)
+
+    with geo_col1:
+        st.markdown("**Десятичные градусы**")
+        st.text_input("Широта, °", placeholder="55.75583333", key="geographic_latitude_decimal")
+        st.text_input("Долгота, °", placeholder="37.61730000", key="geographic_longitude_decimal")
+        st.button("Десятичные → градусы, минуты, секунды", key="convert_decimal_to_dms", on_click=convert_decimal_to_dms)
+
+    with geo_col2:
+        st.markdown("**Градусы, минуты, секунды**")
+        st.caption("Широта")
+        lat_d, lat_m, lat_s, lat_dir = st.columns([1.2, 1, 1.2, 0.9])
+        with lat_d:
+            st.text_input("°", placeholder="55", key="geographic_latitude_degrees")
+        with lat_m:
+            st.text_input("′", placeholder="45", key="geographic_latitude_minutes")
+        with lat_s:
+            st.text_input("″", placeholder="21.00", key="geographic_latitude_seconds")
+        with lat_dir:
+            st.selectbox("N/S", ["N", "S"], key="geographic_latitude_direction")
+        st.caption("Долгота")
+        lon_d, lon_m, lon_s, lon_dir = st.columns([1.2, 1, 1.2, 0.9])
+        with lon_d:
+            st.text_input("°", placeholder="37", key="geographic_longitude_degrees")
+        with lon_m:
+            st.text_input("′", placeholder="37", key="geographic_longitude_minutes")
+        with lon_s:
+            st.text_input("″", placeholder="02.00", key="geographic_longitude_seconds")
+        with lon_dir:
+            st.selectbox("E/W", ["E", "W"], key="geographic_longitude_direction")
+        st.button("Градусы, минуты, секунды → десятичные", key="convert_dms_to_decimal", on_click=convert_dms_to_decimal)
+
+    if st.session_state.get("coordinate_conversion_error"):
+        st.error(st.session_state["coordinate_conversion_error"])
 
 # -------------------------------------------------
 # Абсолютная отметка устья
@@ -409,37 +602,35 @@ with st.expander(
     use_absolute_marks = st.checkbox(
         "Использовать абсолютную отметку устья",
         value=False,
-        key="use_absolute_marks"
+        key="use_absolute_marks",
+        help="Включите, когда потребуется пересчитать глубины в абсолютные отметки."
     )
 
-    wellhead_elevation = None
-    elevation_system = None
+    # Отметку устья можно заполнить заранее. Само наличие значения
+    # не включает пересчёт — он выполняется только по флажку выше.
+    col1, col2 = st.columns(2)
 
-    if use_absolute_marks:
+    with col1:
 
-        col1, col2 = st.columns(2)
+        wellhead_elevation = st.number_input(
+            "Абсолютная отметка устья, м",
+            value=185.0,
+            step=0.1,
+            format="%.2f",
+            key="wellhead_elevation"
+        )
 
-        with col1:
+    with col2:
 
-            wellhead_elevation = st.number_input(
-                "Абсолютная отметка устья, м",
-                value=185.0,
-                step=0.1,
-                format="%.2f",
-                key="wellhead_elevation"
-            )
-
-        with col2:
-
-            elevation_system = st.selectbox(
-                "Система высот",
-                [
-                    "Балтийская система высот (БСВ)",
-                    "Местная система высот",
-                    "Другая / не указана"
-                ],
-                key="elevation_system"
-            )
+        elevation_system = st.selectbox(
+            "Система высот",
+            [
+                "Балтийская система высот (БСВ)",
+                "Местная система высот",
+                "Другая / не указана"
+            ],
+            key="elevation_system"
+        )
 
 st.divider()
 
@@ -634,9 +825,16 @@ if st.session_state["gtn_active_section"] == "construction":
     bit_sizes_catalog = cfg.get("bit_sizes", {})
 
     available_bit_sizes = sorted({
-        float(bit)
-        for sizes in bit_sizes_catalog.values()
-        for bit in sizes
+        *(
+            float(bit)
+            for sizes in bit_sizes_catalog.values()
+            for bit in sizes
+        ),
+        *(
+            float(bit)
+            for tool in cfg.get("tool_catalog", {}).get("drilling", [])
+            for bit in tool.get("sizes_mm", [])
+        )
     })
 
     # Инициализация интервалов
@@ -955,78 +1153,7 @@ if st.session_state["gtn_active_section"] == "construction":
     """, unsafe_allow_html=True)
 
     # -------------------------------------------------
-    # ЕДИНЫЙ ГЕОМЕТРИЧЕСКИЙ ПРОФИЛЬ СКВАЖИНЫ
-    # -------------------------------------------------
-
-    geometry_profile = None
-
-    valid_geometry_drilling = [
-        item
-        for item in drilling_results
-        if (
-            item.get("bit_mm") is not None
-            and item["to_m"] > item["from_m"]
-            and item["to_m"] <= float(total_depth)
-        )
-    ]
-
-    if (
-        drilling_results
-        and len(valid_geometry_drilling) == len(drilling_results)
-    ):
-
-        project_operations = [
-            ProjectOperation(
-                id=str(item["id"]),
-                sequence=index + 1,
-                operation_type="drilling",
-                from_m=float(item["from_m"]),
-                to_m=float(item["to_m"]),
-                tool_type="bit",
-                tool_diameter_mm=float(item["bit_mm"])
-            )
-            for index, item in enumerate(valid_geometry_drilling)
-        ]
-
-        try:
-
-            geometry_profile = build_project_geometry_profile(
-                project_operations
-            )
-
-            st.success(
-                "Геометрический профиль скважины сформирован."
-            )
-
-            geometry_df = pd.DataFrame(
-                geometry_profile
-            ).rename(columns={
-                "from_m": "Начало, м",
-                "to_m": "Конец, м",
-                "diameter_mm": "Диаметр ствола, мм"
-            })
-
-            st.dataframe(
-                geometry_df,
-                use_container_width=True,
-                hide_index=True
-            )
-
-        except ValueError as e:
-
-            st.error(
-                f"Ошибка проектной геометрии: {e}"
-            )
-
-    else:
-
-        st.info(
-            "Для построения геометрического профиля "
-            "необходимо заполнить все интервалы бурения."
-        )
-
-    # -------------------------------------------------
-    # ПРОВЕРКА ПРОЕКТНОЙ ГЕОМЕТРИИ СКВАЖИНЫ
+    # ЕДИНЫЙ РАСЧЁТ И ПРОВЕРКА ГЕОМЕТРИЧЕСКОГО ПРОФИЛЯ СКВАЖИНЫ
     # -------------------------------------------------
 
     geometry_profile = None
@@ -1241,6 +1368,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 material_designation = None
                 strength_type = None
                 steel_grade = None
+                strength_group = None
 
                 if ("ГОСТ 632" in material_source):
                     diameter_choices = diameter_options
@@ -1382,11 +1510,20 @@ if st.session_state["gtn_active_section"] == "construction":
                 connection_execution = None
 
                 if ("ГОСТ 632" in material_source):
-                    steel_grade = st.selectbox(
+                    strength_group = st.selectbox(
                         "Группа прочности",
                         options=strength_group_options,
                         key=f"{prefix}_steel"
                     )
+                    steel_grade = st.text_input(
+                        "Марка стали по сертификату (если указана)",
+                        key=f"{prefix}_steel_grade_certificate",
+                        help=(
+                            "ГОСТ 632-80 задаёт требования к группе прочности, "
+                            "но не устанавливает единственную марку стали. "
+                            "Укажите марку из сертификата изготовителя; поле можно оставить пустым."
+                        )
+                    ).strip() or None
                     connection_type_display = st.selectbox(
                         "Тип соединения",
                         options=connection_type_options,
@@ -1538,25 +1675,35 @@ if st.session_state["gtn_active_section"] == "construction":
                         steel_grade_options = casing_material_catalog.get_allowed_strength_groups(
                             standard_id, product_type, od_mm, wall_mm
                         )
-                        steel_grade = st.selectbox(
+                        strength_group = st.selectbox(
                             "Группа прочности",
                             options=steel_grade_options,
                             key=f"{prefix}_steel"
                         )
-                        if steel_grade == "N80":
+                        steel_grade = st.text_input(
+                            "Марка стали по сертификату (если указана)",
+                            key=f"{prefix}_steel_grade_certificate",
+                            help=(
+                                "ГОСТ 31446-2017 нормирует химический состав "
+                                "и механические свойства по группе прочности и типу, "
+                                "но не задаёт универсальный список марок стали. "
+                                "Укажите обозначение из документа изготовителя; поле можно оставить пустым."
+                            )
+                        ).strip() or None
+                        if strength_group == "N80":
                             strength_type = st.selectbox(
                                 "Тип группы N80",
                                 options=["1", "Q"],
                                 key=f"{prefix}_strength_type"
                             )
-                        elif steel_grade == "L80":
+                        elif strength_group == "L80":
                             strength_type = st.selectbox(
                                 "Тип группы L80",
                                 options=["1", "9Cr", "13Cr"],
                                 key=f"{prefix}_strength_type"
                             )
                         finish_options = casing_material_catalog.get_allowed_end_finishes(
-                            standard_id, product_type, od_mm, wall_mm, steel_grade
+                            standard_id, product_type, od_mm, wall_mm, strength_group
                         )
                         finish_code = finish_options[0] if finish_options else ""
 
@@ -1631,7 +1778,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             )
                         if weight_kg_m is not None:
                             weight_kg_m *= casing_material_catalog.get_mass_correction_factor(
-                                standard_id, steel_grade, strength_type
+                                standard_id, strength_group, strength_type
                             )
                         mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
                     else:
@@ -2137,11 +2284,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 "material_designation": material_designation,
                 "standard_id": standard_id,
                 "product_type": product_type,
-                "strength_group": (
-                    steel_grade or None
-                    if material_id == "steel" or ("ГОСТ 632" in material_source)
-                    else None
-                ),
+                "strength_group": strength_group,
                 "strength_type": strength_type,
                 "end_finish": catalog_end_finish,
                 "catalog_connection": catalog_connection,
@@ -2364,9 +2507,15 @@ if st.session_state["gtn_active_section"] == "construction":
 
         section_type_key = f"section_type_{filter_id}"
 
-        with st.container(border=True):
-
-            st.markdown(f"### Участок №{i + 1}")
+        with st.expander(
+            (
+                f"Участок №{i + 1} · "
+                f"{SECTION_TYPES.get(filter_item.get('section_type', 'filter'), 'Участок')} · "
+                f"{float(filter_item.get('from_m', 0)):g}–"
+                f"{float(filter_item.get('to_m', 0)):g} м"
+            ),
+            expanded=False
+        ):
 
             # Назначение участка и глубины
             col_type, col_from, col_to = st.columns([1.2, 1, 1])
@@ -2859,12 +3008,17 @@ if st.session_state["gtn_active_section"] == "construction":
                 "ГОСТ 632-80" if pd.isna(standard_id_value) else str(standard_id_value)
             )
             strength_value = (
-                str(row["steel_grade"])
-                if pd.notna(row["steel_grade"])
+                str(row["strength_group"])
+                if pd.notna(row.get("strength_group"))
                 else "—"
             )
             if pd.notna(row.get("strength_type")):
                 strength_value += " " + str(row.get("strength_type"))
+            steel_grade_value = (
+                str(row["steel_grade"])
+                if pd.notna(row.get("steel_grade"))
+                else "—"
+            )
 
             execution_value = row.get("end_finish")
             execution_labels = {
@@ -2891,6 +3045,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 "Материал": material_label,
                 "Норматив": standard_label,
                 "Исполнение": execution_label,
+                "Марка стали": steel_grade_value,
                 "Группа прочности": strength_value,
                 "Диаметр, мм": result["od_mm"],
                 "Толщина стенки, мм": result["wall_mm"],
@@ -2970,7 +3125,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
     st.caption(
         "Расчёт геометрического объёма цемента "
-        "в открытом стволе и межтрубном пространстве."
+        "в затрубном и межтрубном пространстве."
     )
 
     st.info(
@@ -3066,7 +3221,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             f'{item["from_m"]:g}–'
                             f'{item["to_m"]:g}'
                         ),
-                        "Открытый ствол, м³": round(
+                        "Затрубное пространство, м³": round(
                             item["open_hole_volume_m3"], 3
                         ),
                         "Межтрубное пространство, м³": round(
@@ -3140,7 +3295,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
                 with metric2:
                     st.metric(
-                        "Открытый ствол",
+                        "Затрубное пространство",
                         f"{total_open_volume:.3f} м³"
                     )
 
@@ -6903,6 +7058,19 @@ if st.session_state["gtn_active_section"] == "geology":
                 project_data["wellhead_x"] = wellhead_x
                 project_data["wellhead_y"] = wellhead_y
                 project_data["coordinate_system"] = coordinate_system
+                for coordinate_key in (
+                    "geographic_latitude_decimal",
+                    "geographic_longitude_decimal",
+                    "geographic_latitude_dms",
+                    "geographic_longitude_dms",
+                ):
+                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
+                for coordinate_key in (
+                    "geographic_latitude_degrees", "geographic_latitude_minutes", "geographic_latitude_seconds",
+                    "geographic_longitude_degrees", "geographic_longitude_minutes", "geographic_longitude_seconds",
+                    "geographic_latitude_direction", "geographic_longitude_direction",
+                ):
+                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
 
                 project_json = json.dumps(
                     project_data,
@@ -7035,7 +7203,20 @@ if st.session_state["gtn_active_section"] == "geology":
                         "coordinate_system": project_data.get(
                             "coordinate_system",
                             ""
-                        )
+                        ),
+
+                        "geographic_latitude_decimal": project_data.get("geographic_latitude_decimal", ""),
+                        "geographic_longitude_decimal": project_data.get("geographic_longitude_decimal", ""),
+                        "geographic_latitude_dms": project_data.get("geographic_latitude_dms", ""),
+                        "geographic_longitude_dms": project_data.get("geographic_longitude_dms", ""),
+                        "geographic_latitude_degrees": project_data.get("geographic_latitude_degrees", ""),
+                        "geographic_latitude_minutes": project_data.get("geographic_latitude_minutes", ""),
+                        "geographic_latitude_seconds": project_data.get("geographic_latitude_seconds", ""),
+                        "geographic_longitude_degrees": project_data.get("geographic_longitude_degrees", ""),
+                        "geographic_longitude_minutes": project_data.get("geographic_longitude_minutes", ""),
+                        "geographic_longitude_seconds": project_data.get("geographic_longitude_seconds", ""),
+                        "geographic_latitude_direction": project_data.get("geographic_latitude_direction", "N"),
+                        "geographic_longitude_direction": project_data.get("geographic_longitude_direction", "E")
 
                     }
 
