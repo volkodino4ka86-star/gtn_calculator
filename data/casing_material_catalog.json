@@ -5054,7 +5054,14 @@
           "effective_from": "2023-09-11",
           "official_url": "https://protect.gost.ru/gost/changesdetails/47f09429-3213-4e3d-864c-7f0979dc7885"
         }
-      ]
+      ],
+      "martensitic_mass_correction": {
+        "applies_to": [
+          "L80_9Cr",
+          "L80_13Cr"
+        ],
+        "factor": 0.989
+      }
     }
   ],
   "materials": [
