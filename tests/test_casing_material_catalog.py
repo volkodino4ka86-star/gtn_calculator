@@ -58,7 +58,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
     def test_catalog_rows_are_well_formed(self):
         for standard in self.catalog.get_standards():
             for table in standard.get("tables", []):
-                self.assertIn(table["product_type"], {"casing_pipe", "tubing"})
+                self.assertIn(table["product_type"], {"casing_pipe", "tubing", "slotted_filter"})
                 seen = set()
                 for row in table.get("rows", []):
                     self.assertGreater(float(row["od_mm"]), 0)
@@ -74,6 +74,22 @@ class TestCasingMaterialCatalog(unittest.TestCase):
                     if row.get("weight_kg_m") is not None:
                         self.assertGreater(float(row["weight_kg_m"]), 0)
 
+
+
+    def test_upvc_filter_slots_are_catalogued_separately(self):
+        diameters = self.catalog.get_diameters(
+            "gost-r-71495-2024", "slotted_filter"
+        )
+        self.assertIn(42.0, diameters)
+        self.assertIn(195.0, diameters)
+        rows = self.catalog.get_rows(
+            "gost-r-71495-2024", "slotted_filter", 140
+        )
+        self.assertTrue(any(
+            row.get("table_id") == "table-6"
+            and row.get("min_slots_per_plane") == 5
+            for row in rows
+        ))
 
     def test_length_specific_pipe_mass_is_used(self):
         casing = CasingString(
