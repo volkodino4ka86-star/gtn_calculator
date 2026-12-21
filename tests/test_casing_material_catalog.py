@@ -168,7 +168,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         saved = filter_item.to_dict()
         self.assertEqual(saved["catalog_standard_id"], "gost-r-71495-2024")
         self.assertEqual(saved["catalog_table_id"], "table-4")
-        self.assertEqual(saved["catalog_od_mm"], 113.0)
+        self.assertEqual(saved["catalog_od_mm"], 88.0)
         self.assertEqual(saved["slot_width_mm"], 0.75)
         self.assertEqual(saved["effective_area_percent"], 9.1)
 
