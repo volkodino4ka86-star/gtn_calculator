@@ -306,6 +306,7 @@ class Casing:
         self.strength_group = kwargs.get("strength_group", kwargs.get("steel_grade"))
         self.strength_type = kwargs.get("strength_type")
         self.end_finish = kwargs.get("end_finish")
+        self.catalog_connection = kwargs.get("catalog_connection")
         self.mass_basis = kwargs.get("mass_basis")
         self.pipe_mass_by_length_kg = dict(
             kwargs.get("pipe_mass_by_length_kg") or {}
@@ -356,6 +357,7 @@ class Casing:
             "strength_group": self.strength_group,
             "strength_type": self.strength_type,
             "end_finish": self.end_finish,
+            "catalog_connection": self.catalog_connection,
             "mass_basis": self.mass_basis,
             "pipe_mass_by_length_kg": self.pipe_mass_by_length_kg,
             "cement_enabled": self.cement_enabled,
