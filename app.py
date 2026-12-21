@@ -2310,7 +2310,7 @@ if st.session_state["gtn_active_section"] == "construction":
                     st.markdown("**Нормативные параметры щелевого фильтра**")
                     catalog_options = [
                         "Не использовать нормативный каталог",
-                        "НПВХ — ГОСТ Р 71495-2024"
+                        "НПВХ / НПВХ-М — ГОСТ Р 71495-2024"
                     ]
                     catalog_key = f"{prefix}_catalog_source"
                     if catalog_key not in st.session_state:
