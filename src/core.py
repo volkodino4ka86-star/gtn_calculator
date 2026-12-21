@@ -301,17 +301,26 @@ class Casing:
         self.wall_mm = float(kwargs["wall_mm"])
 
         # Нормативная идентификация трубы; legacy-проекты могут не содержать эти поля.
-        self.material_id = kwargs.get("material_id")
-        self.material_designation = kwargs.get("material_designation")
-        self.standard_id = kwargs.get("standard_id")
-        self.product_type = kwargs.get("product_type")
-        self.strength_group = kwargs.get("strength_group", kwargs.get("steel_grade"))
-        self.strength_type = kwargs.get("strength_type")
-        self.end_finish = kwargs.get("end_finish")
-        self.catalog_connection = kwargs.get("catalog_connection")
-        self.mass_basis = kwargs.get("mass_basis")
-        self.pipe_mass_by_length_kg = dict(
-            kwargs.get("pipe_mass_by_length_kg") or {}
+        def optional_value(key, default=None):
+            value = kwargs.get(key, default)
+            if isinstance(value, float) and math.isnan(value):
+                return default
+            return value
+
+        self.material_id = optional_value("material_id")
+        self.material_designation = optional_value("material_designation")
+        self.standard_id = optional_value("standard_id")
+        self.product_type = optional_value("product_type")
+        self.strength_group = optional_value(
+            "strength_group", optional_value("steel_grade")
+        )
+        self.strength_type = optional_value("strength_type")
+        self.end_finish = optional_value("end_finish")
+        self.catalog_connection = optional_value("catalog_connection")
+        self.mass_basis = optional_value("mass_basis")
+        pipe_mass_data = optional_value("pipe_mass_by_length_kg", {})
+        self.pipe_mass_by_length_kg = (
+            dict(pipe_mass_data) if isinstance(pipe_mass_data, dict) else {}
         )
 
         self.cement_enabled = bool(
