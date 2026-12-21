@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from core import CasingMaterialCatalog
+from core import CasingMaterialCatalog, CasingString, CasingWeightCalculator
 
 
 
@@ -73,6 +73,26 @@ class TestCasingMaterialCatalog(unittest.TestCase):
                         self.assertGreater(float(mass), 0)
                     if row.get("weight_kg_m") is not None:
                         self.assertGreater(float(row["weight_kg_m"]), 0)
+
+
+    def test_length_specific_pipe_mass_is_used(self):
+        casing = CasingString(
+            casing_type="НПВХ",
+            od_mm=113,
+            wall_mm=5.0,
+            bit_mm=None,
+            depth_m=2.5,
+            connection_type="couplingless",
+            pipe_lengths=[1.0, 2.0],
+            weight_kg_m=0.9,
+            pipe_mass_by_length_kg={1.0: 0.7, 2.0: 1.5}
+        )
+        result = CasingWeightCalculator(casing).calculate(
+            distribution="longest"
+        )
+        self.assertEqual(result["pipe_layout_m"], [2.0, 0.5])
+        self.assertAlmostEqual(result["pipe_mass_kg"], 1.9, places=1)
+        self.assertEqual(result["coupling_count"], 0)
 
     def test_unavailable_combination_returns_no_strength_groups(self):
         self.assertEqual(
