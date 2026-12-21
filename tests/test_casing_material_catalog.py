@@ -39,6 +39,16 @@ class TestCasingMaterialCatalog(unittest.TestCase):
                  if row["wall_mm"] == 16.1),
             195.6
         )
+        self.assertEqual(
+            next(row["weight_kg_m"] for row in diameters["351"]
+                 if row["wall_mm"] == 10.0),
+            81.4
+        )
+        self.assertEqual(
+            next(row["weight_kg_m"] for row in diameters["508"]
+                 if row["wall_mm"] == 12.7),
+            153.1
+        )
 
 
     @classmethod
