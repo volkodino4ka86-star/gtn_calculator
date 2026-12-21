@@ -2257,6 +2257,15 @@ if st.session_state["gtn_active_section"] == "construction":
             selected_types = []
             perforation_method = "none"
             installation_method = ""
+            catalog_standard_id = None
+            catalog_table_id = None
+            catalog_od_mm = None
+            catalog_wall_mm = None
+            slot_width_mm = None
+            min_flow_section_mm2 = None
+            min_slots_per_plane = None
+            total_slot_length_mm = None
+            effective_area_percent = None
 
             if section_type == "filter":
 
@@ -2296,6 +2305,173 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"filter_installation_{filter_id}",
                     placeholder="Например: перфорация после спуска колонны"
                 )
+
+                if "slotted" in selected_types:
+                    st.markdown("**Нормативные параметры щелевого фильтра**")
+                    catalog_options = [
+                        "Не использовать нормативный каталог",
+                        "НПВХ — ГОСТ Р 71495-2024"
+                    ]
+                    catalog_key = f"{prefix}_catalog_source"
+                    if catalog_key not in st.session_state:
+                        st.session_state[catalog_key] = (
+                            catalog_options[1]
+                            if filter_item.get("catalog_standard_id") == "gost-r-71495-2024"
+                            else catalog_options[0]
+                        )
+                    catalog_choice = st.selectbox(
+                        "Материал и норматив",
+                        options=catalog_options,
+                        key=catalog_key
+                    )
+
+                    if catalog_choice == catalog_options[1]:
+                        catalog_standard_id = "gost-r-71495-2024"
+                        thread_tables = {
+                            "Трубная резьба R/Rp": "table-2",
+                            "Трапецеидальная резьба TR": "table-4",
+                            "Упорная коническая резьба K": "table-6"
+                        }
+                        saved_table = filter_item.get("catalog_table_id")
+                        saved_thread = next(
+                            (
+                                label for label, table_id in thread_tables.items()
+                                if table_id == saved_table
+                            ),
+                            next(iter(thread_tables))
+                        )
+                        thread_key = f"{prefix}_catalog_thread"
+                        if thread_key not in st.session_state:
+                            st.session_state[thread_key] = saved_thread
+                        thread_label = st.selectbox(
+                            "Резьбовое исполнение",
+                            options=list(thread_tables.keys()),
+                            key=thread_key
+                        )
+                        catalog_table_id = thread_tables[thread_label]
+
+                        table_rows = casing_material_catalog.get_rows(
+                            catalog_standard_id,
+                            "slotted_filter",
+                            table_id=catalog_table_id
+                        )
+                        table_rows = [
+                            row for row in table_rows
+                            if any(
+                                value is not None
+                                for value in row.get("effective_area_by_slot_width_percent", [])
+                            )
+                        ]
+                        diameter_options = sorted({
+                            float(row["od_mm"]) for row in table_rows
+                        })
+
+                        if not diameter_options:
+                            st.warning(
+                                "Для выбранной резьбы нет типоразмеров "
+                                "с опубликованной эффективной площадью щелей."
+                            )
+                            catalog_standard_id = None
+                            catalog_table_id = None
+                        else:
+                            od_key = f"{prefix}_catalog_od_{catalog_table_id}"
+                            if od_key not in st.session_state:
+                                saved_od = filter_item.get("catalog_od_mm")
+                                st.session_state[od_key] = (
+                                    float(saved_od)
+                                    if saved_od is not None and float(saved_od) in diameter_options
+                                    else diameter_options[0]
+                                )
+                            catalog_od_mm = st.selectbox(
+                                "Наружный диаметр фильтра, мм",
+                                options=diameter_options,
+                                format_func=lambda value: f"{value:g} мм",
+                                key=od_key
+                            )
+
+                            matching_diameter_rows = [
+                                row for row in table_rows
+                                if float(row["od_mm"]) == float(catalog_od_mm)
+                            ]
+                            wall_options = sorted({
+                                float(row["wall_mm"])
+                                for row in matching_diameter_rows
+                            })
+                            wall_key = (
+                                f"{prefix}_catalog_wall_{catalog_table_id}_"
+                                f"{catalog_od_mm:g}"
+                            )
+                            if wall_key not in st.session_state:
+                                saved_wall = filter_item.get("catalog_wall_mm")
+                                st.session_state[wall_key] = (
+                                    float(saved_wall)
+                                    if saved_wall is not None and float(saved_wall) in wall_options
+                                    else wall_options[0]
+                                )
+                            catalog_wall_mm = st.selectbox(
+                                "Толщина стенки фильтра, мм",
+                                options=wall_options,
+                                format_func=lambda value: f"{value:g} мм",
+                                key=wall_key
+                            )
+
+                            selected_row = next(
+                                row for row in matching_diameter_rows
+                                if float(row["wall_mm"]) == float(catalog_wall_mm)
+                            )
+                            slot_options = [
+                                (float(width), float(area))
+                                for width, area in zip(
+                                    selected_row.get("slot_width_mm", []),
+                                    selected_row.get("effective_area_by_slot_width_percent", [])
+                                )
+                                if area is not None
+                            ]
+                            slot_width_options = [item[0] for item in slot_options]
+                            slot_key = (
+                                f"{prefix}_catalog_slot_{catalog_table_id}_"
+                                f"{catalog_od_mm:g}_{catalog_wall_mm:g}"
+                            )
+                            if slot_key not in st.session_state:
+                                saved_slot = filter_item.get("slot_width_mm")
+                                st.session_state[slot_key] = (
+                                    float(saved_slot)
+                                    if saved_slot is not None and float(saved_slot) in slot_width_options
+                                    else slot_width_options[0]
+                                )
+                            slot_width_mm = st.selectbox(
+                                "Ширина щели, мм",
+                                options=slot_width_options,
+                                format_func=lambda value: f"{value:g} мм",
+                                key=slot_key
+                            )
+                            effective_area_percent = next(
+                                area for width, area in slot_options
+                                if width == float(slot_width_mm)
+                            )
+                            min_flow_section_mm2 = float(
+                                selected_row["min_flow_section_mm2"]
+                            )
+                            min_slots_per_plane = int(
+                                selected_row["min_slots_per_plane"]
+                            )
+                            total_slot_length_mm = (
+                                float(selected_row["total_slot_length_mm"])
+                                if selected_row.get("total_slot_length_mm") is not None
+                                else None
+                            )
+                            slot_length_label = (
+                                f"{total_slot_length_mm:g} мм"
+                                if total_slot_length_mm is not None
+                                else "не указана в таблице"
+                            )
+                            st.caption(
+                                f"По ГОСТ: минимальное проходное сечение — "
+                                f"{min_flow_section_mm2:g} мм²; минимум щелей "
+                                f"в одной плоскости — {min_slots_per_plane}; "
+                                f"суммарная длина щелей — {slot_length_label}; "
+                                f"эффективная площадь — {effective_area_percent:g}%."
+                            )
 
             else:
                 st.info(
@@ -2341,7 +2517,16 @@ if st.session_state["gtn_active_section"] == "construction":
                 "to_m": to_m,
                 "perforation_method": perforation_method,
                 "installation_method": installation_method,
-                "description": description
+                "description": description,
+                "catalog_standard_id": catalog_standard_id,
+                "catalog_table_id": catalog_table_id,
+                "catalog_od_mm": catalog_od_mm,
+                "catalog_wall_mm": catalog_wall_mm,
+                "slot_width_mm": slot_width_mm,
+                "min_flow_section_mm2": min_flow_section_mm2,
+                "min_slots_per_plane": min_slots_per_plane,
+                "total_slot_length_mm": total_slot_length_mm,
+                "effective_area_percent": effective_area_percent
             })
 
     # Сохраняем актуальные значения
