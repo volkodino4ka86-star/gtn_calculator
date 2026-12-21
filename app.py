@@ -955,78 +955,7 @@ if st.session_state["gtn_active_section"] == "construction":
     """, unsafe_allow_html=True)
 
     # -------------------------------------------------
-    # ЕДИНЫЙ ГЕОМЕТРИЧЕСКИЙ ПРОФИЛЬ СКВАЖИНЫ
-    # -------------------------------------------------
-
-    geometry_profile = None
-
-    valid_geometry_drilling = [
-        item
-        for item in drilling_results
-        if (
-            item.get("bit_mm") is not None
-            and item["to_m"] > item["from_m"]
-            and item["to_m"] <= float(total_depth)
-        )
-    ]
-
-    if (
-        drilling_results
-        and len(valid_geometry_drilling) == len(drilling_results)
-    ):
-
-        project_operations = [
-            ProjectOperation(
-                id=str(item["id"]),
-                sequence=index + 1,
-                operation_type="drilling",
-                from_m=float(item["from_m"]),
-                to_m=float(item["to_m"]),
-                tool_type="bit",
-                tool_diameter_mm=float(item["bit_mm"])
-            )
-            for index, item in enumerate(valid_geometry_drilling)
-        ]
-
-        try:
-
-            geometry_profile = build_project_geometry_profile(
-                project_operations
-            )
-
-            st.success(
-                "Геометрический профиль скважины сформирован."
-            )
-
-            geometry_df = pd.DataFrame(
-                geometry_profile
-            ).rename(columns={
-                "from_m": "Начало, м",
-                "to_m": "Конец, м",
-                "diameter_mm": "Диаметр ствола, мм"
-            })
-
-            st.dataframe(
-                geometry_df,
-                use_container_width=True,
-                hide_index=True
-            )
-
-        except ValueError as e:
-
-            st.error(
-                f"Ошибка проектной геометрии: {e}"
-            )
-
-    else:
-
-        st.info(
-            "Для построения геометрического профиля "
-            "необходимо заполнить все интервалы бурения."
-        )
-
-    # -------------------------------------------------
-    # ПРОВЕРКА ПРОЕКТНОЙ ГЕОМЕТРИИ СКВАЖИНЫ
+    # ЕДИНЫЙ РАСЧЁТ И ПРОВЕРКА ГЕОМЕТРИЧЕСКОГО ПРОФИЛЯ СКВАЖИНЫ
     # -------------------------------------------------
 
     geometry_profile = None
@@ -2364,9 +2293,15 @@ if st.session_state["gtn_active_section"] == "construction":
 
         section_type_key = f"section_type_{filter_id}"
 
-        with st.container(border=True):
-
-            st.markdown(f"### Участок №{i + 1}")
+        with st.expander(
+            (
+                f"Участок №{i + 1} · "
+                f"{SECTION_TYPES.get(filter_item.get('section_type', 'filter'), 'Участок')} · "
+                f"{float(filter_item.get('from_m', 0)):g}–"
+                f"{float(filter_item.get('to_m', 0)):g} м"
+            ),
+            expanded=False
+        ):
 
             # Назначение участка и глубины
             col_type, col_from, col_to = st.columns([1.2, 1, 1])
@@ -2970,7 +2905,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
     st.caption(
         "Расчёт геометрического объёма цемента "
-        "в открытом стволе и межтрубном пространстве."
+        "в затрубном и межтрубном пространстве."
     )
 
     st.info(
@@ -3066,7 +3001,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             f'{item["from_m"]:g}–'
                             f'{item["to_m"]:g}'
                         ),
-                        "Открытый ствол, м³": round(
+                        "Затрубное пространство, м³": round(
                             item["open_hole_volume_m3"], 3
                         ),
                         "Межтрубное пространство, м³": round(
@@ -3140,7 +3075,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
                 with metric2:
                     st.metric(
-                        "Открытый ствол",
+                        "Затрубное пространство",
                         f"{total_open_volume:.3f} м³"
                     )
 
