@@ -1,0 +1,86 @@
+import json
+import unittest
+from pathlib import Path
+
+from core import CasingMaterialCatalog
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TestCasingMaterialCatalog(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = CasingMaterialCatalog.load(
+            ROOT / "data" / "casing_material_catalog.json"
+        )
+
+    def test_expected_standards_are_available(self):
+        standards = {item["id"] for item in self.catalog.get_standards()}
+        self.assertIn("gost-r-71495-2024", standards)
+        self.assertIn("gost-31446-2017", standards)
+
+    def test_upvc_casing_dimensions_and_mass_basis(self):
+        diameters = self.catalog.get_diameters(
+            "gost-r-71495-2024", "casing_pipe"
+        )
+        self.assertIn(113.0, diameters)
+        walls = self.catalog.get_wall_thicknesses(
+            "gost-r-71495-2024", "casing_pipe", 113
+        )
+        self.assertIn(5.0, walls)
+        options = self.catalog.get_mass_options(
+            "gost-r-71495-2024", "casing_pipe", 113, 5.0
+        )
+        self.assertTrue(any(item.get("length_mm") == 4000 for item in options))
+
+    def test_steel_casing_strength_and_end_finish_are_linked(self):
+        groups = self.catalog.get_allowed_strength_groups(
+            "gost-31446-2017", "casing_pipe", 168.28, 8.94
+        )
+        self.assertIn("J55", groups)
+        finishes = self.catalog.get_allowed_end_finishes(
+            "gost-31446-2017", "casing_pipe", 168.28, 8.94, "J55"
+        )
+        self.assertIn("PSLBMT", finishes)
+
+    def test_steel_tubing_mass_is_selected_by_connection(self):
+        options = self.catalog.get_mass_options(
+            "gost-31446-2017", "tubing", 73.02, 5.51
+        )
+        self.assertTrue(any(
+            item.get("connection") == "EU" and item["value"] == 9.67
+            for item in options
+        ))
+
+    def test_catalog_rows_are_well_formed(self):
+        for standard in self.catalog.get_standards():
+            for table in standard.get("tables", []):
+                self.assertIn(table["product_type"], {"casing_pipe", "tubing"})
+                seen = set()
+                for row in table.get("rows", []):
+                    self.assertGreater(float(row["od_mm"]), 0)
+                    self.assertGreater(float(row["wall_mm"]), 0)
+                    self.assertLess(float(row["wall_mm"]) * 2, float(row["od_mm"]))
+                    key = (float(row["od_mm"]), float(row["wall_mm"]))
+                    self.assertNotIn(key, seen)
+                    seen.add(key)
+                    for finish in row.get("end_finish_by_strength", {}).values():
+                        self.assertTrue(finish and finish != "-")
+                    for mass in row.get("connection_masses_kg_m", {}).values():
+                        self.assertGreater(float(mass), 0)
+                    if row.get("weight_kg_m") is not None:
+                        self.assertGreater(float(row["weight_kg_m"]), 0)
+
+    def test_unavailable_combination_returns_no_strength_groups(self):
+        self.assertEqual(
+            self.catalog.get_allowed_strength_groups(
+                "gost-31446-2017", "casing_pipe", 168.28, 7.0
+            ),
+            []
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
