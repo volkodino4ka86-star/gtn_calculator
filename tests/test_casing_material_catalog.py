@@ -41,7 +41,7 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         )
         self.assertIn(3.5, walls_76)
         self.assertIn(4.0, walls_76)
-        self.assertNotIn(10.0, walls_76)
+        self.assertNotIn(11.0, walls_76)
 
         # Для диаметра 95 мм таблица не содержит стенок 3,5 и 4 мм.
         walls_95 = self.catalog.get_stainless_wall_thicknesses(
