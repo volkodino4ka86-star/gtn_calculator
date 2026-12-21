@@ -567,23 +567,23 @@ with geo_col2:
     st.caption("Широта")
     lat_d, lat_m, lat_s, lat_dir = st.columns([1.2, 1, 1.2, 0.9])
     with lat_d:
-        st.text_input("Градусы °", placeholder="55", key="geographic_latitude_degrees")
+        st.text_input("°", placeholder="55", key="geographic_latitude_degrees")
     with lat_m:
-        st.text_input("Минуты ′", placeholder="45", key="geographic_latitude_minutes")
+        st.text_input("′", placeholder="45", key="geographic_latitude_minutes")
     with lat_s:
-        st.text_input("Секунды ″", placeholder="21.00", key="geographic_latitude_seconds")
+        st.text_input("″", placeholder="21.00", key="geographic_latitude_seconds")
     with lat_dir:
-        st.selectbox("Направление", ["N", "S"], key="geographic_latitude_direction")
+        st.selectbox("N/S", ["N", "S"], key="geographic_latitude_direction")
     st.caption("Долгота")
     lon_d, lon_m, lon_s, lon_dir = st.columns([1.2, 1, 1.2, 0.9])
     with lon_d:
-        st.text_input("Градусы °", placeholder="37", key="geographic_longitude_degrees")
+        st.text_input("°", placeholder="37", key="geographic_longitude_degrees")
     with lon_m:
-        st.text_input("Минуты ′", placeholder="37", key="geographic_longitude_minutes")
+        st.text_input("′", placeholder="37", key="geographic_longitude_minutes")
     with lon_s:
-        st.text_input("Секунды ″", placeholder="02.00", key="geographic_longitude_seconds")
+        st.text_input("″", placeholder="02.00", key="geographic_longitude_seconds")
     with lon_dir:
-        st.selectbox("Направление", ["E", "W"], key="geographic_longitude_direction")
+        st.selectbox("E/W", ["E", "W"], key="geographic_longitude_direction")
     st.button("Градусы, минуты, секунды → десятичные", key="convert_dms_to_decimal", on_click=convert_dms_to_decimal)
 
 if st.session_state.get("coordinate_conversion_error"):
