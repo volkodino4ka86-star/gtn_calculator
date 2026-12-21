@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from core import Casing, CasingMaterialCatalog, CasingString, CasingWeightCalculator
+from core import Casing, CasingMaterialCatalog, CasingString, CasingWeightCalculator, WellFilter
 
 
 
@@ -149,6 +149,38 @@ class TestCasingMaterialCatalog(unittest.TestCase):
             row["end_finish_by_strength"]["J55"],
             "PSLBMT"
         )
+
+    def test_upvc_slotted_filter_catalog_fields_round_trip(self):
+        filter_item = WellFilter(
+            filter_types=["slotted"],
+            from_m=100,
+            to_m=120,
+            catalog_standard_id="gost-r-71495-2024",
+            catalog_table_id="table-4",
+            catalog_od_mm=113,
+            catalog_wall_mm=5,
+            slot_width_mm=0.75,
+            min_flow_section_mm2=97,
+            min_slots_per_plane=5,
+            total_slot_length_mm=216,
+            effective_area_percent=9.1
+        )
+        saved = filter_item.to_dict()
+        self.assertEqual(saved["catalog_standard_id"], "gost-r-71495-2024")
+        self.assertEqual(saved["catalog_table_id"], "table-4")
+        self.assertEqual(saved["catalog_od_mm"], 113.0)
+        self.assertEqual(saved["slot_width_mm"], 0.75)
+        self.assertEqual(saved["effective_area_percent"], 9.1)
+
+    def test_legacy_filter_without_catalog_remains_compatible(self):
+        filter_item = WellFilter(
+            filter_types=["screen"],
+            from_m=100,
+            to_m=120
+        )
+        saved = filter_item.to_dict()
+        self.assertIsNone(saved["catalog_standard_id"])
+        self.assertIsNone(saved["catalog_od_mm"])
 
     def test_upvc_thread_table_limits_diameter_choices(self):
         pipe_thread = self.catalog.get_diameters(
