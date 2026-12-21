@@ -1297,7 +1297,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         catalog_table_id = thread_tables[catalog_thread_label]
 
                     diameter_choices = casing_material_catalog.get_diameters(
-                        standard_id, product_type
+                        standard_id, product_type, catalog_table_id
                     )
                     od_mm = st.selectbox(
                         "Наружный диаметр, мм",
