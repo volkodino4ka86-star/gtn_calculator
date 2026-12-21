@@ -1303,9 +1303,12 @@ if st.session_state["gtn_active_section"] == "construction":
                         product_type = "casing_pipe"
 
                     if material_id == "stainless_steel":
-                        diameter_choices = casing_material_catalog.get_standard(
-                            standard_id
-                        ).get("nominal_od_mm", [])
+                        diameter_choices = sorted({
+                            float(item["od_mm"])
+                            for item in casing_material_catalog.get_stainless_pairs(
+                                standard_id
+                            )
+                        })
                     else:
                         diameter_choices = casing_material_catalog.get_diameters(
                             standard_id, product_type, catalog_table_id
@@ -1342,13 +1345,9 @@ if st.session_state["gtn_active_section"] == "construction":
                     for item in pipe_options
                 ]
             elif material_id == "stainless_steel":
-                wall_options = [
-                    wall
-                    for wall in casing_material_catalog.get_standard(
-                        standard_id
-                    ).get("nominal_wall_mm", [])
-                    if float(wall) * 2 < float(od_mm)
-                ]
+                wall_options = casing_material_catalog.get_stainless_wall_thicknesses(
+                    standard_id, od_mm
+                )
             else:
                 wall_options = casing_material_catalog.get_wall_thicknesses(
                     standard_id, product_type, od_mm, catalog_table_id
@@ -1412,7 +1411,9 @@ if st.session_state["gtn_active_section"] == "construction":
                         stainless_standard = casing_material_catalog.get_standard(
                             standard_id
                         )
-                        grade_options = stainless_standard.get("steel_grades", [])
+                        grade_options = casing_material_catalog.get_stainless_grades(
+                            standard_id, od_mm, wall_mm
+                        )
                         grade_by_name = {
                             item["designation"]: item
                             for item in grade_options
@@ -1435,6 +1436,29 @@ if st.session_state["gtn_active_section"] == "construction":
                             "ГОСТ 9940-81: расчётная масса по геометрии "
                             "и плотности выбранной марки стали"
                         )
+                        selected_pair = next(
+                            (
+                                item for item in casing_material_catalog.get_stainless_pairs(
+                                    standard_id, od_mm
+                                )
+                                if math.isclose(
+                                    float(item["wall_mm"]),
+                                    float(wall_mm),
+                                    abs_tol=0.001
+                                )
+                            ),
+                            None
+                        )
+                        if selected_pair:
+                            st.caption(
+                                "Максимальная мерная длина по таблице 1: "
+                                f"{selected_pair['max_measured_length_m']:g} м."
+                            )
+                            if selected_pair.get("availability_status") == "after_equipment_mastering":
+                                st.warning(
+                                    "Стандарт отмечает этот типоразмер как подлежащий "
+                                    "изготовлению после освоения оборудования."
+                                )
                         connection_type_options_stainless = [
                             "Резьбовое",
                             "Муфтовое",
