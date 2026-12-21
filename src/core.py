@@ -121,7 +121,7 @@ class CasingMaterialCatalog:
         return tables
 
     def get_stainless_pairs(self, standard_id, od_mm=None):
-        """Точные пары наружного диаметра и стенки из таблицы 1 ГОСТ 9940-81."""
+        """Точные пары наружного диаметра и стенки из таблицы 1 выбранного стандарта."""
         standard = self.get_standard(standard_id)
         pairs = standard.get("allowed_pairs", [])
         if od_mm is not None:
@@ -140,7 +140,7 @@ class CasingMaterialCatalog:
         })
 
     def get_stainless_grades(self, standard_id, od_mm, wall_mm):
-        """Марки стали с учётом ограничений по диаметру из примечания таблицы 1."""
+        """Марки стали с учётом возможных ограничений выбранного стандарта."""
         standard = self.get_standard(standard_id)
         limits = {
             item["designation"]: item
