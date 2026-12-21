@@ -157,12 +157,12 @@ class TestCasingMaterialCatalog(unittest.TestCase):
             to_m=120,
             catalog_standard_id="gost-r-71495-2024",
             catalog_table_id="table-4",
-            catalog_od_mm=113,
-            catalog_wall_mm=5,
+            catalog_od_mm=88,
+            catalog_wall_mm=4,
             slot_width_mm=0.75,
-            min_flow_section_mm2=97,
-            min_slots_per_plane=5,
-            total_slot_length_mm=216,
+            min_flow_section_mm2=78,
+            min_slots_per_plane=3,
+            total_slot_length_mm=168,
             effective_area_percent=9.1
         )
         saved = filter_item.to_dict()
@@ -171,6 +171,71 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         self.assertEqual(saved["catalog_od_mm"], 113.0)
         self.assertEqual(saved["slot_width_mm"], 0.75)
         self.assertEqual(saved["effective_area_percent"], 9.1)
+
+    def test_upvc_filter_area_values_follow_explicit_cells_and_ditto_marks(self):
+        table2 = self.catalog.get_rows(
+            "gost-r-71495-2024", "slotted_filter", table_id="table-2"
+        )
+        row_48 = next(
+            row for row in table2
+            if float(row["od_mm"]) == 48 and float(row["wall_mm"]) == 3.5
+        )
+        self.assertTrue(all(
+            value is None
+            for value in row_48["effective_area_by_slot_width_percent"]
+        ))
+        self.assertEqual(row_48["unavailable_slot_width_mm"], [])
+
+        table4 = self.catalog.get_rows(
+            "gost-r-71495-2024", "slotted_filter", table_id="table-4"
+        )
+        row_90 = next(
+            row for row in table4
+            if float(row["od_mm"]) == 90 and float(row["wall_mm"]) == 4
+        )
+        self.assertTrue(all(
+            value is None
+            for value in row_90["effective_area_by_slot_width_percent"]
+        ))
+        row_140 = next(
+            row for row in table4
+            if float(row["od_mm"]) == 140 and float(row["wall_mm"]) == 5.5
+        )
+        self.assertEqual(row_140["unavailable_slot_width_mm"], [0.2])
+        self.assertEqual(
+            row_140["effective_area_by_slot_width_percent"],
+            [None, 4.7, 5.6, 8.2, 8.5, 8.8, 11.0, 13.5]
+        )
+
+        table6 = self.catalog.get_rows(
+            "gost-r-71495-2024", "slotted_filter", table_id="table-6"
+        )
+        row_195 = next(
+            row for row in table6
+            if float(row["od_mm"]) == 195 and float(row["wall_mm"]) == 14
+        )
+        self.assertEqual(
+            row_195["effective_area_by_slot_width_percent"],
+            [None, None, None, 8.3, 8.5, 8.8, 11.0, 13.5]
+        )
+        self.assertEqual(row_195["unavailable_slot_width_mm"], [0.2, 0.3, 0.5])
+
+    def test_upvc_filter_with_unpublished_area_remains_valid(self):
+        filter_item = WellFilter(
+            filter_types=["slotted"],
+            from_m=100,
+            to_m=120,
+            catalog_standard_id="gost-r-71495-2024",
+            catalog_table_id="table-2",
+            catalog_od_mm=48,
+            catalog_wall_mm=3.5,
+            slot_width_mm=0.75,
+            min_flow_section_mm2=39,
+            min_slots_per_plane=3,
+            total_slot_length_mm=85,
+            effective_area_percent=None
+        )
+        self.assertIsNone(filter_item.to_dict()["effective_area_percent"])
 
     def test_legacy_filter_without_catalog_remains_compatible(self):
         filter_item = WellFilter(
