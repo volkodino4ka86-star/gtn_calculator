@@ -739,7 +739,16 @@ class WellFilter:
         installation_method="",
         description="",
         section_type="filter",
-        id=None
+        id=None,
+        catalog_standard_id=None,
+        catalog_table_id=None,
+        catalog_od_mm=None,
+        catalog_wall_mm=None,
+        slot_width_mm=None,
+        min_flow_section_mm2=None,
+        min_slots_per_plane=None,
+        total_slot_length_mm=None,
+        effective_area_percent=None
     ):
 
         if isinstance(filter_types, str):
@@ -764,6 +773,25 @@ class WellFilter:
         )
 
         self.description = str(description)
+
+        # Optional normative data for a slotted filter; absent in legacy projects.
+        self.catalog_standard_id = catalog_standard_id
+        self.catalog_table_id = catalog_table_id
+        self.catalog_od_mm = float(catalog_od_mm) if catalog_od_mm is not None else None
+        self.catalog_wall_mm = float(catalog_wall_mm) if catalog_wall_mm is not None else None
+        self.slot_width_mm = float(slot_width_mm) if slot_width_mm is not None else None
+        self.min_flow_section_mm2 = (
+            float(min_flow_section_mm2) if min_flow_section_mm2 is not None else None
+        )
+        self.min_slots_per_plane = (
+            int(min_slots_per_plane) if min_slots_per_plane is not None else None
+        )
+        self.total_slot_length_mm = (
+            float(total_slot_length_mm) if total_slot_length_mm is not None else None
+        )
+        self.effective_area_percent = (
+            float(effective_area_percent) if effective_area_percent is not None else None
+        )
 
         self._validate()
 
@@ -823,6 +851,23 @@ class WellFilter:
                 "Неизвестный способ перфорации."
             )
 
+        if self.catalog_standard_id is not None:
+            if self.catalog_standard_id != "gost-r-71495-2024":
+                raise ValueError("Неизвестный нормативный каталог фильтра.")
+            if self.section_type != "filter" or "slotted" not in self.filter_types:
+                raise ValueError("Нормативные параметры применимы только к щелевому фильтру.")
+            if self.catalog_table_id not in {"table-2", "table-4", "table-6"}:
+                raise ValueError("Неизвестная таблица щелевого фильтра.")
+            catalog_values = (
+                self.catalog_od_mm, self.catalog_wall_mm, self.slot_width_mm,
+                self.min_flow_section_mm2, self.min_slots_per_plane,
+                self.total_slot_length_mm, self.effective_area_percent
+            )
+            if any(value is None for value in catalog_values):
+                raise ValueError("Не заполнены нормативные параметры щелевого фильтра.")
+            if any(value <= 0 for value in catalog_values):
+                raise ValueError("Нормативные параметры щелевого фильтра должны быть положительными.")
+
     @property
     def length(self):
         return self.to_m - self.from_m
@@ -840,7 +885,16 @@ class WellFilter:
             "installation_method": (
                 self.installation_method
             ),
-            "description": self.description
+            "description": self.description,
+            "catalog_standard_id": self.catalog_standard_id,
+            "catalog_table_id": self.catalog_table_id,
+            "catalog_od_mm": self.catalog_od_mm,
+            "catalog_wall_mm": self.catalog_wall_mm,
+            "slot_width_mm": self.slot_width_mm,
+            "min_flow_section_mm2": self.min_flow_section_mm2,
+            "min_slots_per_plane": self.min_slots_per_plane,
+            "total_slot_length_mm": self.total_slot_length_mm,
+            "effective_area_percent": self.effective_area_percent
         }
 
 
@@ -1000,6 +1054,15 @@ class Well:
                 "filter_types": filter_item.filter_types,
                 "from_m": filter_item.from_m,
                 "to_m": filter_item.to_m,
+                "catalog_standard_id": filter_item.catalog_standard_id,
+                "catalog_table_id": filter_item.catalog_table_id,
+                "catalog_od_mm": filter_item.catalog_od_mm,
+                "catalog_wall_mm": filter_item.catalog_wall_mm,
+                "slot_width_mm": filter_item.slot_width_mm,
+                "min_flow_section_mm2": filter_item.min_flow_section_mm2,
+                "min_slots_per_plane": filter_item.min_slots_per_plane,
+                "total_slot_length_mm": filter_item.total_slot_length_mm,
+                "effective_area_percent": filter_item.effective_area_percent,
                 "sections": sections
             })
 
