@@ -1953,10 +1953,20 @@ if st.session_state["gtn_active_section"] == "construction":
             metric_col1, metric_col2 = st.columns(2)
 
             with metric_col1:
+                mass_metric_label = (
+                    "Средняя справочная масса, кг/м"
+                    if pipe_mass_by_length_kg
+                    else "Масса трубы, кг/м"
+                )
                 st.metric(
-                    "Масса трубы, кг/м",
+                    mass_metric_label,
                     f"{weight_kg_m:.2f}" if weight_kg_m is not None else "Нет данных"
                 )
+                if pipe_mass_by_length_kg:
+                    st.caption(
+                        "В расчёте массы учитывается отдельное нормативное значение "
+                        "для каждой выбранной длины трубы."
+                    )
 
             with metric_col2:
                 st.metric(
