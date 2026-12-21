@@ -120,6 +120,49 @@ class CasingMaterialCatalog:
             ]
         return tables
 
+    def get_stainless_pairs(self, standard_id, od_mm=None):
+        """Точные пары наружного диаметра и стенки из таблицы 1 ГОСТ 9940-81."""
+        standard = self.get_standard(standard_id)
+        pairs = standard.get("allowed_pairs", [])
+        if od_mm is not None:
+            pairs = [
+                item for item in pairs
+                if math.isclose(
+                    float(item["od_mm"]), float(od_mm), abs_tol=0.001
+                )
+            ]
+        return [dict(item) for item in pairs]
+
+    def get_stainless_wall_thicknesses(self, standard_id, od_mm):
+        return sorted({
+            float(item["wall_mm"])
+            for item in self.get_stainless_pairs(standard_id, od_mm)
+        })
+
+    def get_stainless_grades(self, standard_id, od_mm, wall_mm):
+        """Марки стали с учётом ограничений по диаметру из примечания таблицы 1."""
+        standard = self.get_standard(standard_id)
+        limits = {
+            item["designation"]: item
+            for item in standard.get("steel_grade_limits", [])
+        }
+        result = []
+        for grade in standard.get("steel_grades", []):
+            limit = limits.get(grade["designation"])
+            if limit:
+                max_od = limit.get("max_od_mm")
+                exceptions = limit.get("exception_pairs", [])
+                exception_matches = any(
+                    math.isclose(float(pair["od_mm"]), float(od_mm), abs_tol=0.001)
+                    and math.isclose(float(pair["wall_mm"]), float(wall_mm), abs_tol=0.001)
+                    for pair in exceptions
+                )
+                if max_od is not None and float(od_mm) > float(max_od) and not exception_matches:
+                    continue
+            result.append(dict(grade))
+        return result
+
+
     def get_diameters(self, standard_id, product_type, table_id=None):
         values = {
             float(row["od_mm"])
