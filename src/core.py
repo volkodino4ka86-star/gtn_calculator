@@ -173,6 +173,14 @@ class CasingMaterialCatalog:
                 finishes.add(value)
         return sorted(finishes)
 
+    def get_mass_correction_factor(self, standard_id, strength_group=None, strength_type=None):
+        standard = self.get_standard(standard_id)
+        correction = standard.get("martensitic_mass_correction", {})
+        designation = f"{strength_group}_{strength_type}" if strength_group and strength_type else None
+        if designation and designation in correction.get("applies_to", []):
+            return float(correction.get("factor", 1.0))
+        return 1.0
+
     def get_mass_options(self, standard_id, product_type, od_mm, wall_mm):
         """Возвращает только явно опубликованные значения массы и их базис."""
         options = []
