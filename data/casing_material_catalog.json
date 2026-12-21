@@ -5236,6 +5236,162 @@
           "13Cr"
         ]
       }
+    },
+    {
+      "id": "gost-9940-81",
+      "designation": "ГОСТ 9940-81",
+      "title": "Трубы бесшовные горячедеформированные из коррозионно-стойкой стали. Технические условия",
+      "material_id": "stainless_steel",
+      "status": "Действует",
+      "effective_from": "1983-01-01",
+      "official_registry_url": "https://protect.gost.ru/",
+      "text_reference_url": "https://normadocs.ru/gost_9940-81",
+      "scope": "Бесшовные горячедеформированные трубы из коррозионно-стойкой стали общего назначения. Стандарт сам по себе не подтверждает пригодность трубы для применения в качестве обсадной колонны водозаборной скважины.",
+      "nominal_od_mm": [
+        57,
+        60,
+        68,
+        73,
+        76,
+        83,
+        89,
+        95,
+        102,
+        108,
+        114,
+        121,
+        127,
+        133,
+        140,
+        146,
+        152,
+        159,
+        168,
+        180,
+        194,
+        219,
+        245,
+        273,
+        325
+      ],
+      "nominal_wall_mm": [
+        3.5,
+        4,
+        4.5,
+        5,
+        5.5,
+        6,
+        6.5,
+        7,
+        7.5,
+        8,
+        8.5,
+        9,
+        9.5,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        22,
+        24,
+        25,
+        26,
+        28,
+        30,
+        32
+      ],
+      "steel_grades": [
+        {
+          "designation": "08Х13",
+          "density_g_cm3": 7.7
+        },
+        {
+          "designation": "08Х17Т",
+          "density_g_cm3": 7.7
+        },
+        {
+          "designation": "12Х13",
+          "density_g_cm3": 7.7
+        },
+        {
+          "designation": "12Х17",
+          "density_g_cm3": 7.7
+        },
+        {
+          "designation": "15Х28",
+          "density_g_cm3": 7.6
+        },
+        {
+          "designation": "15Х25Т",
+          "density_g_cm3": 7.6
+        },
+        {
+          "designation": "04Х18Н10",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "10Х23Н18",
+          "density_g_cm3": 7.95
+        },
+        {
+          "designation": "08Х17Н15М3Т",
+          "density_g_cm3": 8.1
+        },
+        {
+          "designation": "08Х18Н10",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "08Х18Н10Т",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "08Х18Н12Б",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "08Х18Н12Т",
+          "density_g_cm3": 7.95
+        },
+        {
+          "designation": "08Х20Н14С2",
+          "density_g_cm3": 7.7
+        },
+        {
+          "designation": "10Х17Н13М2Т",
+          "density_g_cm3": 8
+        },
+        {
+          "designation": "12Х18Н9",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "12Х18Н10Т",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "12Х18Н12Т",
+          "density_g_cm3": 7.95
+        },
+        {
+          "designation": "17Х18Н9",
+          "density_g_cm3": 7.9
+        },
+        {
+          "designation": "08Х22Н6Т",
+          "density_g_cm3": 7.6
+        }
+      ],
+      "mass_formula": "pi/1000 * (OD_mm - wall_mm) * wall_mm * density_g_cm3",
+      "dimension_selection_note": "Диаметры и толщины выбираются из перечней таблицы 1. Доступность конкретной пары OD×S следует сверять с ячейкой таблицы 1; изготовление размеров, не указанных в таблице, допускается только по согласованию изготовителя и потребителя.",
+      "tables": []
     }
   ],
   "materials": [
