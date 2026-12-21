@@ -1390,16 +1390,11 @@ if st.session_state["gtn_active_section"] == "construction":
                         finish_options = casing_material_catalog.get_allowed_end_finishes(
                             standard_id, product_type, od_mm, wall_mm, steel_grade
                         )
-                        catalog_end_finish = st.selectbox(
-                            "Допустимая отделка концов",
-                            options=finish_options,
-                            key=f"{prefix}_catalog_end_finish"
-                        )
+                        finish_code = finish_options[0] if finish_options else ""
 
                         row_for_mass = matching_catalog_rows[0][1] if matching_catalog_rows else {}
                         if product_type == "tubing":
                             mass_choices = row_for_mass.get("connection_masses_kg_m", {})
-                            finish_code = catalog_end_finish or ""
                             connection_letters = {
                                 "NU": "N",
                                 "EU": "U",
@@ -1411,20 +1406,55 @@ if st.session_state["gtn_active_section"] == "construction":
                                 name for name in mass_choices
                                 if connection_letters.get(name) in finish_code
                             ]
-                            if allowed_mass_connections:
+                            connection_labels = {
+                                "NU": "NU",
+                                "EU": "EU",
+                                "НКТН": "НКТН",
+                                "НКТВ": "НКТВ",
+                                "НКМ": "НКМ"
+                            }
+                            if "P" in finish_code:
+                                connection_labels["Без резьбы"] = "P"
+                            available_connections = allowed_mass_connections + (
+                                ["Без резьбы"] if "P" in finish_code else []
+                            )
+                            if available_connections:
                                 catalog_connection = st.selectbox(
-                                    "Резьбовое соединение",
-                                    options=allowed_mass_connections,
+                                    "Резьбовое исполнение",
+                                    options=available_connections,
                                     key=f"{prefix}_catalog_connection"
                                 )
-                                weight_kg_m = float(mass_choices[catalog_connection])
+                                catalog_end_finish = connection_labels[catalog_connection]
+                                weight_kg_m = (
+                                    float(mass_choices[catalog_connection])
+                                    if catalog_connection in mass_choices
+                                    else None
+                                )
                             else:
                                 weight_kg_m = None
                                 st.warning(
-                                    "Для выбранной группы прочности и отделки концов "
-                                    "не найдено согласованной массы соединения."
+                                    "Для выбранной группы прочности в таблице "
+                                    "нет доступного исполнения соединения."
                                 )
                         else:
+                            casing_finish_labels = {
+                                "P": "Без резьбы",
+                                "S": "SC",
+                                "L": "LC",
+                                "B": "BC",
+                                "M": "ОТТМ",
+                                "T": "ОТТГ"
+                            }
+                            allowed_finish_letters = [
+                                letter for letter in casing_finish_labels
+                                if letter in finish_code
+                            ]
+                            catalog_end_finish = st.selectbox(
+                                "Отделка концов по ГОСТ",
+                                options=allowed_finish_letters,
+                                format_func=lambda value: casing_finish_labels[value],
+                                key=f"{prefix}_catalog_end_finish"
+                            )
                             weight_kg_m = (
                                 float(row_for_mass["weight_kg_m"])
                                 if row_for_mass.get("weight_kg_m") is not None
