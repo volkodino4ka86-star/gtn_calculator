@@ -1322,7 +1322,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 ]
             else:
                 wall_options = casing_material_catalog.get_wall_thicknesses(
-                    standard_id, product_type, od_mm
+                    standard_id, product_type, od_mm, catalog_table_id
                 )
 
             # Правая колонка
@@ -1387,30 +1387,6 @@ if st.session_state["gtn_active_section"] == "construction":
                             options=steel_grade_options,
                             key=f"{prefix}_steel"
                         )
-                        if product_type == "tubing":
-                            row_for_mass = matching_catalog_rows[0][1] if matching_catalog_rows else {}
-                            mass_choices = row_for_mass.get("connection_masses_kg_m", {})
-                            if mass_choices:
-                                catalog_connection = st.selectbox(
-                                    "Резьбовое исполнение",
-                                    options=list(mass_choices.keys()),
-                                    key=f"{prefix}_catalog_connection"
-                                )
-                                weight_kg_m = float(mass_choices[catalog_connection])
-                            else:
-                                weight_kg_m = None
-                        else:
-                            catalog_connection = st.selectbox(
-                                "Резьбовое исполнение",
-                                options=["SC", "LC", "BC", "ОТТМ", "ОТТГ", "Без резьбы"],
-                                key=f"{prefix}_catalog_connection"
-                            )
-                            weight_kg_m = (
-                                float(matching_catalog_rows[0][1]["weight_kg_m"])
-                                if matching_catalog_rows and matching_catalog_rows[0][1].get("weight_kg_m") is not None
-                                else None
-                            )
-
                         finish_options = casing_material_catalog.get_allowed_end_finishes(
                             standard_id, product_type, od_mm, wall_mm, steel_grade
                         )
@@ -1419,6 +1395,41 @@ if st.session_state["gtn_active_section"] == "construction":
                             options=finish_options,
                             key=f"{prefix}_catalog_end_finish"
                         )
+
+                        row_for_mass = matching_catalog_rows[0][1] if matching_catalog_rows else {}
+                        if product_type == "tubing":
+                            mass_choices = row_for_mass.get("connection_masses_kg_m", {})
+                            finish_code = catalog_end_finish or ""
+                            connection_letters = {
+                                "NU": "N",
+                                "EU": "U",
+                                "НКТН": "K",
+                                "НКТВ": "H",
+                                "НКМ": "C"
+                            }
+                            allowed_mass_connections = [
+                                name for name in mass_choices
+                                if connection_letters.get(name) in finish_code
+                            ]
+                            if allowed_mass_connections:
+                                catalog_connection = st.selectbox(
+                                    "Резьбовое соединение",
+                                    options=allowed_mass_connections,
+                                    key=f"{prefix}_catalog_connection"
+                                )
+                                weight_kg_m = float(mass_choices[catalog_connection])
+                            else:
+                                weight_kg_m = None
+                                st.warning(
+                                    "Для выбранной группы прочности и отделки концов "
+                                    "не найдено согласованной массы соединения."
+                                )
+                        else:
+                            weight_kg_m = (
+                                float(row_for_mass["weight_kg_m"])
+                                if row_for_mass.get("weight_kg_m") is not None
+                                else None
+                            )
                         mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
                     else:
                         selected_table, selected_catalog_row = matching_catalog_rows[0]
