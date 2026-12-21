@@ -323,6 +323,23 @@ if "pending_project_parameters" in st.session_state:
     st.session_state["geographic_longitude_decimal"] = pending.get("geographic_longitude_decimal", "")
     st.session_state["geographic_latitude_dms"] = pending.get("geographic_latitude_dms", "")
     st.session_state["geographic_longitude_dms"] = pending.get("geographic_longitude_dms", "")
+    for coordinate_key in (
+        "geographic_latitude_degrees", "geographic_latitude_minutes", "geographic_latitude_seconds",
+        "geographic_longitude_degrees", "geographic_longitude_minutes", "geographic_longitude_seconds",
+    ):
+        st.session_state[coordinate_key] = pending.get(coordinate_key, "")
+    st.session_state["geographic_latitude_direction"] = pending.get("geographic_latitude_direction", "N")
+    st.session_state["geographic_longitude_direction"] = pending.get("geographic_longitude_direction", "E")
+    # Поддержка проектов, сохранённых со старым вводом DMS в одной строке.
+    for prefix in ("geographic_latitude", "geographic_longitude"):
+        legacy = pending.get(f"{prefix}_dms", "")
+        if legacy and not st.session_state.get(f"{prefix}_degrees"):
+            match = re.match(r"^\s*(\d+)°\s*(\d+)′\s*([0-9.,]+)″\s*([NSEW])\s*$", legacy)
+            if match:
+                st.session_state[f"{prefix}_degrees"] = match.group(1)
+                st.session_state[f"{prefix}_minutes"] = match.group(2)
+                st.session_state[f"{prefix}_seconds"] = match.group(3)
+                st.session_state[f"{prefix}_direction"] = match.group(4)
     st.session_state["coordinate_conversion_error"] = ""
 
 st.header("1. Исходные данные скважины")
@@ -432,17 +449,29 @@ def decimal_to_dms(value, coordinate_kind):
     return f"{degrees}° {minutes:02d}′ {seconds:05.2f}″ {hemisphere}"
 
 
+def _coordinate_component(key, default="0"):
+    value = str(st.session_state.get(key, default) or default).strip().replace(",", ".")
+    return float(value)
+
+
 def convert_dms_to_decimal():
     try:
-        for source_key, target_key, coordinate_kind in (
-            ("geographic_latitude_dms", "geographic_latitude_decimal", "latitude"),
-            ("geographic_longitude_dms", "geographic_longitude_decimal", "longitude"),
+        for prefix, coordinate_kind, direction_key in (
+            ("geographic_latitude", "latitude", "geographic_latitude_direction"),
+            ("geographic_longitude", "longitude", "geographic_longitude_direction"),
         ):
-            source_value = st.session_state.get(source_key, "").strip()
-            st.session_state[target_key] = (
-                f"{parse_dms_coordinate(source_value, coordinate_kind):.8f}"
-                if source_value else ""
-            )
+            degrees = _coordinate_component(f"{prefix}_degrees")
+            minutes = _coordinate_component(f"{prefix}_minutes")
+            seconds = _coordinate_component(f"{prefix}_seconds")
+            limit = 90 if coordinate_kind == "latitude" else 180
+            if minutes < 0 or minutes >= 60 or seconds < 0 or seconds >= 60:
+                raise ValueError("Минуты и секунды должны быть в диапазоне от 0 до 60.")
+            if degrees < 0 or degrees > limit or (degrees == limit and (minutes or seconds)):
+                raise ValueError(f"Допустимый диапазон градусов: от 0 до {limit}.")
+            decimal_value = degrees + minutes / 60 + seconds / 3600
+            if st.session_state.get(direction_key) in ("S", "W"):
+                decimal_value = -decimal_value
+            st.session_state[f"{prefix}_decimal"] = f"{decimal_value:.8f}"
         st.session_state["coordinate_conversion_error"] = ""
     except (ValueError, TypeError) as error:
         st.session_state["coordinate_conversion_error"] = str(error)
@@ -450,14 +479,37 @@ def convert_dms_to_decimal():
 
 def convert_decimal_to_dms():
     try:
-        for source_key, target_key, coordinate_kind in (
-            ("geographic_latitude_decimal", "geographic_latitude_dms", "latitude"),
-            ("geographic_longitude_decimal", "geographic_longitude_dms", "longitude"),
+        for prefix, coordinate_kind, direction_key in (
+            ("geographic_latitude", "latitude", "geographic_latitude_direction"),
+            ("geographic_longitude", "longitude", "geographic_longitude_direction"),
         ):
-            source_value = st.session_state.get(source_key, "").strip()
-            st.session_state[target_key] = (
-                decimal_to_dms(source_value, coordinate_kind) if source_value else ""
+            value = str(st.session_state.get(f"{prefix}_decimal", "")).strip()
+            if not value:
+                for part in ("degrees", "minutes", "seconds"):
+                    st.session_state[f"{prefix}_{part}"] = ""
+                continue
+            number = float(value.replace(",", "."))
+            limit = 90 if coordinate_kind == "latitude" else 180
+            if not math.isfinite(number) or abs(number) > limit:
+                raise ValueError(f"Допустимый диапазон: от {-limit} до {limit}.")
+            st.session_state[direction_key] = (
+                ("S" if number < 0 else "N") if coordinate_kind == "latitude"
+                else ("W" if number < 0 else "E")
             )
+            absolute = abs(number)
+            degrees = int(absolute)
+            minutes_full = (absolute - degrees) * 60
+            minutes = int(minutes_full)
+            seconds = round((minutes_full - minutes) * 60, 2)
+            if seconds >= 60:
+                seconds = 0
+                minutes += 1
+            if minutes >= 60:
+                minutes = 0
+                degrees += 1
+            st.session_state[f"{prefix}_degrees"] = str(degrees)
+            st.session_state[f"{prefix}_minutes"] = f"{minutes:02d}"
+            st.session_state[f"{prefix}_seconds"] = f"{seconds:05.2f}"
         st.session_state["coordinate_conversion_error"] = ""
     except (ValueError, TypeError) as error:
         st.session_state["coordinate_conversion_error"] = str(error)
@@ -498,47 +550,41 @@ with coord_col3:
 
 st.markdown("**Географические координаты (WGS 84)**")
 st.caption(
-    "Можно заполнить координаты в десятичных градусах или в градусах, "
-    "минутах и секундах. Пересчёт выполняется кнопками."
+    "Для удобства градусы, минуты и секунды вводятся в отдельные небольшие поля. "
+    "Направление координаты выбирается отдельно."
 )
 
 geo_col1, geo_col2 = st.columns(2)
 
 with geo_col1:
     st.markdown("**Десятичные градусы**")
-    st.text_input(
-        "Широта, °",
-        placeholder="Например, 55.75583333",
-        key="geographic_latitude_decimal"
-    )
-    st.text_input(
-        "Долгота, °",
-        placeholder="Например, 37.61730000",
-        key="geographic_longitude_decimal"
-    )
-    st.button(
-        "Градусы, минуты, секунды → десятичные",
-        key="convert_dms_to_decimal",
-        on_click=convert_dms_to_decimal
-    )
+    st.text_input("Широта, °", placeholder="55.75583333", key="geographic_latitude_decimal")
+    st.text_input("Долгота, °", placeholder="37.61730000", key="geographic_longitude_decimal")
+    st.button("Десятичные → градусы, минуты, секунды", key="convert_decimal_to_dms", on_click=convert_decimal_to_dms)
 
 with geo_col2:
     st.markdown("**Градусы, минуты, секунды**")
-    st.text_input(
-        "Широта (° ′ ″)",
-        placeholder="Например, 55° 45′ 21″ N",
-        key="geographic_latitude_dms"
-    )
-    st.text_input(
-        "Долгота (° ′ ″)",
-        placeholder="Например, 37° 37′ 02″ E",
-        key="geographic_longitude_dms"
-    )
-    st.button(
-        "Десятичные → градусы, минуты, секунды",
-        key="convert_decimal_to_dms",
-        on_click=convert_decimal_to_dms
-    )
+    st.caption("Широта")
+    lat_d, lat_m, lat_s, lat_dir = st.columns([1.2, 1, 1.2, 0.9])
+    with lat_d:
+        st.text_input("Градусы °", placeholder="55", key="geographic_latitude_degrees")
+    with lat_m:
+        st.text_input("Минуты ′", placeholder="45", key="geographic_latitude_minutes")
+    with lat_s:
+        st.text_input("Секунды ″", placeholder="21.00", key="geographic_latitude_seconds")
+    with lat_dir:
+        st.selectbox("Направление", ["N", "S"], key="geographic_latitude_direction")
+    st.caption("Долгота")
+    lon_d, lon_m, lon_s, lon_dir = st.columns([1.2, 1, 1.2, 0.9])
+    with lon_d:
+        st.text_input("Градусы °", placeholder="37", key="geographic_longitude_degrees")
+    with lon_m:
+        st.text_input("Минуты ′", placeholder="37", key="geographic_longitude_minutes")
+    with lon_s:
+        st.text_input("Секунды ″", placeholder="02.00", key="geographic_longitude_seconds")
+    with lon_dir:
+        st.selectbox("Направление", ["E", "W"], key="geographic_longitude_direction")
+    st.button("Градусы, минуты, секунды → десятичные", key="convert_dms_to_decimal", on_click=convert_dms_to_decimal)
 
 if st.session_state.get("coordinate_conversion_error"):
     st.error(st.session_state["coordinate_conversion_error"])
@@ -7018,6 +7064,12 @@ if st.session_state["gtn_active_section"] == "geology":
                     "geographic_longitude_dms",
                 ):
                     project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
+                for coordinate_key in (
+                    "geographic_latitude_degrees", "geographic_latitude_minutes", "geographic_latitude_seconds",
+                    "geographic_longitude_degrees", "geographic_longitude_minutes", "geographic_longitude_seconds",
+                    "geographic_latitude_direction", "geographic_longitude_direction",
+                ):
+                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
 
                 project_json = json.dumps(
                     project_data,
@@ -7155,7 +7207,15 @@ if st.session_state["gtn_active_section"] == "geology":
                         "geographic_latitude_decimal": project_data.get("geographic_latitude_decimal", ""),
                         "geographic_longitude_decimal": project_data.get("geographic_longitude_decimal", ""),
                         "geographic_latitude_dms": project_data.get("geographic_latitude_dms", ""),
-                        "geographic_longitude_dms": project_data.get("geographic_longitude_dms", "")
+                        "geographic_longitude_dms": project_data.get("geographic_longitude_dms", ""),
+                        "geographic_latitude_degrees": project_data.get("geographic_latitude_degrees", ""),
+                        "geographic_latitude_minutes": project_data.get("geographic_latitude_minutes", ""),
+                        "geographic_latitude_seconds": project_data.get("geographic_latitude_seconds", ""),
+                        "geographic_longitude_degrees": project_data.get("geographic_longitude_degrees", ""),
+                        "geographic_longitude_minutes": project_data.get("geographic_longitude_minutes", ""),
+                        "geographic_longitude_seconds": project_data.get("geographic_longitude_seconds", ""),
+                        "geographic_latitude_direction": project_data.get("geographic_latitude_direction", "N"),
+                        "geographic_longitude_direction": project_data.get("geographic_longitude_direction", "E")
 
                     }
 
