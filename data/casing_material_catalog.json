@@ -8001,42 +8001,25 @@
         0.6,
         0.8,
         1,
+        1.2,
+        1.4,
         1.5,
+        1.8,
         2,
         2.2,
         2.5,
-        2.7,
         2.8,
         3,
         3.2,
-        3.3,
         3.5,
-        3.7,
-        3.8,
         4,
-        4.2,
-        4.3,
         4.5,
-        4.7,
-        4.8,
         5,
-        5.2,
-        5.3,
         5.5,
-        5.7,
-        5.8,
         6,
-        6.2,
-        6.3,
         6.5,
-        6.7,
-        6.8,
         7,
-        7.2,
-        7.3,
         7.5,
-        7.7,
-        7.8,
         8,
         8.5,
         9,
@@ -8191,7 +8174,31 @@
         },
         {
           "od_mm": 48,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8203,7 +8210,19 @@
         },
         {
           "od_mm": 48,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8215,7 +8234,19 @@
         },
         {
           "od_mm": 48,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 48,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8299,7 +8330,31 @@
         },
         {
           "od_mm": 50,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8311,7 +8366,19 @@
         },
         {
           "od_mm": 50,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8323,7 +8390,19 @@
         },
         {
           "od_mm": 50,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 50,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8395,7 +8474,31 @@
         },
         {
           "od_mm": 51,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8407,7 +8510,19 @@
         },
         {
           "od_mm": 51,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8419,7 +8534,19 @@
         },
         {
           "od_mm": 51,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 51,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8491,7 +8618,31 @@
         },
         {
           "od_mm": 53,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8503,7 +8654,19 @@
         },
         {
           "od_mm": 53,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8515,7 +8678,19 @@
         },
         {
           "od_mm": 53,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 53,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8587,7 +8762,31 @@
         },
         {
           "od_mm": 54,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8599,7 +8798,19 @@
         },
         {
           "od_mm": 54,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8611,7 +8822,19 @@
         },
         {
           "od_mm": 54,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 54,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8683,7 +8906,31 @@
         },
         {
           "od_mm": 56,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8695,7 +8942,19 @@
         },
         {
           "od_mm": 56,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8707,7 +8966,19 @@
         },
         {
           "od_mm": 56,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 56,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8779,7 +9050,31 @@
         },
         {
           "od_mm": 57,
+          "wall_mm": 0.6,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
+          "wall_mm": 0.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
           "wall_mm": 1,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
+          "wall_mm": 1.4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8791,7 +9086,19 @@
         },
         {
           "od_mm": 57,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8803,7 +9110,19 @@
         },
         {
           "od_mm": 57,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 57,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8893,7 +9212,25 @@
         },
         {
           "od_mm": 60,
+          "wall_mm": 1.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 60,
+          "wall_mm": 1.4,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 60,
           "wall_mm": 1.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 60,
+          "wall_mm": 1.8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8905,13 +9242,31 @@
         },
         {
           "od_mm": 60,
+          "wall_mm": 2.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 60,
           "wall_mm": 2.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 60,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 60,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 60,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8983,7 +9338,19 @@
         },
         {
           "od_mm": 63,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 63,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 63,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -8995,7 +9362,19 @@
         },
         {
           "od_mm": 63,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 63,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 63,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9067,7 +9446,19 @@
         },
         {
           "od_mm": 65,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 65,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 65,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9079,7 +9470,19 @@
         },
         {
           "od_mm": 65,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 65,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 65,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9151,7 +9554,19 @@
         },
         {
           "od_mm": 68,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 68,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 68,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9163,7 +9578,19 @@
         },
         {
           "od_mm": 68,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 68,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 68,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9235,7 +9662,19 @@
         },
         {
           "od_mm": 70,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 70,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 70,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9247,7 +9686,19 @@
         },
         {
           "od_mm": 70,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 70,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 70,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9319,7 +9770,19 @@
         },
         {
           "od_mm": 73,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 73,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 73,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9331,7 +9794,19 @@
         },
         {
           "od_mm": 73,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 73,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 73,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9403,7 +9878,19 @@
         },
         {
           "od_mm": 75,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 75,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 75,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9415,7 +9902,19 @@
         },
         {
           "od_mm": 75,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 75,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 75,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9487,7 +9986,19 @@
         },
         {
           "od_mm": 76,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9499,7 +10010,19 @@
         },
         {
           "od_mm": 76,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 76,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9571,7 +10094,19 @@
         },
         {
           "od_mm": 80,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 80,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 80,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9583,7 +10118,19 @@
         },
         {
           "od_mm": 80,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 80,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 80,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9655,7 +10202,19 @@
         },
         {
           "od_mm": 83,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9667,7 +10226,19 @@
         },
         {
           "od_mm": 83,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 83,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9739,7 +10310,19 @@
         },
         {
           "od_mm": 85,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 85,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 85,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9751,7 +10334,19 @@
         },
         {
           "od_mm": 85,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 85,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 85,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9823,7 +10418,19 @@
         },
         {
           "od_mm": 89,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9835,7 +10442,19 @@
         },
         {
           "od_mm": 89,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 89,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9907,7 +10526,19 @@
         },
         {
           "od_mm": 90,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 90,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 90,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9919,7 +10550,19 @@
         },
         {
           "od_mm": 90,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 90,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 90,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -9991,7 +10634,19 @@
         },
         {
           "od_mm": 95,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10003,7 +10658,19 @@
         },
         {
           "od_mm": 95,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 95,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10075,7 +10742,19 @@
         },
         {
           "od_mm": 100,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 100,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 100,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10087,7 +10766,19 @@
         },
         {
           "od_mm": 100,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 100,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 100,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10159,7 +10850,19 @@
         },
         {
           "od_mm": 102,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10171,7 +10874,19 @@
         },
         {
           "od_mm": 102,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 102,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10243,7 +10958,19 @@
         },
         {
           "od_mm": 108,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10255,7 +10982,19 @@
         },
         {
           "od_mm": 108,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 108,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10327,7 +11066,19 @@
         },
         {
           "od_mm": 110,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 110,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 110,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10339,7 +11090,19 @@
         },
         {
           "od_mm": 110,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 110,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 110,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10411,7 +11174,19 @@
         },
         {
           "od_mm": 114,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10423,7 +11198,19 @@
         },
         {
           "od_mm": 114,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 114,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10495,7 +11282,19 @@
         },
         {
           "od_mm": 120,
+          "wall_mm": 1.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 120,
           "wall_mm": 2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 120,
+          "wall_mm": 2.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10507,7 +11306,19 @@
         },
         {
           "od_mm": 120,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 120,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 120,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10579,7 +11390,19 @@
         },
         {
           "od_mm": 130,
-          "wall_mm": 2.7,
+          "wall_mm": 2.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 130,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 130,
+          "wall_mm": 3,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10591,55 +11414,61 @@
         },
         {
           "od_mm": 130,
-          "wall_mm": 3.7,
+          "wall_mm": 3.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 4.2,
+          "wall_mm": 4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 4.7,
+          "wall_mm": 4.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 5.2,
+          "wall_mm": 5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 5.7,
+          "wall_mm": 5.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 6.2,
+          "wall_mm": 6,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 6.7,
+          "wall_mm": 6.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 7.2,
+          "wall_mm": 7,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 130,
-          "wall_mm": 7.7,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 130,
+          "wall_mm": 8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10651,7 +11480,19 @@
         },
         {
           "od_mm": 140,
-          "wall_mm": 2.7,
+          "wall_mm": 2.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 3,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10663,55 +11504,61 @@
         },
         {
           "od_mm": 140,
-          "wall_mm": 3.7,
+          "wall_mm": 3.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 4.2,
+          "wall_mm": 4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 4.7,
+          "wall_mm": 4.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 5.2,
+          "wall_mm": 5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 5.7,
+          "wall_mm": 5.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 6.2,
+          "wall_mm": 6,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 6.7,
+          "wall_mm": 6.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 7.2,
+          "wall_mm": 7,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 140,
-          "wall_mm": 7.7,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 140,
+          "wall_mm": 8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10723,13 +11570,31 @@
         },
         {
           "od_mm": 150,
+          "wall_mm": 2.2,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 150,
           "wall_mm": 2.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 150,
+          "wall_mm": 2.8,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 150,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 150,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10801,61 +11666,73 @@
         },
         {
           "od_mm": 160,
-          "wall_mm": 3.3,
+          "wall_mm": 3,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 3.8,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 4.3,
+          "wall_mm": 3.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 4.8,
+          "wall_mm": 4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 5.3,
+          "wall_mm": 4.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 5.8,
+          "wall_mm": 5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 6.3,
+          "wall_mm": 5.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 6.8,
+          "wall_mm": 6,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 7.3,
+          "wall_mm": 6.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 160,
-          "wall_mm": 7.8,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 160,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 160,
+          "wall_mm": 8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10867,61 +11744,73 @@
         },
         {
           "od_mm": 170,
-          "wall_mm": 3.3,
+          "wall_mm": 3,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 3.8,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 4.3,
+          "wall_mm": 3.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 4.8,
+          "wall_mm": 4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 5.3,
+          "wall_mm": 4.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 5.8,
+          "wall_mm": 5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 6.3,
+          "wall_mm": 5.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 6.8,
+          "wall_mm": 6,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 7.3,
+          "wall_mm": 6.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 170,
-          "wall_mm": 7.8,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 170,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 170,
+          "wall_mm": 8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10933,61 +11822,73 @@
         },
         {
           "od_mm": 180,
-          "wall_mm": 3.3,
+          "wall_mm": 3,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 3.8,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 4.3,
+          "wall_mm": 3.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 4.8,
+          "wall_mm": 4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 5.3,
+          "wall_mm": 4.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 5.8,
+          "wall_mm": 5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 6.3,
+          "wall_mm": 5.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 6.8,
+          "wall_mm": 6,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 7.3,
+          "wall_mm": 6.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 180,
-          "wall_mm": 7.8,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 180,
+          "wall_mm": 8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -10999,67 +11900,85 @@
         },
         {
           "od_mm": 200,
-          "wall_mm": 3.3,
+          "wall_mm": 3,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 3.8,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 4.3,
+          "wall_mm": 3.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 4.8,
+          "wall_mm": 4,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 5.3,
+          "wall_mm": 4.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 5.8,
+          "wall_mm": 5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 6.3,
+          "wall_mm": 5.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 6.8,
+          "wall_mm": 6,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 7.3,
+          "wall_mm": 6.5,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 200,
-          "wall_mm": 7.8,
+          "wall_mm": 7,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 200,
+          "wall_mm": 7.5,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 200,
+          "wall_mm": 8,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
         {
           "od_mm": 220,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 220,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
@@ -11126,6 +12045,12 @@
         {
           "od_mm": 250,
           "wall_mm": 3,
+          "max_measured_length_m": 7,
+          "availability_status": "standard"
+        },
+        {
+          "od_mm": 250,
+          "wall_mm": 3.2,
           "max_measured_length_m": 7,
           "availability_status": "standard"
         },
