@@ -1170,6 +1170,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 material_designation = None
                 strength_type = None
                 steel_grade = None
+                strength_group = None
 
                 if ("ГОСТ 632" in material_source):
                     diameter_choices = diameter_options
@@ -1311,11 +1312,20 @@ if st.session_state["gtn_active_section"] == "construction":
                 connection_execution = None
 
                 if ("ГОСТ 632" in material_source):
-                    steel_grade = st.selectbox(
+                    strength_group = st.selectbox(
                         "Группа прочности",
                         options=strength_group_options,
                         key=f"{prefix}_steel"
                     )
+                    steel_grade = st.text_input(
+                        "Марка стали по сертификату (если указана)",
+                        key=f"{prefix}_steel_grade_certificate",
+                        help=(
+                            "ГОСТ 632-80 задаёт требования к группе прочности, "
+                            "но не устанавливает единственную марку стали. "
+                            "Укажите марку из сертификата изготовителя; поле можно оставить пустым."
+                        )
+                    ).strip() or None
                     connection_type_display = st.selectbox(
                         "Тип соединения",
                         options=connection_type_options,
@@ -1467,25 +1477,35 @@ if st.session_state["gtn_active_section"] == "construction":
                         steel_grade_options = casing_material_catalog.get_allowed_strength_groups(
                             standard_id, product_type, od_mm, wall_mm
                         )
-                        steel_grade = st.selectbox(
+                        strength_group = st.selectbox(
                             "Группа прочности",
                             options=steel_grade_options,
                             key=f"{prefix}_steel"
                         )
-                        if steel_grade == "N80":
+                        steel_grade = st.text_input(
+                            "Марка стали по сертификату (если указана)",
+                            key=f"{prefix}_steel_grade_certificate",
+                            help=(
+                                "ГОСТ 31446-2017 нормирует химический состав "
+                                "и механические свойства по группе прочности и типу, "
+                                "но не задаёт универсальный список марок стали. "
+                                "Укажите обозначение из документа изготовителя; поле можно оставить пустым."
+                            )
+                        ).strip() or None
+                        if strength_group == "N80":
                             strength_type = st.selectbox(
                                 "Тип группы N80",
                                 options=["1", "Q"],
                                 key=f"{prefix}_strength_type"
                             )
-                        elif steel_grade == "L80":
+                        elif strength_group == "L80":
                             strength_type = st.selectbox(
                                 "Тип группы L80",
                                 options=["1", "9Cr", "13Cr"],
                                 key=f"{prefix}_strength_type"
                             )
                         finish_options = casing_material_catalog.get_allowed_end_finishes(
-                            standard_id, product_type, od_mm, wall_mm, steel_grade
+                            standard_id, product_type, od_mm, wall_mm, strength_group
                         )
                         finish_code = finish_options[0] if finish_options else ""
 
@@ -1560,7 +1580,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             )
                         if weight_kg_m is not None:
                             weight_kg_m *= casing_material_catalog.get_mass_correction_factor(
-                                standard_id, steel_grade, strength_type
+                                standard_id, strength_group, strength_type
                             )
                         mass_basis = "ГОСТ 31446-2017: справочная масса трубы с резьбой и муфтой"
                     else:
@@ -2066,11 +2086,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 "material_designation": material_designation,
                 "standard_id": standard_id,
                 "product_type": product_type,
-                "strength_group": (
-                    steel_grade or None
-                    if material_id == "steel" or ("ГОСТ 632" in material_source)
-                    else None
-                ),
+                "strength_group": strength_group,
                 "strength_type": strength_type,
                 "end_finish": catalog_end_finish,
                 "catalog_connection": catalog_connection,
@@ -2794,12 +2810,17 @@ if st.session_state["gtn_active_section"] == "construction":
                 "ГОСТ 632-80" if pd.isna(standard_id_value) else str(standard_id_value)
             )
             strength_value = (
-                str(row["steel_grade"])
-                if pd.notna(row["steel_grade"])
+                str(row["strength_group"])
+                if pd.notna(row.get("strength_group"))
                 else "—"
             )
             if pd.notna(row.get("strength_type")):
                 strength_value += " " + str(row.get("strength_type"))
+            steel_grade_value = (
+                str(row["steel_grade"])
+                if pd.notna(row.get("steel_grade"))
+                else "—"
+            )
 
             execution_value = row.get("end_finish")
             execution_labels = {
@@ -2826,6 +2847,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 "Материал": material_label,
                 "Норматив": standard_label,
                 "Исполнение": execution_label,
+                "Марка стали": steel_grade_value,
                 "Группа прочности": strength_value,
                 "Диаметр, мм": result["od_mm"],
                 "Толщина стенки, мм": result["wall_mm"],
