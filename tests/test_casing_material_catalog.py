@@ -77,6 +77,79 @@ class TestCasingMaterialCatalog(unittest.TestCase):
 
 
 
+    def test_upvc_trapezoidal_table_reference_masses(self):
+        rows = self.catalog.get_rows(
+            "gost-r-71495-2024", "casing_pipe", 165
+        )
+        row = next(
+            item for item in rows
+            if item["table_id"] == "table-3"
+            and float(item["wall_mm"]) == 7.5
+        )
+        self.assertEqual(
+            row["mass_by_length_kg"],
+            [5.9, 11.4, 16.9, 22.4]
+        )
+
+        rows_450 = self.catalog.get_rows(
+            "gost-r-71495-2024", "casing_pipe", 450
+        )
+        row_450 = next(
+            item for item in rows_450
+            if item["table_id"] == "table-3"
+            and float(item["wall_mm"]) == 23.5
+        )
+        self.assertEqual(
+            row_450["mass_by_length_kg"],
+            [50.3, 97.2, 143.6, 190.0]
+        )
+
+    def test_upvc_suspicious_table3_mass_rows_remain_excluded(self):
+        for od_mm, wall_mm in ((165, 9.5), (195, 13.0)):
+            rows = self.catalog.get_rows(
+                "gost-r-71495-2024", "casing_pipe", od_mm
+            )
+            row = next(
+                item for item in rows
+                if item["table_id"] == "table-3"
+                and float(item["wall_mm"]) == wall_mm
+            )
+            self.assertIsNone(row.get("mass_by_length_kg"))
+            self.assertEqual(
+                self.catalog.get_mass_options(
+                    "gost-r-71495-2024", "casing_pipe", od_mm, wall_mm
+                ),
+                []
+            )
+
+    def test_upvc_k_thread_reference_mass(self):
+        rows = self.catalog.get_rows(
+            "gost-r-71495-2024", "casing_pipe", 113
+        )
+        row = next(
+            item for item in rows
+            if item["table_id"] == "table-5"
+            and float(item["wall_mm"]) == 10.0
+        )
+        self.assertEqual(
+            row["mass_by_length_kg"],
+            [4.9, 9.7, 14.5, 19.3]
+        )
+
+    def test_steel_casing_reference_mass_from_table_c1(self):
+        rows = self.catalog.get_rows(
+            "gost-31446-2017", "casing_pipe", 168.28
+        )
+        row = next(
+            item for item in rows
+            if float(item["wall_mm"]) == 8.94
+        )
+        self.assertEqual(row["weight_kg_m"], 35.72)
+        self.assertEqual(
+            row["end_finish_by_strength"]["J55"],
+            "PSLBMT"
+        )
+
     def test_upvc_thread_table_limits_diameter_choices(self):
         pipe_thread = self.catalog.get_diameters(
             "gost-r-71495-2024", "casing_pipe", "table-1"
