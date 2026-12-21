@@ -1469,13 +1469,13 @@
               ],
               "effective_area_by_slot_width_percent": [
                 null,
-                null,
                 4.7,
                 5.6,
                 8.2,
                 8.5,
                 8.8,
-                11
+                11,
+                13.5
               ]
             },
             {
