@@ -2355,13 +2355,6 @@ if st.session_state["gtn_active_section"] == "construction":
                             "slotted_filter",
                             table_id=catalog_table_id
                         )
-                        table_rows = [
-                            row for row in table_rows
-                            if any(
-                                value is not None
-                                for value in row.get("effective_area_by_slot_width_percent", [])
-                            )
-                        ]
                         diameter_options = sorted({
                             float(row["od_mm"]) for row in table_rows
                         })
@@ -2419,13 +2412,23 @@ if st.session_state["gtn_active_section"] == "construction":
                                 row for row in matching_diameter_rows
                                 if float(row["wall_mm"]) == float(catalog_wall_mm)
                             )
-                            slot_options = [
-                                (float(width), float(area))
+                            unavailable_slot_widths = {
+                                float(width)
+                                for width in selected_row.get("unavailable_slot_width_mm", [])
+                            }
+                            area_by_width = {
+                                float(width): (
+                                    float(area) if area is not None else None
+                                )
                                 for width, area in zip(
                                     selected_row.get("slot_width_mm", []),
                                     selected_row.get("effective_area_by_slot_width_percent", [])
                                 )
-                                if area is not None
+                            }
+                            slot_options = [
+                                (width, area)
+                                for width, area in area_by_width.items()
+                                if width not in unavailable_slot_widths
                             ]
                             slot_width_options = [item[0] for item in slot_options]
                             slot_key = (
@@ -2465,12 +2468,17 @@ if st.session_state["gtn_active_section"] == "construction":
                                 if total_slot_length_mm is not None
                                 else "не указана в таблице"
                             )
+                            effective_area_label = (
+                                f"{effective_area_percent:g}%"
+                                if effective_area_percent is not None
+                                else "не указана для этого сочетания в таблице"
+                            )
                             st.caption(
                                 f"По ГОСТ: минимальное проходное сечение — "
                                 f"{min_flow_section_mm2:g} мм²; минимум щелей "
                                 f"в одной плоскости — {min_slots_per_plane}; "
                                 f"суммарная длина щелей в одной плоскости — {slot_length_label}; "
-                                f"эффективная площадь — {effective_area_percent:g}%."
+                                f"эффективная площадь — {effective_area_label}."
                             )
 
             else:
