@@ -110,6 +110,19 @@ class TestCasingMaterialCatalog(unittest.TestCase):
         self.assertAlmostEqual(result["pipe_mass_kg"], 1.9, places=1)
         self.assertEqual(result["coupling_count"], 0)
 
+
+    def test_martensitic_steel_mass_correction_is_standard_driven(self):
+        factor = self.catalog.get_mass_correction_factor(
+            "gost-31446-2017", "L80", "13Cr"
+        )
+        self.assertAlmostEqual(factor, 0.989)
+        self.assertEqual(
+            self.catalog.get_mass_correction_factor(
+                "gost-31446-2017", "J55", None
+            ),
+            1.0
+        )
+
     def test_unavailable_combination_returns_no_strength_groups(self):
         self.assertEqual(
             self.catalog.get_allowed_strength_groups(
