@@ -5,6 +5,7 @@ gtn_calculator.app — интерфейс калькулятора ГТН
 
 import sys
 import json
+import math
 from pathlib import Path
 from io import BytesIO
 
