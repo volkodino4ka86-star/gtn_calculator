@@ -1,0 +1,887 @@
+{
+  "catalog_version": 1,
+  "description": "Нормативный каталог трубных изделий для конструктора скважин. Нормативные данные отделены от пользовательских ТУ и расчетных настроек.",
+  "standards": [
+    {
+      "id": "gost-r-71495-2024",
+      "designation": "ГОСТ Р 71495-2024",
+      "title": "Трубы обсадные и щелевые фильтры из непластифицированного поливинилхлорида. Технические условия",
+      "material_id": "upvc",
+      "status": "Действует",
+      "effective_from": "2024-09-01",
+      "official_registry_url": "https://protect.gost.ru/gost/details/8b725ae1-e53b-4d6b-ae1c-f5f966f734fd",
+      "text_reference_url": "https://allgosts.ru/23/040/gost_r_71495-2024",
+      "scope": "Обсадные трубы и щелевые фильтры из НПВХ для укрепления стенок водозаборных скважин и других указанных стандартом применений.",
+      "tables": [
+        {
+          "id": "table-1",
+          "product_type": "casing_pipe",
+          "thread_type": "pipe_r_rp",
+          "thread_standard": "ГОСТ 6211",
+          "mass_basis": "reference_mass_including_thread_by_assembled_length",
+          "mass_unit": "kg",
+          "rows": [
+            {
+              "od_mm": 42,
+              "wall_mm": 3.5,
+              "assembled_length_mm": [
+                1000,
+                2000
+              ],
+              "mass_by_length_kg": [
+                0.7,
+                1.4
+              ]
+            },
+            {
+              "od_mm": 48,
+              "wall_mm": 3.5,
+              "assembled_length_mm": [
+                1000,
+                2000
+              ],
+              "mass_by_length_kg": [
+                0.8,
+                1.5
+              ]
+            },
+            {
+              "od_mm": 60,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                1.1,
+                2.1,
+                3.1,
+                4.1
+              ]
+            },
+            {
+              "od_mm": 63,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                1.2,
+                2.2,
+                3.3,
+                4.4
+              ]
+            },
+            {
+              "od_mm": 88,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                1.7,
+                3.3,
+                4.9,
+                6.5
+              ]
+            },
+            {
+              "od_mm": 90,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                1.7,
+                3.3,
+                5,
+                6.7
+              ]
+            },
+            {
+              "od_mm": 90,
+              "wall_mm": 5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.1,
+                4.1,
+                6.1,
+                8.1
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.1,
+                4.2,
+                6.4,
+                8.5
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.7,
+                5.1,
+                7.6,
+                10.1
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 7,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                3.6,
+                7.1,
+                10.5,
+                14
+              ]
+            }
+          ]
+        },
+        {
+          "id": "table-3",
+          "product_type": "casing_pipe",
+          "thread_type": "trapezoidal_tr",
+          "mass_basis": "reference_mass_including_thread_by_assembled_length",
+          "mass_unit": "kg",
+          "rows": [
+            {
+              "od_mm": 88,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                1.7,
+                3.3,
+                4.9,
+                6.5
+              ]
+            },
+            {
+              "od_mm": 90,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                1.7,
+                3.3,
+                5,
+                6.7
+              ]
+            },
+            {
+              "od_mm": 90,
+              "wall_mm": 5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.1,
+                4.1,
+                6.1,
+                8.1
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.1,
+                4.2,
+                6.4,
+                8.5
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.7,
+                5.1,
+                7.6,
+                10.1
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 7,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                3.6,
+                7.1,
+                10.5,
+                14
+              ]
+            },
+            {
+              "od_mm": 116,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.2,
+                4.4,
+                6.6,
+                8.8
+              ]
+            },
+            {
+              "od_mm": 116,
+              "wall_mm": 5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.7,
+                5.4,
+                8.2,
+                10.8
+              ]
+            },
+            {
+              "od_mm": 125,
+              "wall_mm": 4,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                2.4,
+                4.8,
+                7.2,
+                9.6
+              ]
+            },
+            {
+              "od_mm": 125,
+              "wall_mm": 5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                3,
+                5.8,
+                8.6,
+                11.4
+              ]
+            },
+            {
+              "od_mm": 125,
+              "wall_mm": 6,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                3.6,
+                7.2,
+                10.8,
+                14.4
+              ]
+            },
+            {
+              "od_mm": 125,
+              "wall_mm": 7.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                4.3,
+                8.5,
+                12.6,
+                16.7
+              ]
+            },
+            {
+              "od_mm": 129,
+              "wall_mm": 8,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                4.7,
+                9.4,
+                14.1,
+                18.8
+              ]
+            },
+            {
+              "od_mm": 140,
+              "wall_mm": 5.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                3.9,
+                7.5,
+                10.8,
+                14.2
+              ]
+            },
+            {
+              "od_mm": 140,
+              "wall_mm": 6.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                4.3,
+                8.2,
+                12.4,
+                16.5
+              ]
+            },
+            {
+              "od_mm": 140,
+              "wall_mm": 8,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                5.2,
+                10.1,
+                15.1,
+                20
+              ]
+            },
+            {
+              "od_mm": 158,
+              "wall_mm": 11,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                8.3,
+                16.1,
+                24.4,
+                32.7
+              ]
+            },
+            {
+              "od_mm": 165,
+              "wall_mm": 7.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                5.9,
+                11.4,
+                16.9,
+                22.4
+              ]
+            },
+            {
+              "od_mm": 165,
+              "wall_mm": 9.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                7.3,
+                14.2,
+                12.1,
+                27.9
+              ]
+            },
+            {
+              "od_mm": 170,
+              "wall_mm": 8,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                6.4,
+                12.8,
+                19.2,
+                25.6
+              ]
+            },
+            {
+              "od_mm": 195,
+              "wall_mm": 8.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                7.5,
+                14.5,
+                21.6,
+                28.6
+              ]
+            },
+            {
+              "od_mm": 195,
+              "wall_mm": 11.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                10.4,
+                20.3,
+                30,
+                39.9
+              ]
+            },
+            {
+              "od_mm": 195,
+              "wall_mm": 13,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                10.5,
+                12.9,
+                31.4,
+                45.8
+              ]
+            },
+            {
+              "od_mm": 200,
+              "wall_mm": 9.6,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                8.7,
+                17.4,
+                26.1,
+                34.8
+              ]
+            },
+            {
+              "od_mm": 200,
+              "wall_mm": 14,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                12.5,
+                24.9,
+                37.4,
+                49.8
+              ]
+            },
+            {
+              "od_mm": 225,
+              "wall_mm": 10,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                10.7,
+                20.7,
+                30.7,
+                40.7
+              ]
+            },
+            {
+              "od_mm": 225,
+              "wall_mm": 13,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                13.7,
+                26.5,
+                39.4,
+                52.5
+              ]
+            },
+            {
+              "od_mm": 280,
+              "wall_mm": 12.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                16.9,
+                32.4,
+                48,
+                63.5
+              ]
+            },
+            {
+              "od_mm": 280,
+              "wall_mm": 18.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                24,
+                45.9,
+                70,
+                94
+              ]
+            },
+            {
+              "od_mm": 330,
+              "wall_mm": 14.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                23,
+                44.3,
+                65.6,
+                86.8
+              ]
+            },
+            {
+              "od_mm": 330,
+              "wall_mm": 19,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                29.7,
+                57.1,
+                84.5,
+                112
+              ]
+            },
+            {
+              "od_mm": 400,
+              "wall_mm": 17.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                33.7,
+                64.8,
+                95.8,
+                126.8
+              ]
+            },
+            {
+              "od_mm": 400,
+              "wall_mm": 19.1,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                34.6,
+                68.8,
+                103,
+                137.2
+              ]
+            },
+            {
+              "od_mm": 400,
+              "wall_mm": 21.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                40.9,
+                78.6,
+                116.2,
+                153.9
+              ]
+            },
+            {
+              "od_mm": 450,
+              "wall_mm": 19.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                42.6,
+                81.5,
+                125,
+                159.4
+              ]
+            },
+            {
+              "od_mm": 450,
+              "wall_mm": 23.5,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                50.3,
+                97.2,
+                143.6,
+                190
+              ]
+            }
+          ]
+        },
+        {
+          "id": "table-5",
+          "product_type": "casing_pipe",
+          "thread_type": "tapered_thrust_k",
+          "mass_basis": "reference_mass_including_thread_by_assembled_length",
+          "mass_unit": "kg",
+          "rows": [
+            {
+              "od_mm": 90,
+              "wall_mm": 8,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                3.1,
+                6.1,
+                9.2,
+                12.2
+              ]
+            },
+            {
+              "od_mm": 113,
+              "wall_mm": 10,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                4.9,
+                9.7,
+                14.5,
+                19.3
+              ]
+            },
+            {
+              "od_mm": 140,
+              "wall_mm": 10,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                6.2,
+                12.3,
+                18.4,
+                24.4
+              ]
+            },
+            {
+              "od_mm": 195,
+              "wall_mm": 14,
+              "assembled_length_mm": [
+                1000,
+                2000,
+                3000,
+                4000
+              ],
+              "mass_by_length_kg": [
+                12.2,
+                24.2,
+                36.1,
+                48.1
+              ]
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "Таблицы 1, 3 и 5 содержат справочную массу трубы/фильтра с резьбой для указанной монтажной длины; это не универсальная масса погонного метра.",
+        "Для таблиц 2, 4 и 6 параметры щелевого фильтра будут внесены отдельным набором данных после независимой сверки ширины щелей, эффективной площади и числа щелей.",
+        "В таблице 3 значения масс для 165×9,5 и 195×13,0 требуют дополнительной сверки с оригинальным официальным экземпляром из-за подозрительных значений в доступном текстовом представлении; они не должны использоваться в расчёте до проверки."
+      ]
+    },
+    {
+      "id": "gost-31446-2017",
+      "designation": "ГОСТ 31446-2017 (ISO 11960:2014)",
+      "title": "Трубы стальные обсадные и насосно-компрессорные для нефтяной и газовой промышленности. Общие технические условия",
+      "material_id": "steel",
+      "status": "Действует",
+      "effective_from": "2018-07-01",
+      "official_registry_url": "https://protect.gost.ru/gost/details/c99d20b0-9748-4915-9608-953ca5053ddc",
+      "text_reference_url": "https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/16/gost_31446-2017_ISO_11960_2014_mezhgosudarstvennyy_standart.html",
+      "scope": "Стальные обсадные и насосно-компрессорные трубы для нефтяной и газовой промышленности; размеры, массы, группы прочности и отделка концов в таблицах C.1 и C.2.",
+      "catalog_status": "awaiting_full_table_transcription_and_cross_check",
+      "tables": [],
+      "notes": [
+        "Не добавлять сочетания размера, толщины, массы, группы прочности и вида отделки концов до переноса и проверки полных таблиц C.1 и C.2.",
+        "Группы прочности не являются марками стали; обозначения и типы должны храниться в отдельных полях согласно стандарту."
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "id": "upvc",
+      "name": "Непластифицированный поливинилхлорид (НПВХ)",
+      "designation_type": "material_type"
+    },
+    {
+      "id": "steel",
+      "name": "Сталь",
+      "designation_type": "material_type"
+    }
+  ],
+  "custom_specifications": {
+    "enabled": true,
+    "required_fields": [
+      "manufacturer",
+      "specification_number",
+      "product_type",
+      "material_designation",
+      "od_mm",
+      "wall_mm",
+      "weight_kg_m",
+      "connection_description"
+    ],
+    "validation_note": "Пользовательские ТУ и паспортные данные производителя хранятся отдельно от нормативных типоразмеров и не маркируются как соответствующие ГОСТ автоматически."
+  }
+}
