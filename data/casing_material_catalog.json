@@ -5064,19 +5064,40 @@
           "L80_13Cr"
         ],
         "factor": 0.989
+      },
+      "strength_group_types": {
+        "N80": [
+          "1",
+          "Q"
+        ],
+        "L80": [
+          "1",
+          "9Cr",
+          "13Cr"
+        ]
       }
     }
   ],
   "materials": [
     {
       "id": "upvc",
-      "name": "Непластифицированный поливинилхлорид (НПВХ)",
-      "designation_type": "material_type"
+      "name": "Непластифицированный поливинилхлорид",
+      "designation_type": "material_variant",
+      "designations": [
+        "НПВХ",
+        "НПВХ-М"
+      ],
+      "standards": [
+        "gost-r-71495-2024"
+      ]
     },
     {
       "id": "steel",
       "name": "Сталь",
-      "designation_type": "material_type"
+      "designation_type": "strength_group_and_type_per_standard",
+      "standards": [
+        "gost-31446-2017"
+      ]
     }
   ],
   "custom_specifications": {
