@@ -67,6 +67,26 @@ def _reset_operation_diameter(op_id):
             break
 
 
+def _confirm_operation_delete(key, label, button_label="🗑 Удалить"):
+    pending_key = "_pending_delete_confirmation"
+    if st.session_state.get(pending_key) == key:
+        st.warning(f"Удалить {label}? Это действие нельзя отменить.")
+        confirm_col, cancel_col = st.columns(2)
+        with confirm_col:
+            if st.button("Да, удалить", key=f"{key}_confirm", use_container_width=True, type="primary"):
+                st.session_state[pending_key] = None
+                return True
+        with cancel_col:
+            if st.button("Отмена", key=f"{key}_cancel", use_container_width=True):
+                st.session_state[pending_key] = None
+                st.rerun()
+        return False
+    if st.button(button_label, key=key, use_container_width=True):
+        st.session_state[pending_key] = key
+        st.rerun()
+    return False
+
+
 def render_operations_constructor():
     st.header("Технологические операции")
     config_path = (
@@ -212,10 +232,10 @@ def render_operations_constructor():
                         )
                     with interval_col3:
                         st.write("")
-                        if len(ofr_intervals) > 1 and st.button(
-                            "✕",
+                        if len(ofr_intervals) > 1 and _confirm_operation_delete(
                             key=f"op_ofr_remove_{op_id}_{interval_index}",
-                            help="Удалить интервал",
+                            label="интервал ОФР",
+                            button_label="✕",
                         ):
                             item["ofr_intervals"] = [
                                 value for number, value in enumerate(ofr_intervals)
@@ -851,10 +871,10 @@ def render_operations_constructor():
                     st.rerun()
 
             with col_delete:
-                if st.button(
-                    "🗑 Удалить",
+                if _confirm_operation_delete(
                     key=f"op_delete_{op_id}",
-                    use_container_width=True,
+                    label=f"технологическую операцию «{item.get('name', 'Без названия')}»",
+                    button_label="🗑 Удалить",
                 ):
                     operations.pop(index)
                     for n, op in enumerate(operations, 1):
