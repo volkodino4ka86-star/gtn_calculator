@@ -143,7 +143,10 @@ def _resolve_field(field_id: str):
                 "№": index,
                 "Операция": item.get("name") or item.get("operation_type", "Работа"),
                 "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
-                "Продолжительность, ч": item.get("duration_hours", item.get("duration", "—")),
+                "Продолжительность, ч": item.get(
+                    "ofr_duration_hours",
+                    item.get("mechanical_time_hours", item.get("duration_hours", item.get("duration", "—")))
+                ),
             }
             for index, item in enumerate(operations, 1)
         ] or []
@@ -220,6 +223,15 @@ def _resolve_field(field_id: str):
                     "none": "Не применяется",
                     "other": "Другой способ",
                 }.get(item.get("perforation_method"), item.get("perforation_method") or "—"),
+                "Тип сетки": item.get("mesh_type") or "—",
+                "Размер ячейки, мм": item.get("mesh_cell_size_mm") or "—",
+                "Отверстий на метр, шт.": item.get("perforation_holes_per_m") or "—",
+                "Размер щели, мм": (
+                    f'{item.get("slot_width_mm")} × {item.get("slot_length_mm")}'
+                    if item.get("slot_width_mm") and item.get("slot_length_mm")
+                    else "—"
+                ),
+                "Щелей на метр, шт.": item.get("slots_per_m") or "—",
                 "Описание": item.get("description") or "—",
             }
             for index, item in enumerate(filters, 1)
