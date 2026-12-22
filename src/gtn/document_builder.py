@@ -114,7 +114,13 @@ def _resolve_field(field_id: str):
     """Return only values already present in the active project session."""
     state = st.session_state
     if field_id == "well_name":
-        return state.get("well_name") or state.get("project_name") or "—"
+        return (
+            state.get("gtn_project_name")
+            or state.get("geology_project_name")
+            or state.get("well_name")
+            or state.get("project_name")
+            or "—"
+        )
     if field_id == "well_depth":
         value = state.get("total_depth")
         return f"{value:g} м" if isinstance(value, (int, float)) else "—"
