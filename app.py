@@ -2028,14 +2028,14 @@ if st.session_state["gtn_active_section"] == "construction":
 
                 if cement_enabled:
                     cement_to = st.number_input(
-                        "Цементация до, м",
+                        "Глубина подъёма цемента, м",
                         min_value=0.0,
                         value=0.0,
                         step=1.0,
                         key=f"{prefix}_cement"
                     )
                     st.caption(
-                        "Цементирование рассчитывается от заданной глубины до башмака колонны."
+                        "Цементирование выполняется от башмака колонны вверх до заданной глубины."
                     )
                 else:
                     cement_to = None
@@ -3191,7 +3191,6 @@ if st.session_state["gtn_active_section"] == "construction":
         row for row in casing_rows
         if (
             row.get("from_m") is not None
-            and float(row["from_m"]) <= 0.001
             and row.get("od_mm") is not None
             and row.get("wall_mm") is not None
             and row.get("cement_enabled", True)
@@ -3201,8 +3200,8 @@ if st.session_state["gtn_active_section"] == "construction":
     if not cement_casings:
 
         st.info(
-            "Добавьте заполненные обсадные колонны, "
-            "начинающиеся от устья."
+            "Добавьте заполненные обсадные колонны "
+            "с включённым цементированием."
         )
 
     elif not all(
@@ -3758,7 +3757,6 @@ if st.session_state["gtn_active_section"] == "construction":
                 for casing in casing_rows
                 if (
                     str(casing["type"]) == str(cement_item["col"])
-                    and float(casing["from_m"]) <= 0.001
                     and abs(
                         float(casing["to_m"])
                         - float(cement_item["to_m"])
