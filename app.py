@@ -191,7 +191,7 @@ PROJECT_STATE_KEYS = {
     "casing_cards", "casing_rows", "next_casing_id",
     "drilling_intervals", "next_drilling_id",
     "well_filters", "next_filter_id",
-    "gtn_user_operations", "gtn_schedule_result",
+    "gtn_user_operations", "gtn_next_operation_id", "gtn_schedule_result",
     "gtn_builder_blocks", "gtn_builder_selected_part",
     "gtn_builder_selected_block", "gtn_builder_mode",
     "gtn_builder_page_format", "gtn_builder_page_orientation",
@@ -251,6 +251,7 @@ def _project_state_snapshot():
         ("next_drilling_id", 1),
         ("well_filters", []),
         ("gtn_user_operations", []),
+        ("gtn_next_operation_id", 1),
     ):
         state_data.setdefault(key, default)
 
@@ -298,6 +299,7 @@ def _apply_project_data(project_data):
             ("next_drilling_id", 1),
             ("well_filters", []),
             ("gtn_user_operations", []),
+        ("gtn_next_operation_id", 1),
         ):
             st.session_state.setdefault(key, default)
 
