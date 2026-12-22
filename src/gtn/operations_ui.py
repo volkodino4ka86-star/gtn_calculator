@@ -891,10 +891,17 @@ def render_operations_constructor():
         st.subheader("Последовательность операций")
 
         for index, item in enumerate(operations, 1):
-            st.write(
-                f"{index}. {OPERATION_LABELS[item['operation_type']]}: "
-                f"{item['from_m']:g}–{item['to_m']:g} м"
-            )
+            if item["operation_type"] == "custom":
+                duration = float(item.get("mechanical_time_hours") or 0.0)
+                st.write(
+                    f"{index}. {item.get('name') or OPERATION_LABELS['custom']} "
+                    f"— {duration:g} ч"
+                )
+            else:
+                st.write(
+                    f"{index}. {OPERATION_LABELS[item['operation_type']]}: "
+                    f"{item['from_m']:g}–{item['to_m']:g} м"
+                )
 
     else:
         st.info("Технологические операции пока не добавлены.")
