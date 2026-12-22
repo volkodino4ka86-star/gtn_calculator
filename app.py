@@ -173,8 +173,12 @@ def _is_transient_project_key(key):
 
 
 def _is_project_state_key(key):
-    if key in PROJECT_STATE_KEYS:
-        return True
+    # Сохраняем канонические данные карточек, а не техническое состояние
+    # отдельных виджетов: значения виджетов могут конфликтовать с их default/value.
+    return key in PROJECT_STATE_KEYS
+
+
+def _is_project_widget_key(key):
     if _is_transient_project_key(key):
         return False
     return str(key).startswith((
@@ -218,7 +222,7 @@ def _project_state_snapshot():
 
 def _clear_project_state():
     for key in list(st.session_state.keys()):
-        if _is_project_state_key(key):
+        if _is_project_state_key(key) or _is_project_widget_key(key):
             del st.session_state[key]
 
 
