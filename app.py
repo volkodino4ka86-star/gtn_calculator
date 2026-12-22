@@ -67,6 +67,7 @@ from geology import (
 from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
 from src.gtn.document_builder import render_gtn_builder
+from src.gtn.browser_storage import read_browser_project, write_browser_project
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -120,6 +121,41 @@ except Exception as e:
 # -------------------------------------------------
 # 3. Вспомогательные функции
 # -------------------------------------------------
+
+def confirm_delete_button(key, label, button_label="🗑 Удалить", use_container_width=True):
+    """Двухшаговое подтверждение удаления, чтобы исключить случайные нажатия."""
+    pending_key = "_pending_delete_confirmation"
+    if st.session_state.get(pending_key) == key:
+        st.warning(f"Удалить {label}? Это действие нельзя отменить.")
+        confirm_col, cancel_col = st.columns(2)
+        with confirm_col:
+            if st.button(
+                "Да, удалить",
+                key=f"{key}_confirm",
+                use_container_width=True,
+                type="primary",
+            ):
+                st.session_state[pending_key] = None
+                return True
+        with cancel_col:
+            if st.button(
+                "Отмена",
+                key=f"{key}_cancel",
+                use_container_width=True,
+            ):
+                st.session_state[pending_key] = None
+                st.rerun()
+        return False
+
+    if st.button(
+        button_label,
+        key=key,
+        use_container_width=use_container_width,
+    ):
+        st.session_state[pending_key] = key
+        st.rerun()
+    return False
+
 
 def save_casing_widget_state():
     """Сохраняет значения карточек обсадных колонн перед переключением вкладок."""
@@ -461,6 +497,21 @@ def validate_uploaded_geology(df, depth):
 # -------------------------------------------------
 # Управление единым проектом
 # -------------------------------------------------
+
+# Восстанавливаем последний проект из localStorage один раз за браузерную сессию.
+# Если браузер ещё не вернул результат компонента, ждём следующего rerun.
+if not st.session_state.get("_browser_restore_checked", False):
+    browser_restore = read_browser_project()
+    if isinstance(browser_restore, dict) and "found" in browser_restore:
+        st.session_state["_browser_restore_checked"] = True
+        if browser_restore.get("found") and isinstance(
+            browser_restore.get("project"), dict
+        ):
+            try:
+                _apply_project_data(browser_restore["project"])
+                st.rerun()
+            except Exception as error:
+                st.warning(f"Не удалось восстановить автосохранённый проект: {error}")
 
 st.markdown("### Проект")
 st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
@@ -1259,10 +1310,10 @@ if st.session_state["gtn_active_section"] == "construction":
                 "bit_mm": bit_mm
             })
 
-            if st.button(
-                "🗑 Удалить этот интервал",
+            if confirm_delete_button(
                 key=f"drill_delete_{drill_id}",
-                use_container_width=True
+                label=f"интервал бурения {drill_from:g}–{drill_to:g} м",
+                button_label="🗑 Удалить этот интервал",
             ):
                 st.session_state["drilling_intervals"] = [
                     x for x in st.session_state["drilling_intervals"]
@@ -2612,10 +2663,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
             st.divider()
 
-            if st.button(
-                "🗑 Удалить эту колонну",
+            if confirm_delete_button(
                 key=f"{prefix}_delete",
-                use_container_width=True
+                label=f"обсадную колонну {casing_type}",
+                button_label="🗑 Удалить эту колонну",
             ):
 
                 st.session_state["casing_cards"] = [
@@ -3174,10 +3225,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
             st.markdown("---")
 
-            if st.button(
-                "🗑 Удалить участок",
+            if confirm_delete_button(
                 key=f"filter_delete_{filter_id}",
-                use_container_width=True
+                label=f"фильтровый участок {from_m:g}–{to_m:g} м",
+                button_label="🗑 Удалить участок",
             ):
                 st.session_state["well_filters"] = [
                     item
@@ -4419,13 +4470,31 @@ if st.session_state["gtn_active_section"] == "construction":
             int(total_depth // 10)
         )
 
-        ax.set_yticks(
-            range(
-                0,
-                int(total_depth) + 1,
-                depth_step
-            )
+        depth_ticks = list(range(0, int(total_depth) + 1, depth_step))
+        if not depth_ticks or abs(float(depth_ticks[-1]) - float(total_depth)) > 0.001:
+            depth_ticks.append(float(total_depth))
+        ax.set_yticks(depth_ticks)
+
+        # Геометрия остаётся привязанной к глубине, меняются только подписи шкалы.
+        # Таблица справа по-прежнему показывает интервалы в метрах глубины.
+        use_absolute_marks_for_construction = st.session_state.get(
+            "use_absolute_marks", False
         )
+        wellhead_elevation_for_construction = st.session_state.get(
+            "wellhead_elevation"
+        )
+        if use_absolute_marks_for_construction and wellhead_elevation_for_construction is not None:
+            try:
+                elevation_labels = [
+                    f"{float(wellhead_elevation_for_construction) - float(depth):.2f}"
+                    for depth in depth_ticks
+                ]
+                ax.set_yticklabels(elevation_labels)
+                ax.set_ylabel("Абсолютная отметка, м")
+            except (TypeError, ValueError):
+                ax.set_ylabel("Глубина, м")
+        else:
+            ax.set_ylabel("Глубина, м")
 
         ax.grid(
             axis="y",
@@ -4768,10 +4837,10 @@ if st.session_state["gtn_active_section"] == "geology":
                     )
 
                 with delete_col:
-                    if st.button(
-                        "Удалить",
+                    if confirm_delete_button(
                         key=f"geo_delete_layer_{layer_id}",
-                        use_container_width=True
+                        label=f"геологический слой {layer.get('from_m', 0):g}–{layer.get('to_m', 0):g} м",
+                        button_label="Удалить",
                     ):
                         st.session_state["geology_layers"] = [
                             item
@@ -5526,12 +5595,11 @@ if st.session_state["gtn_active_section"] == "geology":
                                     )
 
 
-                                if st.button(
-                                    "Удалить прослой / линзу",
-                                    key=(
-                                        f"geo_interbed_delete_"
-                                        f"{layer_id}_{uid}"
-                                    )
+                                if confirm_delete_button(
+                                    key=f"geo_interbed_delete_{layer_id}_{uid}",
+                                    label="геологический прослой / линзу",
+                                    button_label="Удалить прослой / линзу",
+                                    use_container_width=False,
                                 ):
                                     edited_interbeds = [
                                         item
@@ -5870,9 +5938,11 @@ if st.session_state["gtn_active_section"] == "geology":
 
                         with remove_col:
 
-                            if st.button(
-                                "Удалить",
-                                key=f"geo_remove_prop_{layer_id}_{property_id}"
+                            if confirm_delete_button(
+                                key=f"geo_remove_prop_{layer_id}_{property_id}",
+                                label=f"свойство породы «{field_label}»",
+                                button_label="Удалить",
+                                use_container_width=False,
                             ):
                                 remove_property_id = property_id
 
@@ -7490,3 +7560,10 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
     # Название проекта задаётся в общей панели вверху приложения.
+
+# Сохраняем итоговое состояние после формирования всех разделов и карточек.
+# Данные остаются в localStorage только этого браузера и не отправляются на сервер.
+try:
+    write_browser_project(_project_state_snapshot())
+except Exception as error:
+    st.warning(f"Не удалось выполнить автосохранение в браузере: {error}")
