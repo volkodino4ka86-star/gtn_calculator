@@ -387,15 +387,13 @@ def _build_print_document(blocks, page_format, orientation):
                 def flush_scalar_fields():
                     if not scalar_labels:
                         return
-                    header = "".join(
-                        f"<th>{escape(str(label))}</th>" for label in scalar_labels
-                    )
-                    cells = "".join(
-                        f"<td>{_print_value_html(value)}</td>" for value in scalar_values
+                    rows = "".join(
+                        f"<tr><th>{escape(str(label))}</th>"
+                        f"<td>{_print_value_html(value)}</td></tr>"
+                        for label, value in zip(scalar_labels, scalar_values)
                     )
                     part_content.append(
-                        f"<table class='source-fields'><thead><tr>{header}</tr></thead>"
-                        f"<tbody><tr>{cells}</tr></tbody></table>"
+                        f"<table class='source-fields key-value'><tbody>{rows}</tbody></table>"
                     )
                     scalar_labels.clear()
                     scalar_values.clear()
