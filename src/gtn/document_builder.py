@@ -8,6 +8,18 @@ from copy import deepcopy
 import streamlit as st
 
 
+PAGE_FORMATS = {
+    "A4": ("А4", 210, 297),
+    "A3": ("А3", 297, 420),
+    "A2": ("А2", 420, 594),
+    "A1": ("А1", 594, 841),
+}
+
+PAGE_ORIENTATIONS = {
+    "portrait": "Книжная",
+    "landscape": "Альбомная",
+}
+
 PARTS = {
     "main": "Основной ГТН",
     "technology": "Технологическая карта",
@@ -88,6 +100,8 @@ def _initial_state():
     st.session_state.setdefault("gtn_builder_selected_part", "main")
     st.session_state.setdefault("gtn_builder_selected_block", "gtn_general")
     st.session_state.setdefault("gtn_builder_mode", "Готовые блоки + свободная сборка")
+    st.session_state.setdefault("gtn_builder_page_format", "A4")
+    st.session_state.setdefault("gtn_builder_page_orientation", "portrait")
 
 
 def _field_label(field_id: str) -> str:
@@ -354,10 +368,40 @@ def render_gtn_builder():
 
     
     st.divider()
-    st.subheader("Предпросмотр формируемого документа")
-    st.caption("Ниже показан общий макет всех частей ГТН в текущем порядке. Изменения в настройках сразу отражаются в предпросмотре.")
+    st.subheader("Параметры печатного документа")
+    format_col, orientation_col, size_col = st.columns([1, 1, 2])
+    with format_col:
+        selected_format = st.selectbox(
+            "Формат листа",
+            list(PAGE_FORMATS),
+            format_func=lambda key: PAGE_FORMATS[key][0],
+            key="gtn_builder_page_format",
+            help="Формат применяется ко всему документу. Для разных частей документа индивидуальные форматы можно будет задать отдельно.",
+        )
+    with orientation_col:
+        selected_orientation = st.selectbox(
+            "Ориентация",
+            list(PAGE_ORIENTATIONS),
+            format_func=lambda key: PAGE_ORIENTATIONS[key],
+            key="gtn_builder_page_orientation",
+        )
+    format_label, page_width, page_height = PAGE_FORMATS[selected_format]
+    if selected_orientation == "landscape":
+        page_width, page_height = page_height, page_width
+    with size_col:
+        st.caption(f"Размер печатного листа: {page_width} × {page_height} мм")
+
+    st.subheader("Предпросмотр печатного документа")
+    st.caption(
+        "Выбранный формат и ориентация будут использоваться при формировании страниц для печати. "
+        "Следующий этап — точная раскладка содержимого по листам с реальными полями и разрывами страниц."
+    )
     with st.container(border=True):
-        st.markdown("<div style='text-align:center; font-size:12px; color:#64748b;'>ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ПРЕДВАРИТЕЛЬНЫЙ МАКЕТ</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='text-align:center; font-size:12px; color:#64748b;'>"
+            f"ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · {format_label} · {PAGE_ORIENTATIONS[selected_orientation].upper()}</div>",
+            unsafe_allow_html=True,
+        )
         for part_id, part_title in PARTS.items():
             part_blocks = [item for item in st.session_state["gtn_builder_blocks"] if item["part"] == part_id]
             if not part_blocks:
@@ -367,7 +411,13 @@ def render_gtn_builder():
                 with st.container(border=True):
                     _render_preview(item)
 
-    template = {"schema_version": 1, "parts": PARTS, "blocks": st.session_state["gtn_builder_blocks"]}
+    template = {
+        "schema_version": 1,
+        "parts": PARTS,
+        "page_format": st.session_state["gtn_builder_page_format"],
+        "page_orientation": st.session_state["gtn_builder_page_orientation"],
+        "blocks": st.session_state["gtn_builder_blocks"],
+    }
     st.divider()
     st.subheader("Шаблоны ГТН")
     export_col, import_col = st.columns(2)
@@ -406,6 +456,10 @@ def render_gtn_builder():
                         if item["part"] in PARTS and item["kind"] in {"table", "text", "graphic"}:
                             valid.append(item)
                     st.session_state["gtn_builder_blocks"] = valid
+                    if loaded.get("page_format") in PAGE_FORMATS:
+                        st.session_state["gtn_builder_page_format"] = loaded["page_format"]
+                    if loaded.get("page_orientation") in PAGE_ORIENTATIONS:
+                        st.session_state["gtn_builder_page_orientation"] = loaded["page_orientation"]
                     st.session_state["gtn_builder_selected_block"] = valid[0]["id"] if valid else ""
                     st.session_state["gtn_template_upload_signature"] = upload_signature
                     st.session_state["gtn_template_loaded_notice"] = f"Шаблон загружен: разделов {len(valid)}."
