@@ -352,16 +352,20 @@ def render_gtn_builder():
                 st.session_state["gtn_builder_selected_block"] = blocks[0]["id"] if blocks else ""
                 st.rerun()
 
-        st.divider()
-        st.subheader("Предварительный просмотр")
-        preview_part = st.selectbox("Просмотр части", list(PARTS.values()), key="gtn_preview_part")
-        preview_id = list(PARTS)[list(PARTS.values()).index(preview_part)]
-        preview_blocks = [item for item in st.session_state["gtn_builder_blocks"] if item["part"] == preview_id]
-        if not preview_blocks:
-            st.caption("В выбранной части нет блоков.")
-        for item in preview_blocks:
-            with st.container(border=True):
-                _render_preview(item)
+    
+    st.divider()
+    st.subheader("Предпросмотр формируемого документа")
+    st.caption("Ниже показан общий макет всех частей ГТН в текущем порядке. Изменения в настройках сразу отражаются в предпросмотре.")
+    with st.container(border=True):
+        st.markdown("<div style='text-align:center; font-size:12px; color:#64748b;'>ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ПРЕДВАРИТЕЛЬНЫЙ МАКЕТ</div>", unsafe_allow_html=True)
+        for part_id, part_title in PARTS.items():
+            part_blocks = [item for item in st.session_state["gtn_builder_blocks"] if item["part"] == part_id]
+            if not part_blocks:
+                continue
+            st.markdown(f"## {part_title}")
+            for item in part_blocks:
+                with st.container(border=True):
+                    _render_preview(item)
 
     template = {"schema_version": 1, "parts": PARTS, "blocks": st.session_state["gtn_builder_blocks"]}
     st.divider()
