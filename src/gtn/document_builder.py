@@ -364,7 +364,6 @@ def _build_print_document(blocks, page_format, orientation):
 @page {{
     size: {page_size};
     margin: 15mm 15mm 18mm 20mm;
-    @bottom-right {{ content: "Страница " counter(page); font-size: 8pt; color: #536273; }}
 }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
@@ -404,8 +403,8 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
     html, body {{ background: white; overflow: visible; }}
     .toolbar-note, .pagination-warning {{ display: none; }}
     #pages {{ display: block; }}
-    .sheet {{ width: {page_width}mm; height: {page_height}mm; min-height: {page_height}mm;
-        margin: 0; padding: 15mm 15mm 18mm 20mm; box-shadow: none; overflow: hidden;
+    .sheet {{ width: auto; height: auto; min-height: 0;
+        margin: 0; padding: 0; box-shadow: none; overflow: hidden;
         break-after: page; page-break-after: always; }}
     .sheet:last-child {{ break-after: auto; page-break-after: auto; }}
     .page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
