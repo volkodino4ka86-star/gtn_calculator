@@ -39,8 +39,8 @@ FIELD_CATALOG = {
     "wellhead_x": ("Координата X", "Исходные данные"),
     "wellhead_y": ("Координата Y", "Исходные данные"),
     "coordinate_system": ("Система координат", "Исходные данные"),
-    "latitude": ("Широта WGS 84", "Исходные данные"),
-    "longitude": ("Долгота WGS 84", "Исходные данные"),
+    "latitude": ("Широта", "Исходные данные"),
+    "longitude": ("Долгота", "Исходные данные"),
     "wellhead_elevation": ("Абсолютная отметка устья, м", "Исходные данные"),
     "geology_intervals": ("Геологические интервалы", "Геология"),
     "casing_summary": ("Обсадные колонны", "Конструкция"),
@@ -142,12 +142,30 @@ def _resolve_field(field_id: str):
         return value.strftime("%d.%m.%Y") if hasattr(value, "strftime") else (str(value) if value else "—")
     if field_id in {"drilling_method", "rig_type", "well_address", "wellhead_x", "wellhead_y", "coordinate_system"}:
         return state.get(field_id) or "—"
-    if field_id == "latitude":
-        value = state.get("geographic_latitude_decimal")
-        return value if value not in (None, "") else "—"
-    if field_id == "longitude":
-        value = state.get("geographic_longitude_decimal")
-        return value if value not in (None, "") else "—"
+    if field_id in {"latitude", "longitude"}:
+        prefix = "geographic_latitude" if field_id == "latitude" else "geographic_longitude"
+        decimal_value = state.get(f"{prefix}_decimal")
+        dms_value = state.get(f"{prefix}_dms")
+        if not dms_value:
+            degrees = state.get(f"{prefix}_degrees")
+            minutes = state.get(f"{prefix}_minutes")
+            seconds = state.get(f"{prefix}_seconds")
+            direction = state.get(f"{prefix}_direction") or (
+                "N" if field_id == "latitude" else "E"
+            )
+            if degrees not in (None, ""):
+                dms_value = (
+                    f"{degrees}° {minutes or '00'}′ "
+                    f"{seconds or '00.00'}″ {direction}"
+                )
+        decimal_value = decimal_value if decimal_value not in (None, "") else "—"
+        dms_value = dms_value if dms_value not in (None, "") else "—"
+        if decimal_value == "—" and dms_value == "—":
+            return "—"
+        return {
+            "Десятичные градусы": decimal_value,
+            "ГМС": dms_value,
+        }
     if field_id == "wellhead_elevation":
         value = state.get("wellhead_elevation")
         enabled = state.get("use_absolute_marks", False)
