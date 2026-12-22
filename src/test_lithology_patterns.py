@@ -1,0 +1,67 @@
+"""Проверки полноты и работоспособности библиотеки литологических узоров."""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from matplotlib import pyplot as plt
+from matplotlib.patches import Rectangle
+
+from gtn.lithology_patterns import (
+    LITHOLOGY_PATTERN_IDS,
+    render_lithology_pattern,
+)
+
+
+class LithologyPatternTests(unittest.TestCase):
+    def test_every_catalog_lithology_has_a_pattern(self):
+        catalog_path = ROOT / "data" / "geology" / "lithology_symbols.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        catalog_ids = {
+            item["id"]
+            for item in catalog.get("symbols", [])
+            if item.get("type") == "lithology"
+        }
+        self.assertEqual(
+            catalog_ids,
+            set(LITHOLOGY_PATTERN_IDS),
+            "Каждая основная порода должна иметь отдельный векторный узор.",
+        )
+
+    def test_each_pattern_renders_and_is_clipped(self):
+        figure, ax = plt.subplots(figsize=(2, 4))
+        try:
+            for pattern_id in sorted(LITHOLOGY_PATTERN_IDS):
+                clip_rect = Rectangle(
+                    (0.0, 20.0),
+                    1.0,
+                    30.0,
+                    facecolor="none",
+                    edgecolor="black",
+                )
+                ax.add_patch(clip_rect)
+                rendered = render_lithology_pattern(
+                    ax,
+                    clip_rect,
+                    pattern_id,
+                    20.0,
+                    50.0,
+                    100.0,
+                )
+                self.assertTrue(rendered, pattern_id)
+                self.assertIsNotNone(ax.patches[-1].get_clip_path())
+            figure.canvas.draw()
+        finally:
+            plt.close(figure)
+
+
+if __name__ == "__main__":
+    unittest.main()
