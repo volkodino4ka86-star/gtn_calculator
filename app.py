@@ -3595,13 +3595,13 @@ if st.session_state["gtn_active_section"] == "construction":
                             f'{item["to_m"]:g}'
                         ),
                         "Затрубное пространство, м³": round(
-                            item["open_hole_volume_m3"], 3
+                            item["open_hole_volume_m3"], 2
                         ),
                         "Межтрубное пространство, м³": round(
-                            item["annular_volume_m3"], 3
+                            item["annular_volume_m3"], 2
                         ),
                         "Общий объём, м³": round(
-                            item["total_volume_m3"], 3
+                            item["total_volume_m3"], 2
                         )
                     })
 
@@ -3609,25 +3609,25 @@ if st.session_state["gtn_active_section"] == "construction":
 
                         geometry_rows.append({
                             "Колонна": item["col"],
-                            "От, м": section["from_m"],
-                            "До, м": section["to_m"],
-                            "Длина, м": section["length_m"],
+                            "От, м": round(section["from_m"], 2),
+                            "До, м": round(section["to_m"], 2),
+                            "Длина, м": round(section["length_m"], 2),
                             "Пространство": (
                                 "Затрубное"
                                 if section["space_type"] == "open_hole"
                                 else "Межтрубное"
                             ),
-                            "Наружный диаметр, мм": (
-                                section["outer_diameter_mm"]
+                            "Наружный диаметр, мм": round(
+                                section["outer_diameter_mm"], 2
                             ),
-                            "Внутренний диаметр, мм": (
-                                section["inner_diameter_mm"]
+                            "Внутренний диаметр, мм": round(
+                                section["inner_diameter_mm"], 2
                             ),
                             "Предыдущая колонна": (
                                 section["previous_casing"] or "—"
                             ),
                             "Диаметр долота, мм": (
-                                section["bit_mm"]
+                                round(section["bit_mm"], 2)
                                 if section["bit_mm"] is not None
                                 else "—"
                             )
@@ -3663,19 +3663,19 @@ if st.session_state["gtn_active_section"] == "construction":
                 with metric1:
                     st.metric(
                         "Общий объём цемента",
-                        f"{total_cement_volume:.3f} м³"
+                        f"{total_cement_volume:.2f} м³"
                     )
 
                 with metric2:
                     st.metric(
                         "Затрубное пространство",
-                        f"{total_open_volume:.3f} м³"
+                        f"{total_open_volume:.2f} м³"
                     )
 
                 with metric3:
                     st.metric(
                         "Межтрубное пространство",
-                        f"{total_annular_volume:.3f} м³"
+                        f"{total_annular_volume:.2f} м³"
                     )
 
                 st.subheader("Детализация геометрических участков")
