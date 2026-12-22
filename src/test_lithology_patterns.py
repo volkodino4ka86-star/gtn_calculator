@@ -48,6 +48,7 @@ class LithologyPatternTests(unittest.TestCase):
                     edgecolor="black",
                 )
                 ax.add_patch(clip_rect)
+                patches_before = len(ax.patches)
                 rendered = render_lithology_pattern(
                     ax,
                     clip_rect,
@@ -57,7 +58,16 @@ class LithologyPatternTests(unittest.TestCase):
                     100.0,
                 )
                 self.assertTrue(rendered, pattern_id)
-                self.assertIsNotNone(ax.patches[-1].get_clip_path())
+                self.assertEqual(len(ax.patches), patches_before + 1, pattern_id)
+
+                # Matplotlib оптимизирует прямоугольный clip path до clip box,
+                # поэтому get_clip_path() в этом случае закономерно возвращает None.
+                pattern_patch = ax.patches[-1]
+                self.assertTrue(pattern_patch.get_clip_on(), pattern_id)
+                self.assertIsNotNone(
+                    pattern_patch.get_clip_box(),
+                    f"Для узора {pattern_id} не задана область обрезки.",
+                )
             figure.canvas.draw()
         finally:
             plt.close(figure)
