@@ -7,7 +7,7 @@
       "id": "gost_r_21_302_2021",
       "document": "ГОСТ Р 21.302-2021",
       "title": "Условные графические обозначения в документации по инженерно-геологическим изысканиям",
-      "status": "reference_pending_verification"
+      "status": "reference_reviewed_visual_symbol_mapping_pending"
     },
     {
       "id": "gost_25100_2020",
@@ -248,7 +248,7 @@
     "unknown_symbol_behavior": "warning",
     "allow_custom_patterns": true,
     "preserve_hydrogeological_hatching": true,
-    "preserve_lithology_color": true,
+    "preserve_lithology_color": false,
     "symbol_scale": "relative_to_column_width"
   }
 }
