@@ -683,10 +683,16 @@ st.markdown("""
     border: 2px solid #B99A79 !important;
 }
 
+.st-key-nav_gtn_builder button {
+    background-color: #9BB8D3 !important;
+    border: 2px solid #829FBA !important;
+}
+
 /* Наведение */
 .st-key-nav_construction button:hover,
 .st-key-nav_operations button:hover,
-.st-key-nav_geology button:hover {
+.st-key-nav_geology button:hover,
+.st-key-nav_gtn_builder button:hover {
     filter: brightness(1.07);
     transform: translateY(-2px);
 }
@@ -694,7 +700,8 @@ st.markdown("""
 /* Тематические иконки внутри плиток */
 .st-key-nav_construction button,
 .st-key-nav_operations button,
-.st-key-nav_geology button {
+.st-key-nav_geology button,
+.st-key-nav_gtn_builder button {
     position: relative !important;
     padding-left: 62px !important;
     text-align: center !important;
@@ -702,7 +709,8 @@ st.markdown("""
 
 .st-key-nav_construction button::before,
 .st-key-nav_operations button::before,
-.st-key-nav_geology button::before {
+.st-key-nav_geology button::before,
+.st-key-nav_gtn_builder button::before {
     position: absolute;
     left: 18px;
     top: 50%;
@@ -721,6 +729,10 @@ st.markdown("""
 
 .st-key-nav_geology button::before {
     content: "🪨";
+}
+
+.st-key-nav_gtn_builder button::before {
+    content: "📄";
 }
 </style>
 """, unsafe_allow_html=True)
