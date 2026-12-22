@@ -6581,6 +6581,10 @@ if st.session_state["gtn_active_section"] == "geology":
 
         st.divider()
         st.subheader("Графическое представление геологического разреза")
+        st.caption(
+            "Предпросмотр масштаба на листе: выберите А3 или А4 и ориентацию. "
+            "Это экранная компоновка страницы; фактическая печать зависит от настроек принтера."
+        )
 
         import matplotlib.pyplot as plt
         import matplotlib.patches as patches
@@ -6676,7 +6680,33 @@ if st.session_state["gtn_active_section"] == "geology":
         # Создание трёх графических областей
         # ---------------------------------------------
 
-        fig = plt.figure(figsize=(19, 10))
+        # Предпросмотр в физических размерах листа.
+        # По умолчанию альбомная ориентация удобнее для четырёх колонок.
+        page_controls = st.columns([1, 1, 4])
+        with page_controls[0]:
+            page_format = st.selectbox(
+                "Формат листа",
+                ["А3", "А4"],
+                index=0,
+                key="geology_preview_page_format",
+            )
+        with page_controls[1]:
+            page_orientation = st.selectbox(
+                "Ориентация",
+                ["Альбомная", "Книжная"],
+                index=0,
+                key="geology_preview_page_orientation",
+            )
+
+        page_dimensions = {
+            "А3": (16.54, 11.69),
+            "А4": (11.69, 8.27),
+        }
+        page_width, page_height = page_dimensions[page_format]
+        if page_orientation == "Книжная":
+            page_width, page_height = page_height, page_width
+
+        fig = plt.figure(figsize=(page_width, page_height), dpi=120)
 
         gs = fig.add_gridspec(
             1,
@@ -7400,11 +7430,13 @@ if st.session_state["gtn_active_section"] == "geology":
         # Финальное оформление
         # ---------------------------------------------
 
+        # Поля страницы оставляем компактными, но не прижимаем
+        # графические колонки к краям листа.
         fig.subplots_adjust(
-            left=0.08,
+            left=0.07,
             right=0.98,
-            top=0.90,
-            bottom=0.14,
+            top=0.93,
+            bottom=0.12,
             wspace=0.08
         )
 
