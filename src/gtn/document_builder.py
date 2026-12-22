@@ -276,12 +276,18 @@ def _build_print_document(blocks, page_format, orientation):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Проектная документация — {format_label}</title>
 <style>
-@page {{ size: {page_size}; margin: 15mm 15mm 18mm 20mm; }}
+@page {{
+    size: {page_size};
+    margin: 15mm 15mm 18mm 20mm;
+    @bottom-right {{ content: "Страница " counter(page); font-size: 8pt; color: #536273; }}
+}}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
     font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; }}
-.toolbar-note {{ max-width: 1100px; margin: 12px auto; color: #455468; font-size: 12px; }}
-.sheet {{ width: min(100% - 32px, {page_width}mm); min-height: {page_height}mm;
+body {{ overflow-x: auto; }}
+.toolbar-note {{ width: max-content; min-width: 100%; margin: 12px 0; padding: 0 16px;
+    color: #455468; font-size: 12px; }}
+.sheet {{ width: {page_width}mm; min-height: {page_height}mm;
     margin: 16px auto; padding: 15mm 15mm 18mm 20mm; background: white;
     box-shadow: 0 2px 12px rgba(0,0,0,.14); }}
 .doc-kicker {{ text-align: center; font-size: 8pt; color: #536273; letter-spacing: .04em;
@@ -289,13 +295,16 @@ html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
 h1 {{ font-size: 16pt; text-align: center; margin: 0 0 8mm; }}
 h2 {{ font-size: 12pt; margin: 7mm 0 3mm; }}
 h3 {{ font-size: 10pt; margin: 4mm 0 2mm; }}
-.document-block {{ margin: 0 0 6mm; break-inside: auto; }}
+.document-block {{ margin: 0 0 6mm; break-inside: auto; page-break-inside: auto; }}
+.document-block > h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
 table {{ width: 100%; border-collapse: collapse; table-layout: auto; margin: 2mm 0 4mm;
     font-size: 9pt; }}
 th, td {{ border: 1px solid #596675; padding: 2mm; vertical-align: top;
     overflow-wrap: anywhere; }}
 thead {{ display: table-header-group; }}
-tr {{ break-inside: avoid; }}
+tfoot {{ display: table-footer-group; }}
+tr {{ break-inside: avoid; page-break-inside: avoid; }}
+.key-value tr {{ break-inside: avoid; page-break-inside: avoid; }}
 th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
 .key-value th {{ width: 34%; }}
 .prose {{ white-space: normal; }}
@@ -305,11 +314,14 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
     .sheet {{ min-height: {page_height}mm; }}
 }}
 @media print {{
-    html, body {{ background: white; }}
+    html, body {{ background: white; overflow: visible; }}
     .toolbar-note {{ display: none; }}
     .sheet {{ width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }}
     .new-part {{ break-before: page; page-break-before: always; }}
-    h1, h2, h3 {{ break-after: avoid; }}
+    h1, h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
+    table {{ page-break-inside: auto; }}
+    thead {{ display: table-header-group; }}
+    tr {{ page-break-inside: avoid; }}
 }}
 </style>
 </head>
