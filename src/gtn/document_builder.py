@@ -370,6 +370,113 @@ def _print_value_html(value):
     return escape(str(value)).replace("\n", "<br>")
 
 
+def _schedule_print_html(result):
+    """Render the calculated project timeline as a human-readable print table."""
+    timeline = result.get("timeline") or []
+    if not timeline:
+        return "<p>График работ не содержит событий.</p>"
+
+    operation_labels = {
+        "drilling": "Бурение",
+        "coring": "Колонковое бурение",
+        "expansion": "Расширение",
+        "reaming": "Разбуривание",
+        "casing": "Спуск обсадной колонны",
+        "filter": "Установка фильтра",
+        "perforation": "Перфорация колонны",
+        "gis": "Геофизические исследования (ГИС)",
+        "ofr": "Опытно-фильтрационные работы",
+        "custom": "Сопутствующие работы",
+    }
+    event_labels = {
+        "run_in": "Спуск инструмента",
+        "trip_out": "Подъём инструмента",
+        "drilling": "Бурение",
+        "expansion": "Расширение",
+        "reaming": "Разбуривание",
+        "coring": "Колонковая проходка",
+        "core_retrieval": "Извлечение керноприёмника",
+        "core_installation": "Установка керноприёмника",
+        "casing": "Спуск обсадной колонны",
+        "filter": "Установка фильтра",
+        "perforation": "Перфорация колонны",
+        "gis": "Геофизические исследования",
+        "custom": "Сопутствующие работы",
+        "tool_change": "Смена инструмента",
+        "ofr": "Опытно-фильтрационные работы",
+        "additional": "Дополнительное время",
+    }
+    operation_details = {
+        item.get("id"): item
+        for item in st.session_state.get("gtn_user_operations", [])
+        if item.get("id")
+    }
+
+    def number(value):
+        try:
+            return f"{float(value):.2f}"
+        except (TypeError, ValueError):
+            return "—"
+
+    rows = []
+    for row in timeline:
+        operation_id = row.get("Операция")
+        operation = operation_details.get(operation_id, {})
+        operation_name = (
+            operation.get("name")
+            or operation_labels.get(operation.get("operation_type"))
+            or ("Дополнительное время" if operation_id == "Дополнительное время" else operation_id)
+            or "—"
+        )
+        event_type = row.get("Работа / событие")
+        event_name = event_labels.get(event_type, str(event_type or "—"))
+        if operation.get("operation_type") == "perforation":
+            event_name = {
+                "run_in": "Спуск перфоратора",
+                "perforation": "Перфорация колонны",
+                "trip_out": "Подъём перфоратора",
+            }.get(event_type, event_name)
+
+        depth = row.get("Глубина, м")
+        depth_text = "—" if depth in (None, "") else str(depth)
+        values = (
+            row.get("№", ""),
+            operation_name,
+            event_name,
+            depth_text,
+            number(row.get("Длительность, ч")),
+            number(row.get("Начало, ч")),
+            number(row.get("Окончание, ч")),
+            number(row.get("Начало, сутки")),
+            number(row.get("Окончание, сутки")),
+        )
+        rows.append("<tr>" + "".join(
+            f"<td>{escape(str(value))}</td>" for value in values
+        ) + "</tr>")
+
+    table = (
+        "<table class='schedule-table'>"
+        "<colgroup><col class='col-number'><col class='col-operation'>"
+        "<col class='col-event'><col class='col-depth'><col class='col-duration'>"
+        "<col><col><col><col></colgroup>"
+        "<thead><tr><th>№</th><th>Операция</th><th>Работа / событие</th>"
+        "<th>Глубина, м</th><th>Длительность, ч</th>"
+        "<th>Начало, ч</th><th>Окончание, ч</th>"
+        "<th>Начало, сутки</th><th>Окончание, сутки</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+    )
+    total_hours = number(result.get("total_time_hours"))
+    total_days = number(result.get("total_time_days"))
+    summary = (
+        "<table class='schedule-summary'><tbody><tr>"
+        f"<th>Общая продолжительность строительства</th>"
+        f"<td>{escape(total_hours)} ч</td>"
+        f"<td>{escape(total_days)} сут.</td>"
+        "</tr></tbody></table>"
+    )
+    return table + summary
+
+
 def _build_print_document(blocks, page_format, orientation):
     format_label, page_width, page_height = PAGE_FORMATS[page_format]
     if orientation == "landscape":
@@ -439,6 +546,12 @@ def _build_print_document(blocks, page_format, orientation):
                     if block.get("hide_empty", True) and _is_empty_print_value(value):
                         continue
                     label = labels.get(field_id) or _field_label(field_id)
+                    if field_id == "schedule" and isinstance(value, dict):
+                        flush_scalar_fields()
+                        part_content.append(
+                            f"<h3>{escape(str(label))}</h3>{_schedule_print_html(value)}"
+                        )
+                        continue
                     is_coordinate_value = (
                         isinstance(value, dict)
                         and {"Десятичные градусы", "ГМС"}.issubset(value)
@@ -502,6 +615,19 @@ tr {{ break-inside: avoid; page-break-inside: avoid; }}
 .key-value tr {{ break-inside: avoid; page-break-inside: avoid; }}
 th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
 .key-value th {{ width: 34%; }}
+.schedule-table {{ table-layout: fixed; font-size: 7.2pt; margin-top: 2mm; }}
+.schedule-table th, .schedule-table td {{ padding: 1.1mm 1mm; vertical-align: middle; }}
+.schedule-table th {{ text-align: center; }}
+.schedule-table td:first-child, .schedule-table td:nth-child(4),
+.schedule-table td:nth-child(n+5) {{ text-align: center; white-space: nowrap; }}
+.schedule-table .col-number {{ width: 4%; }}
+.schedule-table .col-operation {{ width: 15%; }}
+.schedule-table .col-event {{ width: 18%; }}
+.schedule-table .col-depth {{ width: 9%; }}
+.schedule-table .col-duration {{ width: 9%; }}
+.schedule-summary {{ width: auto; margin: 3mm 0 5mm auto; font-size: 9pt; }}
+.schedule-summary th {{ white-space: nowrap; }}
+.schedule-summary td {{ min-width: 22mm; text-align: center; font-weight: 700; }}
 .prose {{ white-space: normal; }}
 .placeholder {{ border: 1px dashed #7b8794; padding: 5mm; color: #536273; }}
 .new-part {{ break-before: page; page-break-before: always; }}
