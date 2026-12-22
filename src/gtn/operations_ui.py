@@ -29,6 +29,7 @@ OPERATION_LABELS = {
     "perforation": "Перфорация колонны",
     "gis": "Геофизические исследования (ГИС)",
     "ofr": "Опытно-фильтрационные работы",
+    "custom": "Ручной ввод операции",
 }
 
 
@@ -289,27 +290,39 @@ def render_operations_constructor():
                 mechanical_speed_m_h = 0.0
 
             else:
-                col1, col2 = st.columns(2)
-
-                with col1:
-                    from_m = st.number_input(
-                        "Начальная глубина, м",
-                        min_value=0.0,
-                        value=float(item["from_m"]),
-                        step=1.0,
-                        key=f"op_from_{op_id}",
+                if operation_type == "custom":
+                    from_m = 0.0
+                    to_m = 0.0
+                    st.caption(
+                        "Для ручной операции глубинный интервал не обязателен. "
+                        "При необходимости укажите глубины в названии или примечании."
                     )
+                else:
+                    col1, col2 = st.columns(2)
 
-                with col2:
-                    to_m = st.number_input(
-                        "Конечная глубина, м",
-                        min_value=0.0,
-                        value=float(item["to_m"]),
-                        step=1.0,
-                        key=f"op_to_{op_id}",
-                    )
+                    with col1:
+                        from_m = st.number_input(
+                            "Начальная глубина, м",
+                            min_value=0.0,
+                            value=float(item["from_m"]),
+                            step=1.0,
+                            key=f"op_from_{op_id}",
+                        )
 
-                if operation_type == "casing":
+                    with col2:
+                        to_m = st.number_input(
+                            "Конечная глубина, м",
+                            min_value=0.0,
+                            value=float(item["to_m"]),
+                            step=1.0,
+                            key=f"op_to_{op_id}",
+                        )
+
+                if operation_type == "custom":
+                    tool_type = ""
+                    tool_diameter = 0.0
+
+                elif operation_type == "casing":
                     # Для спуска обсадной колонны не выбирается буровой инструмент.
                     tool_type = ""
                     tool_diameter = 0.0
@@ -436,8 +449,33 @@ def render_operations_constructor():
                         step=0.5,
                         key=f"op_speed_{op_id}",
                     )
-                    mechanical_time_hours = (to_m - from_m) / mechanical_speed_m_h
-                    st.caption(f"Механическое время бурения: {mechanical_time_hours:.2f} ч.")
+                    calculated_drilling_time = (to_m - from_m) / mechanical_speed_m_h
+                    manual_duration_enabled = st.checkbox(
+                        "Задать продолжительность бурения вручную",
+                        value=bool(item.get("manual_duration_enabled", False)),
+                        key=f"op_manual_duration_enabled_{op_id}",
+                    )
+                    if manual_duration_enabled:
+                        mechanical_time_hours = st.number_input(
+                            "Продолжительность бурения, ч",
+                            min_value=0.0,
+                            value=float(
+                                item.get("manual_duration_hours")
+                                if item.get("manual_duration_hours") is not None
+                                else calculated_drilling_time
+                            ),
+                            step=0.5,
+                            key=f"op_manual_duration_{op_id}",
+                        )
+                    else:
+                        mechanical_time_hours = calculated_drilling_time
+                    st.caption(
+                        f"Расчётное механическое время: {calculated_drilling_time:.2f} ч."
+                        + (
+                            f" Используется ручное значение: {mechanical_time_hours:.2f} ч."
+                            if manual_duration_enabled else ""
+                        )
+                    )
 
                 elif operation_type == "coring":
                     mechanical_time_hours = st.number_input(
@@ -636,6 +674,10 @@ def render_operations_constructor():
 
             if operation_type == "drilling":
                 saved_operation["mechanical_speed_m_h"] = mechanical_speed_m_h
+                saved_operation["manual_duration_enabled"] = manual_duration_enabled
+                saved_operation["manual_duration_hours"] = (
+                    float(mechanical_time_hours) if manual_duration_enabled else None
+                )
 
             if operation_type != "ofr":
                 saved_operation["mechanical_time_hours"] = float(mechanical_time_hours)
@@ -1018,6 +1060,7 @@ def render_operations_constructor():
                 "filter": "Установка фильтра",
                 "perforation": "Перфорация колонны",
                 "gis": "Геофизические исследования",
+                "custom": "Ручная технологическая операция",
                 "tool_change": "Смена инструмента",
                 "ofr": "Опытно-фильтрационные работы",
                 "additional": "Дополнительное время",
