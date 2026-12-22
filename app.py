@@ -447,6 +447,31 @@ st.markdown("### Проект")
 st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
 project_col, save_col, load_col = st.columns([2, 1, 2])
 
+# Сначала обрабатываем загрузку, пока виджеты проекта ещё не созданы.
+# Так Streamlit разрешает безопасно восстановить их значения из файла.
+with load_col:
+    uploaded_full_project = st.file_uploader(
+        "Файл проекта JSON",
+        type=["json"],
+        key="global_project_upload",
+        label_visibility="collapsed",
+    )
+    if st.button(
+        "📂 Загрузить проект",
+        disabled=uploaded_full_project is None,
+        use_container_width=True,
+    ):
+        try:
+            loaded_project_data = json.loads(
+                uploaded_full_project.getvalue().decode("utf-8-sig")
+            )
+            if not isinstance(loaded_project_data, dict):
+                raise ValueError("Содержимое файла должно быть JSON-объектом.")
+            _apply_project_data(loaded_project_data)
+            st.rerun()
+        except Exception as error:
+            st.error(f"Не удалось загрузить проект: {error}")
+
 with project_col:
     st.text_input(
         "Название проекта / скважины",
@@ -463,31 +488,6 @@ with save_col:
         mime="application/json",
         use_container_width=True,
     )
-
-with load_col:
-    uploaded_full_project = st.file_uploader(
-        "Файл проекта JSON",
-        type=["json"],
-        key="global_project_upload",
-        label_visibility="collapsed",
-    )
-    if st.button(
-        "📂 Загрузить проект",
-        disabled=uploaded_full_project is None,
-        use_container_width=True,
-    ):
-        try:
-            uploaded_full_project.seek(0)
-            loaded_project_data = json.loads(
-                uploaded_full_project.getvalue().decode("utf-8-sig")
-            )
-            if not isinstance(loaded_project_data, dict):
-                raise ValueError("Содержимое файла должно быть JSON-объектом.")
-            _apply_project_data(loaded_project_data)
-            st.success("Проект успешно загружен.")
-            st.rerun()
-        except Exception as error:
-            st.error(f"Не удалось загрузить проект: {error}")
 
 st.divider()
 
