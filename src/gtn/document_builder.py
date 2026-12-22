@@ -109,6 +109,14 @@ def _initial_state():
     st.session_state.setdefault("gtn_builder_mode", "Готовые блоки + свободная сборка")
     st.session_state.setdefault("gtn_builder_page_format", "A4")
     st.session_state.setdefault("gtn_builder_page_orientation", "portrait")
+    # Миграция ранее созданного стандартного блока общих сведений.
+    for block in st.session_state["gtn_builder_blocks"]:
+        if block.get("id") == "gtn_general":
+            fields = block.setdefault("fields", [])
+            if "drilling_start_date" not in fields:
+                insert_at = fields.index("well_depth") + 1 if "well_depth" in fields else len(fields)
+                fields.insert(insert_at, "drilling_start_date")
+            break
 
 
 def _field_label(field_id: str) -> str:
