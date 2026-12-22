@@ -654,7 +654,8 @@ st.markdown("""
 /* Общие параметры плиток */
 .st-key-nav_construction button,
 .st-key-nav_operations button,
-.st-key-nav_geology button {
+.st-key-nav_geology button,
+.st-key-nav_gtn_builder button {
     height: 100px !important;
     min-height: 100px !important;
     width: 100% !important;
