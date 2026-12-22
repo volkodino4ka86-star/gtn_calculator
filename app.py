@@ -4252,7 +4252,6 @@ if st.session_state["gtn_active_section"] == "construction":
                     left_width = target_x - left_start - 0.01
 
                     if left_width > tolerance:
-
                         ax.add_patch(
                             patches.Rectangle(
                                 (left_start, top),
@@ -4260,7 +4259,8 @@ if st.session_state["gtn_active_section"] == "construction":
                                 bottom - top,
                                 facecolor="none",
                                 edgecolor=cement_color,
-                                linewidth=1.5,
+                                hatch="////",
+                                linewidth=0.0,
                                 zorder=4
                             )
                         )
@@ -4272,7 +4272,6 @@ if st.session_state["gtn_active_section"] == "construction":
                     )
 
                     if right_width > tolerance:
-
                         ax.add_patch(
                             patches.Rectangle(
                                 (right_start, top),
@@ -4280,7 +4279,8 @@ if st.session_state["gtn_active_section"] == "construction":
                                 bottom - top,
                                 facecolor="none",
                                 edgecolor=cement_color,
-                                linewidth=1.5,
+                                hatch="\\\\",
+                                linewidth=0.0,
                                 zorder=4
                             )
                         )
@@ -4457,11 +4457,13 @@ if st.session_state["gtn_active_section"] == "construction":
             patches.Patch(
                 facecolor="none",
                 edgecolor="#9DDCF5",
+                hatch="////",
                 label="Цемент в открытом стволе"
             ),
             patches.Patch(
                 facecolor="none",
                 edgecolor="#438FC5",
+                hatch="\\\\",
                 label="Цемент в межтрубном пространстве"
             )
         ]
