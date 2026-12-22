@@ -137,6 +137,7 @@ def _resolve_field(field_id: str):
                 "№": index,
                 "Операция": item.get("name") or item.get("operation_type", "Работа"),
                 "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Продолжительность, ч": item.get("duration_hours", item.get("duration", "—")),
             }
             for index, item in enumerate(operations, 1)
         ] or []
@@ -148,16 +149,89 @@ def _resolve_field(field_id: str):
     if field_id == "geology_intervals":
         layers = state.get("geology_layers") or state.get("gtn_geology_layers")
         if isinstance(layers, list):
-            return [
-                {
+            rows = []
+            for index, layer in enumerate(layers, 1):
+                lithology = layer.get("lithology_ids") or []
+                description_parts = []
+                if layer.get("stratigraphic_index"):
+                    description_parts.append(str(layer["stratigraphic_index"]))
+                if lithology:
+                    description_parts.append(", ".join(str(item) for item in lithology))
+                if layer.get("notes"):
+                    description_parts.append(str(layer["notes"]))
+                if layer.get("water_bearing"):
+                    description_parts.append("Водоносный")
+                description = "; ".join(description_parts) or "Описание не заполнено"
+                rows.append({
+                    "№": index,
                     "Интервал, м": f'{layer.get("from_m", "—")}–{layer.get("to_m", "—")}',
-                    "Описание": layer.get("description") or layer.get("lithology", "—"),
-                }
-                for layer in layers
-            ]
-        return "Геологические слои будут подключены к источнику данных."
-    if field_id in {"casing_summary", "filter_summary", "cementing", "casing_mass"}:
-        return "Источник данных будет подключён к соответствующему расчётному блоку."
+                    "Мощность, м": (
+                        round(float(layer["to_m"]) - float(layer["from_m"]), 2)
+                        if layer.get("from_m") is not None and layer.get("to_m") is not None
+                        else "—"
+                    ),
+                    "Литологическое описание": description,
+                    "Буримость": (layer.get("drillability") or {}).get("display", "—"),
+                })
+            return rows
+        return []
+    if field_id == "casing_summary":
+        casings = state.get("casing_rows", [])
+        return [
+            {
+                "№": index,
+                "Тип колонны": item.get("type", "—"),
+                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Наружный диаметр, мм": item.get("od_mm", "—"),
+                "Толщина стенки, мм": item.get("wall_mm", "—"),
+                "Материал / марка": item.get("material_designation") or item.get("steel_grade") or "—",
+                "Группа прочности": item.get("strength_group") or item.get("strength_type") or "—",
+                "Цементирование": (
+                    f'до {item.get("cement_to")} м'
+                    if item.get("cement_enabled", True) and item.get("cement_to") is not None
+                    else ("Предусмотрено" if item.get("cement_enabled", True) else "Не предусмотрено")
+                ),
+            }
+            for index, item in enumerate(casings, 1)
+        ] or []
+    if field_id == "filter_summary":
+        filters = state.get("well_filters", [])
+        return [
+            {
+                "№": index,
+                "Участок": "Отстойник" if item.get("section_type") == "sump" else "Фильтр",
+                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Тип": ", ".join(str(value) for value in (item.get("filter_types") or [])) or "—",
+                "Способ перфорации": item.get("perforation_method") or "—",
+                "Описание": item.get("description") or "—",
+            }
+            for index, item in enumerate(filters, 1)
+        ] or []
+    if field_id == "cementing":
+        casings = state.get("casing_rows", [])
+        cemented = [
+            item for item in casings
+            if item.get("cement_enabled", True) and item.get("from_m") is not None
+        ]
+        return [
+            {
+                "Колонна": item.get("type", "—"),
+                "Интервал колонны, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Верх цементирования, м": item.get("cement_to", "—"),
+            }
+            for item in cemented
+        ] or []
+    if field_id == "casing_mass":
+        casings = state.get("casing_rows", [])
+        return [
+            {
+                "Колонна": item.get("type", "—"),
+                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Диаметр, мм": item.get("od_mm", "—"),
+                "Погонная масса, кг/м": item.get("weight_kg_m", "—"),
+            }
+            for item in casings
+        ] or []
     return "—"
 
 
