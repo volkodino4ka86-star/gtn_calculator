@@ -32,6 +32,7 @@ PARTS = {
 FIELD_CATALOG = {
     "well_name": ("Название проекта / скважины", "Исходные данные"),
     "well_depth": ("Проектная глубина, м", "Исходные данные"),
+    "drilling_start_date": ("Дата начала бурения", "Исходные данные"),
     "drilling_method": ("Способ бурения", "Исходные данные"),
     "rig_type": ("Тип бурового станка", "Исходные данные"),
     "well_address": ("Местоположение", "Исходные данные"),
@@ -57,7 +58,7 @@ DEFAULT_BLOCKS = [
         "kind": "table",
         "part": "main",
         "fields": [
-            "well_name", "well_depth", "drilling_method", "rig_type", "well_address",
+            "well_name", "well_depth", "drilling_start_date", "drilling_method", "rig_type", "well_address",
             "wellhead_x", "wellhead_y", "coordinate_system",
             "latitude", "longitude", "wellhead_elevation",
         ],
@@ -128,6 +129,9 @@ def _resolve_field(field_id: str):
     if field_id == "well_depth":
         value = state.get("total_depth")
         return f"{value:g} м" if isinstance(value, (int, float)) else "—"
+    if field_id == "drilling_start_date":
+        value = state.get("drilling_start_date")
+        return value.strftime("%d.%m.%Y") if hasattr(value, "strftime") else (str(value) if value else "—")
     if field_id in {"drilling_method", "rig_type", "well_address", "wellhead_x", "wellhead_y", "coordinate_system"}:
         return state.get(field_id) or "—"
     if field_id == "latitude":
@@ -606,7 +610,7 @@ def render_gtn_builder():
                 "Общие сведения": (
                     "table",
                     [
-                        "well_name", "well_depth", "drilling_method", "rig_type",
+                        "well_name", "well_depth", "drilling_start_date", "drilling_method", "rig_type",
                         "well_address", "wellhead_x", "wellhead_y",
                         "coordinate_system", "latitude", "longitude",
                         "wellhead_elevation",
@@ -681,6 +685,12 @@ def render_gtn_builder():
                                 "Содержимое собственного столбца",
                                 value=block.get("custom_values", {}).get(field_id, ""),
                                 key=f"gtn_custom_value_{block['id']}_{field_id}",
+                            )
+                        else:
+                            live_value = _resolve_field(field_id)
+                            st.caption(
+                                f"Источник: {_field_label(field_id)} · Текущее значение: "
+                                f"{live_value if live_value not in (None, '', '—') else 'не заполнено'}"
                             )
                     with col_b:
                         if st.button("↑", key=f"gtn_field_up_{block['id']}_{idx}", disabled=idx == 0):
