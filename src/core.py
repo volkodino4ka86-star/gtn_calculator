@@ -1155,9 +1155,7 @@ class Well:
             if not casing.cement_enabled:
                 continue
 
-            # Потайные колонны пока не рассчитываем
-            if casing.from_m > tolerance:
-                continue
+            # Цементирование рассчитывается и для потайных колонн.
 
             # Определяем верхнюю границу цементирования
             cement_value = casing.cement_to
@@ -1279,9 +1277,7 @@ class GTNCalculator:
 
         for casing_index, casing in enumerate(self.casings):
 
-            # Потайные колонны пока не рассчитываем
-            if casing.from_m > tolerance:
-                continue
+            # Учитываем как обычные, так и потайные колонны.
 
             # Находим интервал цементирования
             interval = next(
