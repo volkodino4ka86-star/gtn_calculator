@@ -136,7 +136,7 @@ def render_operations_constructor():
         )
         with st.expander(
             "Параметры операции",
-            expanded=True
+            expanded=False
         ):
             st.text_input(
                 "Название операции",
