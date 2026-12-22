@@ -1415,7 +1415,7 @@ if st.session_state["gtn_active_section"] == "construction":
                     "Конец интервала должен быть больше начала."
                 )
 
-            elif drill_to > float(total_depth):
+            elif total_depth is not None and drill_to > float(total_depth):
 
                 st.warning(
                     "Интервал выходит за проектную глубину скважины."
@@ -1473,6 +1473,7 @@ if st.session_state["gtn_active_section"] == "construction":
             item["bit_mm"] is None
             or item["from_m"] < 0
             or item["to_m"] <= item["from_m"]
+            or total_depth is None
             or item["to_m"] > float(total_depth)
         ):
             valid_for_geometry = False
@@ -1579,7 +1580,7 @@ if st.session_state["gtn_active_section"] == "construction":
             "to_m": min(
                 default_from + 100.0,
                 float(total_depth)
-            ),
+            ) if total_depth is not None else default_from + 100.0,
             "bit_mm": None
         })
 
