@@ -179,10 +179,13 @@ def render_lithology_pattern(
 
     vertices = []
     codes = []
-    row = math.floor(y_low / tile_y)
-    y = row * tile_y
-    while y <= y_high + tile_y:
-        # Нечётные ряды сдвигаются, чтобы не образовывать плотную регулярную решётку.
+    # Каждый процентный участок получает собственное начало сетки.
+    # Благодаря этому знак не "привязан" к общей глубине скважины и
+    # не выглядит случайно обрезанным из соседней зоны.
+    row = 0
+    y = y_low
+    while y < y_high:
+        # Нечётные ряды сдвигаются внутри этой зоны.
         row_shift = tile_x * 0.5 if row % 2 else 0.0
         x = -row_shift
         while x < 1.0:
@@ -194,7 +197,7 @@ def render_lithology_pattern(
                     codes.append(Path.MOVETO if index == 0 else Path.LINETO)
             x += tile_x
         row += 1
-        y = row * tile_y
+        y = y_low + row * tile_y
 
     if not vertices:
         return False
