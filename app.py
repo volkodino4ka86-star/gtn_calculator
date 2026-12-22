@@ -153,6 +153,7 @@ PROJECT_STATE_KEYS = {
     "geology_source", "geology_layers", "uploaded_geology_data",
     "loaded_geology_project",
     "casing_cards", "casing_rows", "next_casing_id",
+    "drilling_intervals", "next_drilling_id",
     "well_filters", "next_filter_id",
     "gtn_user_operations", "gtn_schedule_result",
     "gtn_builder_blocks", "gtn_builder_selected_part",
@@ -183,7 +184,7 @@ def _is_project_widget_key(key):
     if _is_transient_project_key(key):
         return False
     return str(key).startswith((
-        "casing_", "filter_", "geo_", "op_", "geographic_",
+        "casing_", "filter_", "drill_", "geo_", "op_", "geographic_",
         "gtn_builder_"
     ))
 
@@ -210,6 +211,8 @@ def _project_state_snapshot():
         ("geology_layers", []),
         ("casing_cards", []),
         ("casing_rows", []),
+        ("drilling_intervals", []),
+        ("next_drilling_id", 1),
         ("well_filters", []),
         ("gtn_user_operations", []),
     ):
@@ -255,6 +258,8 @@ def _apply_project_data(project_data):
             ("geology_layers", []),
             ("casing_cards", []),
             ("casing_rows", []),
+            ("drilling_intervals", []),
+            ("next_drilling_id", 1),
             ("well_filters", []),
             ("gtn_user_operations", []),
         ):
@@ -599,11 +604,11 @@ col1, col2 = st.columns(2)
 
 with col1:
 
+    st.session_state.setdefault("total_depth", 1500)
     total_depth = st.number_input(
         "Проектная глубина скважины, м",
         min_value=1,
         max_value=15000,
-        value=1500,
         step=1,
         key="total_depth"
     )
