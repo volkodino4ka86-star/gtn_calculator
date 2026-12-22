@@ -1051,6 +1051,39 @@ if "gtn_active_section" not in st.session_state:
 
 st.markdown("""
 <style>
+
+/* Единый спокойный фон приложения с ненавязчивым геологическим паттерном. */
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background-color: var(--background-color);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190' viewBox='0 0 190 190'%3E%3Cg fill='none' stroke='%238b9b91' stroke-opacity='.105' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 28l9-13 9 13-9 13z M27 15v26 M18 28h18'/%3E%3Cpath d='M103 18c-8 12-13 18-13 25a13 13 0 0 0 26 0c0-7-5-13-13-25z'/%3E%3Cpath d='M23 111l25-9 19 8-24 10z M23 111v17l20 9v-17 M43 120l24-10v17l-24 10'/%3E%3Cpath d='M125 105l7-15 7 15-7 15z M132 90v30 M125 105h14 M153 111l8-17 8 17-8 17z'/%3E%3Cpath d='M91 157h35 M96 150h25 M101 143h15 M108 132v11 M103 132h10'/%3E%3Cpath d='M23 174l10-17 10 17 M28 166h10 M33 157v-8 M29 149h8'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-attachment: fixed;
+}
+
+/* Рабочие карточки и раскрытые области чуть светлее фона. */
+[data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stExpander"] {
+    background: color-mix(in srgb, var(--secondary-background-color) 88%, white 12%);
+    border-color: color-mix(in srgb, var(--text-color) 14%, transparent) !important;
+    border-radius: 12px !important;
+}
+
+/* Вложенные поля читаются как отдельные рабочие поверхности. */
+[data-testid="stExpander"] details,
+[data-testid="stExpander"] details > summary,
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
+    background: color-mix(in srgb, var(--secondary-background-color) 92%, white 8%);
+    border-radius: 10px;
+}
+
+/* Не закрашиваем таблицы, редакторы и печатные области сплошным фоном. */
+[data-testid="stDataFrame"],
+[data-testid="stTable"],
+[data-testid="stPlotlyChart"] {
+    background: transparent;
+}
+
 .gtn-tile-caption {
     text-align: center;
     color: #64748B;
