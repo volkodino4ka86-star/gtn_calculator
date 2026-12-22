@@ -56,7 +56,11 @@ DEFAULT_BLOCKS = [
         "title": "Общие сведения о скважине",
         "kind": "table",
         "part": "main",
-        "fields": ["well_name", "well_depth", "drilling_method", "rig_type", "well_address"],
+        "fields": [
+            "well_name", "well_depth", "drilling_method", "rig_type", "well_address",
+            "wellhead_x", "wellhead_y", "coordinate_system",
+            "latitude", "longitude", "wellhead_elevation",
+        ],
     },
     {
         "id": "gtn_geology",
@@ -289,7 +293,11 @@ def _render_preview(block):
     labels = block.get("field_labels", {})
     custom_values = block.get("custom_values", {})
     for field_id in block.get("fields", []):
-        value = custom_values.get(field_id, _resolve_field(field_id))
+        value = (
+            custom_values.get(field_id, "")
+            if field_id.startswith("manual_")
+            else _resolve_field(field_id)
+        )
         if block.get("hide_empty", True) and (value is None or value == "" or value == "—" or value == []):
             continue
         field_label = labels.get(field_id) or _field_label(field_id)
@@ -362,7 +370,11 @@ def _build_print_document(blocks, page_format, orientation):
                 labels = block.get("field_labels", {})
                 custom_values = block.get("custom_values", {})
                 for field_id in block.get("fields", []):
-                    value = custom_values.get(field_id, _resolve_field(field_id))
+                    value = (
+                        custom_values.get(field_id, "")
+                        if field_id.startswith("manual_")
+                        else _resolve_field(field_id)
+                    )
                     if block.get("hide_empty", True) and _is_empty_print_value(value):
                         continue
                     label = labels.get(field_id) or _field_label(field_id)
@@ -591,7 +603,16 @@ def render_gtn_builder():
         st.divider()
         if builder_mode == "Готовые блоки + свободная сборка":
             ready_options = {
-                "Общие сведения": ("table", ["well_name", "well_depth", "drilling_method", "rig_type", "well_address"], "main"),
+                "Общие сведения": (
+                    "table",
+                    [
+                        "well_name", "well_depth", "drilling_method", "rig_type",
+                        "well_address", "wellhead_x", "wellhead_y",
+                        "coordinate_system", "latitude", "longitude",
+                        "wellhead_elevation",
+                    ],
+                    "main",
+                ),
                 "Геологическая характеристика": ("table", ["geology_intervals"], "main"),
                 "Конструкция скважины": ("table", ["casing_summary", "filter_summary"], "main"),
                 "Технологическая карта": ("table", ["operations", "schedule"], "technology"),
