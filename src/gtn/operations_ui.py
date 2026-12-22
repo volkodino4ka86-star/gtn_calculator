@@ -754,14 +754,19 @@ def render_operations_constructor():
                     )
 
                 elif operation_type == "drilling":
-                    mechanical_time = calculate_drilling_time(
+                    calculated_mechanical_time = calculate_drilling_time(
                         to_m - from_m,
                         mechanical_speed_m_h
+                    )
+                    mechanical_time = (
+                        float(mechanical_time_hours)
+                        if manual_duration_enabled
+                        else calculated_mechanical_time
                     )
                     saved_operation["mechanical_time_hours"] = mechanical_time
                     st.caption(
                         f"Черновик обновлён автоматически. "
-                        f"Механическое время: {mechanical_time:.2f} ч."
+                        f"Учитываемое механическое время: {mechanical_time:.2f} ч."
                     )
 
                 elif operation_type == "coring":
