@@ -2609,6 +2609,11 @@ if st.session_state["gtn_active_section"] == "construction":
             min_slots_per_plane = None
             total_slot_length_mm = None
             effective_area_percent = None
+            mesh_type = filter_item.get("mesh_type")
+            mesh_cell_size_mm = filter_item.get("mesh_cell_size_mm")
+            perforation_holes_per_m = filter_item.get("perforation_holes_per_m")
+            slot_length_mm = filter_item.get("slot_length_mm")
+            slots_per_m = filter_item.get("slots_per_m")
 
             if section_type == "filter":
 
@@ -2648,6 +2653,36 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"filter_installation_{filter_id}",
                     placeholder="Например: перфорация после спуска колонны"
                 )
+
+                if "screen" in selected_types:
+                    st.markdown("**Параметры сетчатого фильтра**")
+                    mesh_type = st.text_input(
+                        "Тип сетки",
+                        value=filter_item.get("mesh_type") or "",
+                        key=f"{prefix}_mesh_type",
+                        placeholder="Например: галунного плетения"
+                    )
+                    mesh_cell_size_mm = st.number_input(
+                        "Размер ячейки, мм",
+                        min_value=0.0,
+                        value=float(filter_item.get("mesh_cell_size_mm") or 0.0),
+                        step=0.01,
+                        format="%.3f",
+                        key=f"{prefix}_mesh_cell_size_mm"
+                    )
+                    mesh_cell_size_mm = mesh_cell_size_mm or None
+                    mesh_type = mesh_type.strip() or None
+
+                if "perforated" in selected_types:
+                    st.markdown("**Параметры дырчатого фильтра**")
+                    perforation_holes_per_m = st.number_input(
+                        "Количество отверстий на погонный метр, шт./м",
+                        min_value=0,
+                        value=int(filter_item.get("perforation_holes_per_m") or 0),
+                        step=10,
+                        key=f"{prefix}_perforation_holes_per_m"
+                    )
+                    perforation_holes_per_m = perforation_holes_per_m or None
 
                 if "slotted" in selected_types:
                     st.markdown("**Нормативные параметры щелевого фильтра**")
@@ -2824,6 +2859,47 @@ if st.session_state["gtn_active_section"] == "construction":
                                 f"эффективная площадь — {effective_area_label}."
                             )
 
+                    if catalog_standard_id is None:
+                        slot_width_mm = st.number_input(
+                            "Ширина щели, мм",
+                            min_value=0.0,
+                            value=float(filter_item.get("slot_width_mm") or 0.0),
+                            step=0.1,
+                            format="%.3f",
+                            key=f"{prefix}_manual_slot_width_mm"
+                        )
+                        slot_width_mm = slot_width_mm or None
+
+                    slot_length_mm = st.number_input(
+                        "Длина щели, мм",
+                        min_value=0.0,
+                        value=float(filter_item.get("slot_length_mm") or 0.0),
+                        step=1.0,
+                        key=f"{prefix}_slot_length_mm"
+                    )
+                    slot_length_mm = slot_length_mm or None
+
+                    slots_per_m = st.number_input(
+                        "Количество щелей на погонный метр, шт./м",
+                        min_value=0,
+                        value=int(filter_item.get("slots_per_m") or 0),
+                        step=10,
+                        key=f"{prefix}_slots_per_m"
+                    )
+                    slots_per_m = slots_per_m or None
+
+                    if slot_width_mm and slot_length_mm and slots_per_m:
+                        open_area_cm2 = (
+                            float(slot_width_mm)
+                            * float(slot_length_mm)
+                            * int(slots_per_m)
+                            / 100.0
+                        )
+                        st.caption(
+                            f"Суммарная площадь щелей на 1 пог. м: "
+                            f"{open_area_cm2:.2f} см²."
+                        )
+
             else:
                 st.info(
                     "Отстойник не требует выбора конструкции фильтра."
@@ -2877,7 +2953,12 @@ if st.session_state["gtn_active_section"] == "construction":
                 "min_flow_section_mm2": min_flow_section_mm2,
                 "min_slots_per_plane": min_slots_per_plane,
                 "total_slot_length_mm": total_slot_length_mm,
-                "effective_area_percent": effective_area_percent
+                "effective_area_percent": effective_area_percent,
+                "mesh_type": mesh_type,
+                "mesh_cell_size_mm": mesh_cell_size_mm,
+                "perforation_holes_per_m": perforation_holes_per_m,
+                "slot_length_mm": slot_length_mm,
+                "slots_per_m": slots_per_m
             })
 
     # Сохраняем актуальные значения
@@ -2899,7 +2980,12 @@ if st.session_state["gtn_active_section"] == "construction":
             "to_m": 100.0,
             "perforation_method": "none",
             "installation_method": "",
-            "description": ""
+            "description": "",
+            "mesh_type": "",
+            "mesh_cell_size_mm": None,
+            "perforation_holes_per_m": None,
+            "slot_length_mm": None,
+            "slots_per_m": None
         })
 
         st.session_state["next_filter_id"] += 1
