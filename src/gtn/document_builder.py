@@ -474,7 +474,7 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
         rows.forEach((row) => {{
             const copy = row.cloneNode(true);
             body.appendChild(copy);
-            if (overflows() && body.children.length > 1) {{
+            if (overflows() && body.children.length > 0) {{
                 body.removeChild(copy);
                 newPage();
                 currentTable = table.cloneNode(false);
