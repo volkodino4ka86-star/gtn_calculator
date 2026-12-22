@@ -65,6 +65,7 @@ from geology import (
 
 from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
+from src.gtn.document_builder import render_gtn_builder
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -724,7 +725,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-tile1, tile2, tile3 = st.columns(3, gap="medium")
+tile1, tile2, tile3, tile4 = st.columns(4, gap="medium")
 
 with tile1:
     if st.button(
@@ -768,7 +769,24 @@ with tile3:
         unsafe_allow_html=True
     )
 
+with tile4:
+    if st.button(
+        "Конструктор ГТН",
+        key="nav_gtn_builder",
+        use_container_width=True
+    ):
+        save_casing_widget_state()
+        st.session_state["gtn_active_section"] = "gtn_builder"
+        st.rerun()
+    st.markdown(
+        '<div class="gtn-tile-caption">Структура · Таблицы · Вывод документа</div>',
+        unsafe_allow_html=True
+    )
+
 st.divider()
+
+if st.session_state["gtn_active_section"] == "gtn_builder":
+    render_gtn_builder()
 
 if st.session_state["gtn_active_section"] == "construction":
     st.header("2. Конструкция скважины")
