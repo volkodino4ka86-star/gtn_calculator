@@ -626,9 +626,9 @@ with col2:
         key="drilling_method"
     )
 
+st.session_state.setdefault("drilling_start_date", date.today())
 st.date_input(
     "Дата начала бурения",
-    value=st.session_state.get("drilling_start_date", date.today()),
     key="drilling_start_date",
     help="Плановая дата начала буровых работ по проекту.",
 )
