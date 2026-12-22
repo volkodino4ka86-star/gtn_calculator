@@ -521,12 +521,43 @@ def _request_new_project():
 
 def _confirm_start_new_project():
     _clear_project_state()
-    st.session_state["gtn_project_name"] = "Новый проект"
-    st.session_state["geology_project_name"] = "Новый проект"
-    st.session_state["_confirm_new_project"] = False
-    st.session_state["_project_upload_version"] = (
-        st.session_state.get("_project_upload_version", 0) + 1
-    )
+
+    # Явно сбрасываем ключи основных виджетов: Streamlit хранит их
+    # отдельно от канонических данных проекта.
+    st.session_state.update({
+        "gtn_project_name": "Новый проект",
+        "geology_project_name": "Новый проект",
+        "total_depth": 1500,
+        "drilling_method": None,
+        "drilling_start_date": date.today(),
+        "rig_type": "",
+        "well_address": "",
+        "wellhead_x": "",
+        "wellhead_y": "",
+        "coordinate_system": "",
+        "geographic_latitude_decimal": "",
+        "geographic_longitude_decimal": "",
+        "geographic_latitude_dms": "",
+        "geographic_longitude_dms": "",
+        "geographic_latitude_degrees": "",
+        "geographic_latitude_minutes": "",
+        "geographic_latitude_seconds": "",
+        "geographic_longitude_degrees": "",
+        "geographic_longitude_minutes": "",
+        "geographic_longitude_seconds": "",
+        "geographic_latitude_direction": "N",
+        "geographic_longitude_direction": "E",
+        "use_absolute_marks": False,
+        "wellhead_elevation": 185.0,
+        "elevation_system": "Балтийская система высот (БСВ)",
+        "geology_source": "Справочники и ручной ввод",
+        "geology_layers": [],
+        "_start_new_project_empty": True,
+        "_confirm_new_project": False,
+        "_project_upload_version": (
+            st.session_state.get("_project_upload_version", 0) + 1
+        ),
+    })
 
 
 def _cancel_start_new_project():
@@ -4803,19 +4834,24 @@ if st.session_state["gtn_active_section"] == "geology":
 
         if "geology_layers" not in st.session_state:
 
-            try:
-                initial_section = load_geology_project(
-                    geo_db,
-                    "example_project_1500"
-                )
-
-                st.session_state["geology_layers"] = [
-                    layer.to_dict()
-                    for layer in initial_section.layers
-                ]
-
-            except Exception:
+            # Демонстрационный разрез загружается только при первом запуске.
+            # После команды «Начать новый проект» новый проект остаётся пустым.
+            if st.session_state.pop("_start_new_project_empty", False):
                 st.session_state["geology_layers"] = []
+            else:
+                try:
+                    initial_section = load_geology_project(
+                        geo_db,
+                        "example_project_1500"
+                    )
+
+                    st.session_state["geology_layers"] = [
+                        layer.to_dict()
+                        for layer in initial_section.layers
+                    ]
+
+                except Exception:
+                    st.session_state["geology_layers"] = []
 
         # ---------------------------------------------
         # Управление слоями
