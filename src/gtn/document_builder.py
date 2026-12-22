@@ -163,28 +163,27 @@ def _render_preview(block):
     if block["kind"] == "graphic":
         st.info("Графический источник будет выведен здесь после подключения выбранной схемы.")
         return
-    rows = []
+    row = {}
     labels = block.get("field_labels", {})
+    custom_values = block.get("custom_values", {})
     for field_id in block.get("fields", []):
-        value = _resolve_field(field_id)
-        if block.get("hide_empty", True) and (value in (None, "", "—") or value == []):
+        value = custom_values.get(field_id, _resolve_field(field_id))
+        if block.get("hide_empty", True) and (value is None or value == "" or value == "—" or value == []):
             continue
         field_label = labels.get(field_id) or _field_label(field_id)
         if isinstance(value, list):
             if value and isinstance(value[0], dict):
                 st.markdown(f"_{field_label}_")
                 st.dataframe(value, use_container_width=True, hide_index=True)
-            elif not value:
-                continue
-            else:
-                st.write(value)
+            elif value:
+                row[field_label] = ", ".join(str(item) for item in value)
         elif isinstance(value, dict):
-            st.markdown(f"_{_field_label(field_id)}_")
+            st.markdown(f"_{field_label}_")
             st.json(value)
         else:
-            rows.append({"Параметр": field_label, "Значение": value})
-    if rows:
-        st.dataframe(rows, use_container_width=True, hide_index=True)
+            row[field_label] = value
+    if row:
+        st.dataframe([row], use_container_width=True, hide_index=True)
 
 
 def render_gtn_builder():
@@ -295,11 +294,18 @@ def render_gtn_builder():
                 for idx, field_id in enumerate(list(current_fields)):
                     col_a, col_b, col_c, col_d = st.columns([6, 1, 1, 1])
                     with col_a:
+                        default_label = labels.get(field_id) or _field_label(field_id)
                         labels[field_id] = st.text_input(
-                            f"Название столбца: {_field_label(field_id)}",
-                            value=labels.get(field_id) or _field_label(field_id),
+                            f"Название столбца: {default_label}",
+                            value=default_label,
                             key=f"gtn_field_label_{block['id']}_{field_id}",
                         )
+                        if field_id.startswith("manual_"):
+                            block.setdefault("custom_values", {})[field_id] = st.text_input(
+                                "Содержимое собственного столбца",
+                                value=block.get("custom_values", {}).get(field_id, ""),
+                                key=f"gtn_custom_value_{block['id']}_{field_id}",
+                            )
                     with col_b:
                         if st.button("↑", key=f"gtn_field_up_{block['id']}_{idx}", disabled=idx == 0):
                             _move(current_fields, idx, -1)
@@ -320,11 +326,22 @@ def render_gtn_builder():
                 )
                 available = [key for key in FIELD_CATALOG if key not in current_fields]
                 if available:
-                    chosen_field = st.selectbox("Добавить столбец / источник", available, format_func=lambda key: f"{_field_label(key)} · {FIELD_CATALOG[key][1]}", key=f"gtn_add_field_{block['id']}")
-                    if st.button("＋ Добавить столбец", key=f"gtn_add_field_button_{block['id']}"):
+                    chosen_field = st.selectbox("Добавить столбец из данных конструктора", available, format_func=lambda key: f"{_field_label(key)} · {FIELD_CATALOG[key][1]}", key=f"gtn_add_field_{block['id']}")
+                    if st.button("＋ Добавить источник данных", key=f"gtn_add_field_button_{block['id']}"):
                         current_fields.append(chosen_field)
                         st.rerun()
-                st.caption("Порядок столбцов соответствует порядку в этом списке. Заголовки можно переименовывать, а пустые поля исключать из вывода.")
+                custom_title = st.text_input("Название собственного столбца", key=f"gtn_custom_col_title_{block['id']}")
+                custom_value = st.text_input("Постоянное значение / текст столбца", key=f"gtn_custom_col_value_{block['id']}")
+                if st.button("＋ Добавить собственный столбец", key=f"gtn_custom_col_add_{block['id']}"):
+                    if not custom_title.strip():
+                        st.warning("Укажите название собственного столбца.")
+                    else:
+                        custom_id = f"manual_{len(current_fields) + 1}_{len(block.get('custom_values', {})) + 1}"
+                        current_fields.append(custom_id)
+                        block.setdefault("field_labels", {})[custom_id] = custom_title.strip()
+                        block.setdefault("custom_values", {})[custom_id] = custom_value
+                        st.rerun()
+                st.caption("Каждое выбранное поле формирует отдельный столбец. Порядок задаётся списком выше; заголовки можно переименовывать, а пустые поля исключать из вывода.")
             elif block["kind"] == "text":
                 block["text"] = st.text_area("Текст и пояснения", value=block.get("text", ""), height=140, key=f"gtn_text_{block['id']}")
             else:
