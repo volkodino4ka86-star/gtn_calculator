@@ -381,6 +381,25 @@ def _build_print_document(blocks, page_format, orientation):
             else:
                 labels = block.get("field_labels", {})
                 custom_values = block.get("custom_values", {})
+                scalar_labels = []
+                scalar_values = []
+
+                def flush_scalar_fields():
+                    if not scalar_labels:
+                        return
+                    header = "".join(
+                        f"<th>{escape(str(label))}</th>" for label in scalar_labels
+                    )
+                    cells = "".join(
+                        f"<td>{_print_value_html(value)}</td>" for value in scalar_values
+                    )
+                    part_content.append(
+                        f"<table class='source-fields'><thead><tr>{header}</tr></thead>"
+                        f"<tbody><tr>{cells}</tr></tbody></table>"
+                    )
+                    scalar_labels.clear()
+                    scalar_values.clear()
+
                 for field_id in block.get("fields", []):
                     value = (
                         custom_values.get(field_id, "")
@@ -390,9 +409,15 @@ def _build_print_document(blocks, page_format, orientation):
                     if block.get("hide_empty", True) and _is_empty_print_value(value):
                         continue
                     label = labels.get(field_id) or _field_label(field_id)
-                    part_content.append(
-                        f"<h3>{escape(str(label))}</h3>{_print_value_html(value)}"
-                    )
+                    if isinstance(value, (list, dict)):
+                        flush_scalar_fields()
+                        part_content.append(
+                            f"<h3>{escape(str(label))}</h3>{_print_value_html(value)}"
+                        )
+                    else:
+                        scalar_labels.append(label)
+                        scalar_values.append(value)
+                flush_scalar_fields()
             part_content.append("</section>")
         page_break_class = "" if first_part else " new-part"
         parts_html.append(f"<article class='part{page_break_class}'>{''.join(part_content)}</article>")
