@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 from copy import deepcopy
+from html import escape
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 
 PAGE_FORMATS = {
@@ -200,6 +202,129 @@ def _render_preview(block):
         st.dataframe([row], use_container_width=True, hide_index=True)
 
 
+
+def _is_empty_print_value(value):
+    return value is None or value == "" or value == "—" or value == []
+
+
+def _print_value_html(value):
+    if isinstance(value, list) and value and isinstance(value[0], dict):
+        columns = list(dict.fromkeys(key for item in value for key in item))
+        header = "".join(f"<th>{escape(str(column))}</th>" for column in columns)
+        rows = []
+        for item in value:
+            cells = "".join(f"<td>{escape(str(item.get(column, '—')))}</td>" for column in columns)
+            rows.append(f"<tr>{cells}</tr>")
+        return f"<table><thead><tr>{header}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+    if isinstance(value, dict):
+        rows = "".join(
+            f"<tr><th>{escape(str(key))}</th><td>{escape(str(item))}</td></tr>"
+            for key, item in value.items()
+        )
+        return f"<table class='key-value'><tbody>{rows}</tbody></table>"
+    if isinstance(value, list):
+        return escape(", ".join(str(item) for item in value))
+    return escape(str(value)).replace("\\n", "<br>")
+
+
+def _build_print_document(blocks, page_format, orientation):
+    format_label, page_width, page_height = PAGE_FORMATS[page_format]
+    if orientation == "landscape":
+        page_width, page_height = page_height, page_width
+    page_size = f"{page_width}mm {page_height}mm"
+    parts_html = []
+    first_part = True
+    for part_id, part_title in PARTS.items():
+        part_blocks = [block for block in blocks if block.get("part") == part_id]
+        if not part_blocks:
+            continue
+        part_content = [f"<h1>{escape(part_title)}</h1>"]
+        for block in part_blocks:
+            title = escape(str(block.get("title", "Раздел")))
+            part_content.append(f"<section class='document-block'><h2>{title}</h2>")
+            kind = block.get("kind", "table")
+            if kind == "text":
+                text_value = escape(str(block.get("text") or "Текстовый блок пока не заполнен."))
+                part_content.append(f"<div class='prose'>{text_value.replace(chr(10), '<br>')}</div>")
+            elif kind == "graphic":
+                source = escape(str(block.get("graphic_source") or "Графическая схема"))
+                part_content.append(
+                    f"<div class='placeholder'>Графический материал: {source}. "
+                    "Источник схемы пока не подключён.</div>"
+                )
+            else:
+                labels = block.get("field_labels", {})
+                custom_values = block.get("custom_values", {})
+                for field_id in block.get("fields", []):
+                    value = custom_values.get(field_id, _resolve_field(field_id))
+                    if block.get("hide_empty", True) and _is_empty_print_value(value):
+                        continue
+                    label = labels.get(field_id) or _field_label(field_id)
+                    part_content.append(
+                        f"<h3>{escape(str(label))}</h3>{_print_value_html(value)}"
+                    )
+            part_content.append("</section>")
+        page_break_class = "" if first_part else " new-part"
+        parts_html.append(f"<article class='part{page_break_class}'>{''.join(part_content)}</article>")
+        first_part = False
+
+    body = "".join(parts_html) or "<p>Документ пока не содержит разделов.</p>"
+    return f"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проектная документация — {format_label}</title>
+<style>
+@page {{ size: {page_size}; margin: 15mm 15mm 18mm 20mm; }}
+* {{ box-sizing: border-box; }}
+html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
+    font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; }}
+.toolbar-note {{ max-width: 1100px; margin: 12px auto; color: #455468; font-size: 12px; }}
+.sheet {{ width: min(100% - 32px, {page_width}mm); min-height: {page_height}mm;
+    margin: 16px auto; padding: 15mm 15mm 18mm 20mm; background: white;
+    box-shadow: 0 2px 12px rgba(0,0,0,.14); }}
+.doc-kicker {{ text-align: center; font-size: 8pt; color: #536273; letter-spacing: .04em;
+    border-bottom: 1px solid #8793a0; padding-bottom: 5mm; margin-bottom: 8mm; }}
+h1 {{ font-size: 16pt; text-align: center; margin: 0 0 8mm; }}
+h2 {{ font-size: 12pt; margin: 7mm 0 3mm; }}
+h3 {{ font-size: 10pt; margin: 4mm 0 2mm; }}
+.document-block {{ margin: 0 0 6mm; break-inside: auto; }}
+table {{ width: 100%; border-collapse: collapse; table-layout: auto; margin: 2mm 0 4mm;
+    font-size: 9pt; }}
+th, td {{ border: 1px solid #596675; padding: 2mm; vertical-align: top;
+    overflow-wrap: anywhere; }}
+thead {{ display: table-header-group; }}
+tr {{ break-inside: avoid; }}
+th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
+.key-value th {{ width: 34%; }}
+.prose {{ white-space: normal; }}
+.placeholder {{ border: 1px dashed #7b8794; padding: 5mm; color: #536273; }}
+.new-part {{ break-before: page; page-break-before: always; }}
+@media screen {{
+    .sheet {{ min-height: {page_height}mm; }}
+}}
+@media print {{
+    html, body {{ background: white; }}
+    .toolbar-note {{ display: none; }}
+    .sheet {{ width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }}
+    .new-part {{ break-before: page; page-break-before: always; }}
+    h1, h2, h3 {{ break-after: avoid; }}
+}}
+</style>
+</head>
+<body>
+<div class="toolbar-note">Предпросмотр печатного документа · {format_label} · {PAGE_ORIENTATIONS[orientation]}.
+    Для печати используйте Ctrl+P и проверьте выбранный формат бумаги в настройках принтера.</div>
+<main class="sheet">
+<div class="doc-kicker">ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН</div>
+{body}
+</main>
+</body>
+</html>"""
+
+
+
 def render_gtn_builder():
     _initial_state()
     st.header("Конструктор ГТН")
@@ -392,24 +517,23 @@ def render_gtn_builder():
         st.caption(f"Размер печатного листа: {page_width} × {page_height} мм")
 
     st.subheader("Предпросмотр печатного документа")
-    st.caption(
-        "Выбранный формат и ориентация будут использоваться при формировании страниц для печати. "
-        "Следующий этап — точная раскладка содержимого по листам с реальными полями и разрывами страниц."
+    print_html = _build_print_document(
+        st.session_state["gtn_builder_blocks"],
+        selected_format,
+        selected_orientation,
     )
-    with st.container(border=True):
-        st.markdown(
-            f"<div style='text-align:center; font-size:12px; color:#64748b;'>"
-            f"ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · {format_label} · {PAGE_ORIENTATIONS[selected_orientation].upper()}</div>",
-            unsafe_allow_html=True,
-        )
-        for part_id, part_title in PARTS.items():
-            part_blocks = [item for item in st.session_state["gtn_builder_blocks"] if item["part"] == part_id]
-            if not part_blocks:
-                continue
-            st.markdown(f"## {part_title}")
-            for item in part_blocks:
-                with st.container(border=True):
-                    _render_preview(item)
+    st.caption(
+        "Предпросмотр формируется из того же HTML-макета, который можно открыть отдельно и отправить на печать. "
+        "Разделы начинаются с новой страницы; длинные таблицы могут продолжаться на следующих листах."
+    )
+    components.html(print_html, height=850, scrolling=True)
+    st.download_button(
+        "Скачать печатный документ (HTML)",
+        data=print_html.encode("utf-8"),
+        file_name="gtn_print_preview.html",
+        mime="text/html",
+        use_container_width=True,
+    )
 
     template = {
         "schema_version": 1,
