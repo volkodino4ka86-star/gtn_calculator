@@ -4471,8 +4471,11 @@ if st.session_state["gtn_active_section"] == "construction":
 
         ax.legend(
             handles=legend_items,
-            loc="lower right",
-            fontsize=8
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.10),
+            ncol=2,
+            fontsize=6,
+            frameon=False
         )
 
         # Таблица интервалов бурения и установленных обсадных колонн.
@@ -4546,7 +4549,7 @@ if st.session_state["gtn_active_section"] == "construction":
                           ha="center", va="center")
 
         # Фиксированный лист А4, без растягивания рисунка на всю ширину страницы.
-        fig.subplots_adjust(left=0.055, right=0.97, top=0.91, bottom=0.08)
+        fig.subplots_adjust(left=0.055, right=0.97, top=0.91, bottom=0.14)
         st.caption("Предпросмотр листа А4, альбомная ориентация. "
                    "Схема и таблица рассчитаны на одну страницу.")
         st.pyplot(fig, use_container_width=False)
