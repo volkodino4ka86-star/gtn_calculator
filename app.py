@@ -3011,28 +3011,34 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=section_type_key
                 )
 
+            depth_limit = (
+                float(total_depth) if total_depth is not None else None
+            )
+
             with col_from:
+                from_default = float(filter_item.get("from_m") or 0.0)
+                if depth_limit is not None:
+                    from_default = min(from_default, depth_limit)
+
                 from_m = st.number_input(
                     "Начало, м",
                     min_value=0.0,
-                    max_value=float(total_depth),
-                    value=min(
-                        float(filter_item["from_m"]),
-                        float(total_depth)
-                    ),
+                    max_value=depth_limit,
+                    value=from_default,
                     step=10.0,
                     key=f"filter_from_{filter_id}"
                 )
 
             with col_to:
+                to_default = float(filter_item.get("to_m") or 0.0)
+                if depth_limit is not None:
+                    to_default = min(to_default, depth_limit)
+
                 to_m = st.number_input(
                     "Конец, м",
                     min_value=0.0,
-                    max_value=float(total_depth),
-                    value=min(
-                        float(filter_item["to_m"]),
-                        float(total_depth)
-                    ),
+                    max_value=depth_limit,
+                    value=to_default,
                     step=10.0,
                     key=f"filter_to_{filter_id}"
                 )
