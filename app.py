@@ -132,6 +132,11 @@ def save_casing_widget_state():
 
         for key in list(st.session_state.keys()):
             if key.startswith(prefix):
+                # Кнопки являются одноразовыми действиями, а не данными карточки.
+                # Их состояние нельзя сохранять/восстанавливать через session_state.
+                if key.endswith("_delete"):
+                    saved_values.pop(key, None)
+                    continue
                 saved_values[key] = st.session_state[key]
 
 
@@ -1341,6 +1346,10 @@ if st.session_state["gtn_active_section"] == "construction":
         # После перехода на другую вкладку Streamlit может очистить
         # состояние скрытых виджетов. Восстанавливаем его из данных карточки.
         for saved_key, saved_value in casing.get("values", {}).items():
+            # Не восстанавливаем состояние кнопок действий: Streamlit
+            # запрещает задавать значение widget-key для st.button.
+            if saved_key.endswith("_delete"):
+                continue
             if saved_key not in st.session_state:
                 st.session_state[saved_key] = saved_value
 
