@@ -2665,7 +2665,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
             if confirm_delete_button(
                 key=f"{prefix}_delete",
-                label=f"обсадную колонну {casing_type}",
+                label="эту обсадную колонну",
                 button_label="🗑 Удалить эту колонну",
             ):
 
