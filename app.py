@@ -67,7 +67,7 @@ from geology import (
 from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
 from src.gtn.document_builder import render_gtn_builder
-from src.gtn.browser_storage import read_browser_project, write_browser_project
+from src.gtn.browser_storage import write_browser_project
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -265,8 +265,18 @@ def _project_state_snapshot():
 
 def _clear_project_state():
     for key in list(st.session_state.keys()):
-        if _is_project_state_key(key) or _is_project_widget_key(key):
+        if (
+            _is_project_state_key(key)
+            or _is_project_widget_key(key)
+            or str(key).startswith("_drilling_start_date_widget_")
+        ):
             del st.session_state[key]
+
+    # Новое поколение ключа не позволяет Streamlit восстановить
+    # старое значение даты из состояния предыдущего проекта.
+    st.session_state["_project_form_generation"] = (
+        st.session_state.get("_project_form_generation", 0) + 1
+    )
 
 
 def _apply_project_data(project_data):
@@ -500,49 +510,88 @@ def validate_uploaded_geology(df, depth):
 # Управление единым проектом
 # -------------------------------------------------
 
-# Восстанавливаем последний проект из localStorage один раз за браузерную сессию.
-# Если браузер ещё не вернул результат компонента, ждём следующего rerun.
-if not st.session_state.get("_browser_restore_checked", False):
-    browser_restore = read_browser_project()
-    if isinstance(browser_restore, dict) and "found" in browser_restore:
-        st.session_state["_browser_restore_checked"] = True
-        if browser_restore.get("found") and isinstance(
-            browser_restore.get("project"), dict
-        ):
-            try:
-                _apply_project_data(browser_restore["project"])
-                st.rerun()
-            except Exception as error:
-                st.warning(f"Не удалось восстановить автосохранённый проект: {error}")
+# Каждая новая сессия приложения начинается с пустого проекта.
+# Автосохранение в браузере остаётся доступным, но старый проект
+# автоматически не подгружается при новом запуске приложения.
+st.session_state.setdefault("_project_form_generation", 0)
+st.session_state.setdefault("_new_project_blank_inputs", True)
+
+def _request_new_project():
+    st.session_state["_confirm_new_project"] = True
+
+
+def _confirm_start_new_project():
+    _clear_project_state()
+
+    # Явно сбрасываем ключи основных виджетов: Streamlit хранит их
+    # отдельно от канонических данных проекта.
+    st.session_state.update({
+        "gtn_project_name": "Новый проект",
+        "geology_project_name": "Новый проект",
+        "drilling_method": None,
+        "_new_project_blank_inputs": True,
+        "rig_type": "",
+        "well_address": "",
+        "wellhead_x": "",
+        "wellhead_y": "",
+        "coordinate_system": "",
+        "geographic_latitude_decimal": "",
+        "geographic_longitude_decimal": "",
+        "geographic_latitude_dms": "",
+        "geographic_longitude_dms": "",
+        "geographic_latitude_degrees": "",
+        "geographic_latitude_minutes": "",
+        "geographic_latitude_seconds": "",
+        "geographic_longitude_degrees": "",
+        "geographic_longitude_minutes": "",
+        "geographic_longitude_seconds": "",
+        "geographic_latitude_direction": "N",
+        "geographic_longitude_direction": "E",
+        "use_absolute_marks": False,
+        "elevation_system": "Балтийская система высот (БСВ)",
+        "geology_source": "Справочники и ручной ввод",
+        "geology_layers": [],
+        "_confirm_new_project": False,
+        "_project_upload_version": (
+            st.session_state.get("_project_upload_version", 0) + 1
+        ),
+    })
+
+
+def _cancel_start_new_project():
+    st.session_state["_confirm_new_project"] = False
+
 
 st.markdown("### Проект")
 st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
-project_col, save_col, load_col = st.columns([2, 1, 2])
+project_col, save_col, load_col = st.columns([2.4, 1, 1.15])
 
-# Сначала обрабатываем загрузку, пока виджеты проекта ещё не созданы.
-# Так Streamlit разрешает безопасно восстановить их значения из файла.
+# Загрузку обрабатываем до создания остальных виджетов проекта:
+# так значения из JSON можно безопасно восстановить в session_state.
 with load_col:
-    uploaded_full_project = st.file_uploader(
-        "Файл проекта JSON",
-        type=["json"],
-        key="global_project_upload",
-        label_visibility="collapsed",
-    )
-    if st.button(
-        "📂 Загрузить проект",
-        disabled=uploaded_full_project is None,
-        use_container_width=True,
-    ):
-        try:
-            loaded_project_data = json.loads(
-                uploaded_full_project.getvalue().decode("utf-8-sig")
-            )
-            if not isinstance(loaded_project_data, dict):
-                raise ValueError("Содержимое файла должно быть JSON-объектом.")
-            _apply_project_data(loaded_project_data)
-            st.rerun()
-        except Exception as error:
-            st.error(f"Не удалось загрузить проект: {error}")
+    with st.popover("📂 Загрузить проект", use_container_width=True):
+        upload_version = st.session_state.get("_project_upload_version", 0)
+        uploaded_full_project = st.file_uploader(
+            "Выберите файл проекта",
+            type=["json"],
+            key=f"global_project_upload_{upload_version}",
+        )
+        if st.button(
+            "Загрузить выбранный файл",
+            disabled=uploaded_full_project is None,
+            use_container_width=True,
+        ):
+            try:
+                loaded_project_data = json.loads(
+                    uploaded_full_project.getvalue().decode("utf-8-sig")
+                )
+                if not isinstance(loaded_project_data, dict):
+                    raise ValueError("Содержимое файла должно быть JSON-объектом.")
+                _apply_project_data(loaded_project_data)
+                st.session_state["_confirm_new_project"] = False
+                st.rerun()
+            except Exception as error:
+                st.error(f"Не удалось загрузить проект: {error}")
 
 with project_col:
     st.text_input(
@@ -560,6 +609,36 @@ with save_col:
         mime="application/json",
         use_container_width=True,
     )
+
+if st.button(
+    "＋ Начать новый проект",
+    key="start_new_project",
+    on_click=_request_new_project,
+    use_container_width=True,
+):
+    pass
+
+if st.session_state.get("_confirm_new_project", False):
+    st.warning(
+        "Создать новый пустой проект? Текущие данные будут очищены. "
+        "Если они понадобятся позже, сначала сохраните проект."
+    )
+    confirm_col, cancel_col = st.columns(2)
+    with confirm_col:
+        st.button(
+            "Да, начать новый проект",
+            key="confirm_start_new_project",
+            type="primary",
+            use_container_width=True,
+            on_click=_confirm_start_new_project,
+        )
+    with cancel_col:
+        st.button(
+            "Отмена",
+            key="cancel_start_new_project",
+            use_container_width=True,
+            on_click=_cancel_start_new_project,
+        )
 
 st.divider()
 
@@ -657,12 +736,18 @@ col1, col2 = st.columns(2)
 
 with col1:
 
-    st.session_state.setdefault("total_depth", 1500)
+    blank_new_project_inputs = st.session_state.get(
+        "_new_project_blank_inputs", False
+    )
+    if not blank_new_project_inputs:
+        st.session_state.setdefault("total_depth", 1500)
     total_depth = st.number_input(
         "Проектная глубина скважины, м",
         min_value=1,
         max_value=15000,
         step=1,
+        value=None if blank_new_project_inputs else 1500,
+        placeholder="Введите проектную глубину",
         key="total_depth"
     )
 
@@ -684,12 +769,20 @@ with col2:
         key="drilling_method"
     )
 
-st.session_state.setdefault("drilling_start_date", date.today())
-st.date_input(
+date_widget_key = (
+    f"_drilling_start_date_widget_"
+    f"{st.session_state.get('_project_form_generation', 0)}"
+)
+drilling_start_date = st.date_input(
     "Дата начала бурения",
-    key="drilling_start_date",
+    value=st.session_state.get("drilling_start_date"),
+    key=date_widget_key,
     help="Плановая дата начала буровых работ по проекту.",
 )
+if drilling_start_date is None:
+    st.session_state.pop("drilling_start_date", None)
+else:
+    st.session_state["drilling_start_date"] = drilling_start_date
 
 rig_type = st.text_input(
     "Тип бурового станка",
@@ -924,9 +1017,13 @@ with st.expander(
 
     with col1:
 
+        blank_new_project_inputs = st.session_state.get(
+            "_new_project_blank_inputs", False
+        )
         wellhead_elevation = st.number_input(
             "Абсолютная отметка устья, м",
-            value=185.0,
+            value=None if blank_new_project_inputs else 185.0,
+            placeholder="Введите отметку устья",
             step=0.1,
             format="%.2f",
             key="wellhead_elevation"
@@ -954,6 +1051,66 @@ if "gtn_active_section" not in st.session_state:
 
 st.markdown("""
 <style>
+
+/* Единый спокойный фон приложения с ненавязчивым геологическим паттерном. */
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background-color: var(--background-color);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190' viewBox='0 0 190 190'%3E%3Cg fill='none' stroke='%238b9b91' stroke-opacity='.105' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 28l9-13 9 13-9 13z M27 15v26 M18 28h18'/%3E%3Cpath d='M103 18c-8 12-13 18-13 25a13 13 0 0 0 26 0c0-7-5-13-13-25z'/%3E%3Cpath d='M23 111l25-9 19 8-24 10z M23 111v17l20 9v-17 M43 120l24-10v17l-24 10'/%3E%3Cpath d='M125 105l7-15 7 15-7 15z M132 90v30 M125 105h14 M153 111l8-17 8 17-8 17z'/%3E%3Cpath d='M91 157h35 M96 150h25 M101 143h15 M108 132v11 M103 132h10'/%3E%3Cpath d='M23 174l10-17 10 17 M28 166h10 M33 157v-8 M29 149h8'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-attachment: fixed;
+}
+
+/* Единый фон для всех рабочих карточек: интервалы, слои,
+   фильтровые участки и другие раскрывающиеся блоки. */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: color-mix(in srgb, var(--secondary-background-color) 84%, white 16%) !important;
+    border-color: color-mix(in srgb, var(--text-color) 16%, transparent) !important;
+    border-radius: 12px !important;
+}
+
+[data-testid="stExpander"] {
+    background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+
+/* Важно окрашивать и внутреннюю область раскрытого блока,
+   а не только его рамку и заголовок. */
+[data-testid="stExpander"] > details,
+[data-testid="stExpander"] > details[open],
+[data-testid="stExpander"] > details > div,
+[data-testid="stExpander"] > details > div > div,
+[data-testid="stExpander"] [data-testid="stExpanderDetails"],
+[data-testid="stExpander"] .stExpanderDetails {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 72%, white 28%) !important;
+    background-image: none !important;
+    border-radius: 10px;
+}
+
+/* Содержимое открытой карточки не должно просвечивать фоном приложения. */
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] > div,
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] [data-testid="stVerticalBlock"] {
+    background-color: transparent !important;
+}
+
+[data-testid="stExpander"] details > summary {
+    background: color-mix(in srgb, var(--secondary-background-color) 72%, white 28%) !important;
+    border-radius: 10px;
+}
+
+[data-testid="stExpander"] details > summary:hover {
+    background: color-mix(in srgb, var(--secondary-background-color) 64%, white 36%) !important;
+}
+
+/* Не закрашиваем таблицы, редакторы и печатные области сплошным фоном. */
+[data-testid="stDataFrame"],
+[data-testid="stTable"],
+[data-testid="stPlotlyChart"] {
+    background: transparent;
+}
+
 .gtn-tile-caption {
     text-align: center;
     color: #64748B;
@@ -1122,21 +1279,29 @@ if st.session_state["gtn_active_section"] == "construction":
     <style>
     /* Карточки раскрывающихся блоков */
     div[data-testid="stExpander"] {
-        border: 1px solid #475569;
+        border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent);
         border-radius: 12px;
         overflow: hidden;
         margin-bottom: 12px;
-        background: rgba(100, 116, 139, 0.06);
+        background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
+    }
+
+    div[data-testid="stExpander"] details,
+    div[data-testid="stExpander"] details[open],
+    div[data-testid="stExpander"] div[data-testid="stExpanderDetails"],
+    div[data-testid="stExpander"] .stExpanderDetails {
+        background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
     }
 
     div[data-testid="stExpander"] summary {
         padding: 14px 18px;
         font-size: 17px;
         font-weight: 700;
+        background: color-mix(in srgb, var(--secondary-background-color) 76%, white 24%);
     }
 
     div[data-testid="stExpander"] summary:hover {
-        background: rgba(148, 163, 184, 0.10);
+        background: color-mix(in srgb, var(--secondary-background-color) 68%, white 32%);
     }
 
     div[data-testid="stExpander"] div[data-testid="stExpanderDetails"] {
@@ -1285,7 +1450,7 @@ if st.session_state["gtn_active_section"] == "construction":
                     "Конец интервала должен быть больше начала."
                 )
 
-            elif drill_to > float(total_depth):
+            elif total_depth is not None and drill_to > float(total_depth):
 
                 st.warning(
                     "Интервал выходит за проектную глубину скважины."
@@ -1343,6 +1508,7 @@ if st.session_state["gtn_active_section"] == "construction":
             item["bit_mm"] is None
             or item["from_m"] < 0
             or item["to_m"] <= item["from_m"]
+            or total_depth is None
             or item["to_m"] > float(total_depth)
         ):
             valid_for_geometry = False
@@ -1449,7 +1615,7 @@ if st.session_state["gtn_active_section"] == "construction":
             "to_m": min(
                 default_from + 100.0,
                 float(total_depth)
-            ),
+            ) if total_depth is not None else default_from + 100.0,
             "bit_mm": None
         })
 
@@ -2874,28 +3040,34 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=section_type_key
                 )
 
+            depth_limit = (
+                float(total_depth) if total_depth is not None else None
+            )
+
             with col_from:
+                from_default = float(filter_item.get("from_m") or 0.0)
+                if depth_limit is not None:
+                    from_default = min(from_default, depth_limit)
+
                 from_m = st.number_input(
                     "Начало, м",
                     min_value=0.0,
-                    max_value=float(total_depth),
-                    value=min(
-                        float(filter_item["from_m"]),
-                        float(total_depth)
-                    ),
+                    max_value=depth_limit,
+                    value=from_default,
                     step=10.0,
                     key=f"filter_from_{filter_id}"
                 )
 
             with col_to:
+                to_default = float(filter_item.get("to_m") or 0.0)
+                if depth_limit is not None:
+                    to_default = min(to_default, depth_limit)
+
                 to_m = st.number_input(
                     "Конец, м",
                     min_value=0.0,
-                    max_value=float(total_depth),
-                    value=min(
-                        float(filter_item["to_m"]),
-                        float(total_depth)
-                    ),
+                    max_value=depth_limit,
+                    value=to_default,
                     step=10.0,
                     key=f"filter_to_{filter_id}"
                 )
