@@ -224,6 +224,7 @@ def _clear_project_state():
 
 def _apply_project_data(project_data):
     """Загружает новый полный формат и поддерживает старые geology_project.json."""
+    st.session_state.pop("pending_project_parameters", None)
     if (
         project_data.get("project_format") == "gtn_calculator_project"
         and isinstance(project_data.get("session_state"), dict)
