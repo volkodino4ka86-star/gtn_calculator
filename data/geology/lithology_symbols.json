@@ -1,4 +1,3 @@
-
 {
   "version": "1.1",
   "description": "Единый справочник графических обозначений литологических пород, включений, прослоев и линз.",
@@ -241,7 +240,7 @@
     }
   },
   "rendering": {
-    "engine": "matplotlib",
+    "engine": "custom_vector_paths",
     "background": "#FFFFFF",
     "outline_color": "#000000",
     "outline_width": 0.8,
@@ -249,6 +248,8 @@
     "allow_custom_patterns": true,
     "preserve_hydrogeological_hatching": true,
     "preserve_lithology_color": false,
-    "symbol_scale": "relative_to_column_width"
+    "symbol_scale": "fixed_axes_tile_size",
+    "pattern_library": "src/gtn/lithology_patterns.py",
+    "pattern_status": "project_vector_patterns_pending_exact_gost_visual_match"
   }
 }
