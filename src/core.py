@@ -797,7 +797,12 @@ class WellFilter:
         min_flow_section_mm2=None,
         min_slots_per_plane=None,
         total_slot_length_mm=None,
-        effective_area_percent=None
+        effective_area_percent=None,
+        mesh_type=None,
+        mesh_cell_size_mm=None,
+        perforation_holes_per_m=None,
+        slot_length_mm=None,
+        slots_per_m=None
     ):
 
         if isinstance(filter_types, str):
@@ -840,6 +845,20 @@ class WellFilter:
         )
         self.effective_area_percent = (
             float(effective_area_percent) if effective_area_percent is not None else None
+        )
+        self.mesh_type = str(mesh_type).strip() if mesh_type else None
+        self.mesh_cell_size_mm = (
+            float(mesh_cell_size_mm) if mesh_cell_size_mm not in (None, "") else None
+        )
+        self.perforation_holes_per_m = (
+            int(perforation_holes_per_m)
+            if perforation_holes_per_m not in (None, "") else None
+        )
+        self.slot_length_mm = (
+            float(slot_length_mm) if slot_length_mm not in (None, "") else None
+        )
+        self.slots_per_m = (
+            int(slots_per_m) if slots_per_m not in (None, "") else None
         )
 
         self._validate()
@@ -900,6 +919,19 @@ class WellFilter:
                 "Неизвестный способ перфорации."
             )
 
+        for value, label in (
+            (self.mesh_cell_size_mm, "Размер ячейки сетки"),
+            (self.slot_length_mm, "Длина щели"),
+        ):
+            if value is not None and value <= 0:
+                raise ValueError(f"{label} должен быть больше нуля.")
+        for value, label in (
+            (self.perforation_holes_per_m, "Количество отверстий на метр"),
+            (self.slots_per_m, "Количество щелей на метр"),
+        ):
+            if value is not None and value <= 0:
+                raise ValueError(f"{label} должно быть больше нуля.")
+
         if self.catalog_standard_id is not None:
             if self.catalog_standard_id != "gost-r-71495-2024":
                 raise ValueError("Неизвестный нормативный каталог фильтра.")
@@ -952,7 +984,12 @@ class WellFilter:
             "min_flow_section_mm2": self.min_flow_section_mm2,
             "min_slots_per_plane": self.min_slots_per_plane,
             "total_slot_length_mm": self.total_slot_length_mm,
-            "effective_area_percent": self.effective_area_percent
+            "effective_area_percent": self.effective_area_percent,
+            "mesh_type": self.mesh_type,
+            "mesh_cell_size_mm": self.mesh_cell_size_mm,
+            "perforation_holes_per_m": self.perforation_holes_per_m,
+            "slot_length_mm": self.slot_length_mm,
+            "slots_per_m": self.slots_per_m
         }
 
 
