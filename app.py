@@ -7562,7 +7562,7 @@ if st.session_state["gtn_active_section"] == "geology":
     # Название проекта задаётся в общей панели вверху приложения.
 
 # Сохраняем итоговое состояние после формирования всех разделов и карточек.
-# Данные остаются в localStorage только этого браузера и не отправляются на сервер.
+# Данные записываются в localStorage профиля текущего браузера.
 try:
     write_browser_project(_project_state_snapshot())
 except Exception as error:
