@@ -6859,6 +6859,7 @@ if st.session_state["gtn_active_section"] == "geology":
         # ---------------------------------------------
 
         # Нейтральная белая основа без цветового кодирования слоёв.
+        unmapped_lithology_patterns = set()
         for layer in display_layers:
 
             top = layer.from_m
@@ -6914,14 +6915,15 @@ if st.session_state["gtn_active_section"] == "geology":
                         zorder=2
                     )
                     ax.add_patch(rock_rect)
-                    render_lithology_pattern(
+                    if not render_lithology_pattern(
                         ax,
                         rock_rect,
                         rock_id,
                         zone_top,
                         zone_bottom,
                         float(total_depth),
-                    )
+                    ):
+                        unmapped_lithology_patterns.add(rock_id)
                     zone_top = zone_bottom
 
             # -----------------------------------------
@@ -6948,6 +6950,17 @@ if st.session_state["gtn_active_section"] == "geology":
                 )
 
                 ax.add_patch(hydro_rect)
+
+        if unmapped_lithology_patterns:
+            unmapped_names = [
+                lithology_name_by_id.get(rock_id, rock_id)
+                for rock_id in sorted(unmapped_lithology_patterns)
+            ]
+            st.warning(
+                "Для следующих пород пока нет векторного обозначения: "
+                + ", ".join(unmapped_names)
+                + ". Эти участки показаны без штриховки."
+            )
 
         # ---------------------------------------------
         # Настройки литологической колонки
