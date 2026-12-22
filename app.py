@@ -299,7 +299,7 @@ def _apply_project_data(project_data):
             ("next_drilling_id", 1),
             ("well_filters", []),
             ("gtn_user_operations", []),
-        ("gtn_next_operation_id", 1),
+            ("gtn_next_operation_id", 1),
         ):
             st.session_state.setdefault(key, default)
 
