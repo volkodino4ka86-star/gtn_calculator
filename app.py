@@ -67,7 +67,7 @@ from geology import (
 from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
 from src.gtn.document_builder import render_gtn_builder
-from src.gtn.browser_storage import read_browser_project, write_browser_project
+from src.gtn.browser_storage import write_browser_project
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -265,8 +265,18 @@ def _project_state_snapshot():
 
 def _clear_project_state():
     for key in list(st.session_state.keys()):
-        if _is_project_state_key(key) or _is_project_widget_key(key):
+        if (
+            _is_project_state_key(key)
+            or _is_project_widget_key(key)
+            or str(key).startswith("_drilling_start_date_widget_")
+        ):
             del st.session_state[key]
+
+    # Новое поколение ключа не позволяет Streamlit восстановить
+    # старое значение даты из состояния предыдущего проекта.
+    st.session_state["_project_form_generation"] = (
+        st.session_state.get("_project_form_generation", 0) + 1
+    )
 
 
 def _apply_project_data(project_data):
@@ -500,20 +510,11 @@ def validate_uploaded_geology(df, depth):
 # Управление единым проектом
 # -------------------------------------------------
 
-# Восстанавливаем последний проект из localStorage один раз за браузерную сессию.
-# Если браузер ещё не вернул результат компонента, ждём следующего rerun.
-if not st.session_state.get("_browser_restore_checked", False):
-    browser_restore = read_browser_project()
-    if isinstance(browser_restore, dict) and "found" in browser_restore:
-        st.session_state["_browser_restore_checked"] = True
-        if browser_restore.get("found") and isinstance(
-            browser_restore.get("project"), dict
-        ):
-            try:
-                _apply_project_data(browser_restore["project"])
-                st.rerun()
-            except Exception as error:
-                st.warning(f"Не удалось восстановить автосохранённый проект: {error}")
+# Каждая новая сессия приложения начинается с пустого проекта.
+# Автосохранение в браузере остаётся доступным, но старый проект
+# автоматически не подгружается при новом запуске приложения.
+st.session_state.setdefault("_project_form_generation", 0)
+st.session_state.setdefault("_new_project_blank_inputs", True)
 
 def _request_new_project():
     st.session_state["_confirm_new_project"] = True
@@ -768,14 +769,20 @@ with col2:
         key="drilling_method"
     )
 
-if not st.session_state.get("_new_project_blank_inputs", False):
-    st.session_state.setdefault("drilling_start_date", date.today())
-st.date_input(
+date_widget_key = (
+    f"_drilling_start_date_widget_"
+    f"{st.session_state.get('_project_form_generation', 0)}"
+)
+drilling_start_date = st.date_input(
     "Дата начала бурения",
-    value=None if st.session_state.get("_new_project_blank_inputs", False) else "today",
-    key="drilling_start_date",
+    value=st.session_state.get("drilling_start_date"),
+    key=date_widget_key,
     help="Плановая дата начала буровых работ по проекту.",
 )
+if drilling_start_date is None:
+    st.session_state.pop("drilling_start_date", None)
+else:
+    st.session_state["drilling_start_date"] = drilling_start_date
 
 rig_type = st.text_input(
     "Тип бурового станка",
@@ -7652,10 +7659,6 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
     # Название проекта задаётся в общей панели вверху приложения.
-
-# Пустые значения применяются только при создании нового проекта.
-# После первого полного прохода виджетов возвращаем обычные значения по умолчанию.
-st.session_state.pop("_new_project_blank_inputs", None)
 
 # Сохраняем итоговое состояние после формирования всех разделов и карточек.
 # Данные записываются в localStorage профиля текущего браузера.
