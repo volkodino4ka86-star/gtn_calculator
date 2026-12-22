@@ -201,8 +201,19 @@ def _resolve_field(field_id: str):
                 "№": index,
                 "Участок": "Отстойник" if item.get("section_type") == "sump" else "Фильтр",
                 "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
-                "Тип": ", ".join(str(value) for value in (item.get("filter_types") or [])) or "—",
-                "Способ перфорации": item.get("perforation_method") or "—",
+                "Тип": ", ".join({
+                    "perforated": "Дырчатый",
+                    "screen": "Сетчатый",
+                    "slotted": "Щелевой",
+                    "open_hole": "Открытый ствол",
+                }.get(str(value), str(value)) for value in (item.get("filter_types") or [])) or "—",
+                "Способ перфорации": {
+                    "cumulative": "Кумулятивная перфорация в скважине",
+                    "mechanical": "Механическая перфорация",
+                    "factory": "Заводская перфорация",
+                    "none": "Не применяется",
+                    "other": "Другой способ",
+                }.get(item.get("perforation_method"), item.get("perforation_method") or "—"),
                 "Описание": item.get("description") or "—",
             }
             for index, item in enumerate(filters, 1)
