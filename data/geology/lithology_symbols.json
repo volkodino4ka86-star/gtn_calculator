@@ -248,7 +248,7 @@
     "allow_custom_patterns": true,
     "preserve_hydrogeological_hatching": true,
     "preserve_lithology_color": false,
-    "symbol_scale": "fixed_axes_tile_size",
+    "symbol_scale": "adaptive_physical_size_per_percentage_zone",
     "pattern_library": "src/gtn/lithology_patterns.py",
     "pattern_status": "project_vector_patterns_pending_exact_gost_visual_match"
   }
