@@ -439,7 +439,13 @@ def _build_print_document(blocks, page_format, orientation):
                     if block.get("hide_empty", True) and _is_empty_print_value(value):
                         continue
                     label = labels.get(field_id) or _field_label(field_id)
-                    if isinstance(value, (list, dict)):
+                    is_coordinate_value = (
+                        isinstance(value, dict)
+                        and {"Десятичные градусы", "ГМС"}.issubset(value)
+                    )
+                    if isinstance(value, list) or (
+                        isinstance(value, dict) and not is_coordinate_value
+                    ):
                         flush_scalar_fields()
                         part_content.append(
                             f"<h3>{escape(str(label))}</h3>{_print_value_html(value)}"
