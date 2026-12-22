@@ -164,11 +164,15 @@ def _render_preview(block):
         st.info("Графический источник будет выведен здесь после подключения выбранной схемы.")
         return
     rows = []
+    labels = block.get("field_labels", {})
     for field_id in block.get("fields", []):
         value = _resolve_field(field_id)
+        if block.get("hide_empty", True) and (value in (None, "", "—") or value == []):
+            continue
+        field_label = labels.get(field_id) or _field_label(field_id)
         if isinstance(value, list):
             if value and isinstance(value[0], dict):
-                st.markdown(f"_{_field_label(field_id)}_")
+                st.markdown(f"_{field_label}_")
                 st.dataframe(value, use_container_width=True, hide_index=True)
             elif not value:
                 continue
@@ -178,7 +182,7 @@ def _render_preview(block):
             st.markdown(f"_{_field_label(field_id)}_")
             st.json(value)
         else:
-            rows.append({"Параметр": _field_label(field_id), "Значение": value})
+            rows.append({"Параметр": field_label, "Значение": value})
     if rows:
         st.dataframe(rows, use_container_width=True, hide_index=True)
 
@@ -287,25 +291,40 @@ def render_gtn_builder():
             if block["kind"] == "table":
                 st.markdown("**Столбцы и источники данных**")
                 current_fields = block.setdefault("fields", [])
+                labels = block.setdefault("field_labels", {})
                 for idx, field_id in enumerate(list(current_fields)):
-                    col_a, col_b, col_c = st.columns([6, 1, 1])
+                    col_a, col_b, col_c, col_d = st.columns([6, 1, 1, 1])
                     with col_a:
-                        st.write(_field_label(field_id))
+                        labels[field_id] = st.text_input(
+                            f"Название столбца: {_field_label(field_id)}",
+                            value=labels.get(field_id) or _field_label(field_id),
+                            key=f"gtn_field_label_{block['id']}_{field_id}",
+                        )
                     with col_b:
                         if st.button("↑", key=f"gtn_field_up_{block['id']}_{idx}", disabled=idx == 0):
                             _move(current_fields, idx, -1)
                             st.rerun()
                     with col_c:
+                        if st.button("↓", key=f"gtn_field_down_{block['id']}_{idx}", disabled=idx == len(current_fields) - 1):
+                            _move(current_fields, idx, 1)
+                            st.rerun()
+                    with col_d:
                         if st.button("×", key=f"gtn_field_del_{block['id']}_{idx}"):
                             current_fields.pop(idx)
+                            labels.pop(field_id, None)
                             st.rerun()
+                block["hide_empty"] = st.checkbox(
+                    "Не выводить пустые поля и столбцы",
+                    value=block.get("hide_empty", True),
+                    key=f"gtn_hide_empty_{block['id']}",
+                )
                 available = [key for key in FIELD_CATALOG if key not in current_fields]
                 if available:
                     chosen_field = st.selectbox("Добавить столбец / источник", available, format_func=lambda key: f"{_field_label(key)} · {FIELD_CATALOG[key][1]}", key=f"gtn_add_field_{block['id']}")
                     if st.button("＋ Добавить столбец", key=f"gtn_add_field_button_{block['id']}"):
                         current_fields.append(chosen_field)
                         st.rerun()
-                st.caption("Порядок столбцов соответствует порядку в этом списке. Поля без данных не заполняются вымышленными значениями.")
+                st.caption("Порядок столбцов соответствует порядку в этом списке. Заголовки можно переименовывать, а пустые поля исключать из вывода.")
             elif block["kind"] == "text":
                 block["text"] = st.text_area("Текст и пояснения", value=block.get("text", ""), height=140, key=f"gtn_text_{block['id']}")
             else:
