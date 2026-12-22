@@ -517,39 +517,23 @@ if not st.session_state.get("_browser_restore_checked", False):
 
 st.markdown("### Проект")
 st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
-project_col, save_col, load_col = st.columns([2, 1, 2])
 
-# Сначала обрабатываем загрузку, пока виджеты проекта ещё не созданы.
-# Так Streamlit разрешает безопасно восстановить их значения из файла.
-with load_col:
-    uploaded_full_project = st.file_uploader(
-        "Файл проекта JSON",
-        type=["json"],
-        key="global_project_upload",
-        label_visibility="collapsed",
-    )
+# Название проекта занимает отдельную строку, а основные действия собраны ниже.
+st.text_input(
+    "Название проекта / скважины",
+    key="gtn_project_name",
+    placeholder="Введите название проекта или скважины",
+)
+
+action_col, save_col, load_col = st.columns([1, 1, 1.15])
+
+with action_col:
     if st.button(
-        "📂 Загрузить проект",
-        disabled=uploaded_full_project is None,
+        "＋ Начать новый проект",
+        key="start_new_project",
         use_container_width=True,
     ):
-        try:
-            loaded_project_data = json.loads(
-                uploaded_full_project.getvalue().decode("utf-8-sig")
-            )
-            if not isinstance(loaded_project_data, dict):
-                raise ValueError("Содержимое файла должно быть JSON-объектом.")
-            _apply_project_data(loaded_project_data)
-            st.rerun()
-        except Exception as error:
-            st.error(f"Не удалось загрузить проект: {error}")
-
-with project_col:
-    st.text_input(
-        "Название проекта / скважины",
-        key="gtn_project_name",
-        placeholder="Введите название проекта или скважины",
-    )
+        st.session_state["_confirm_new_project"] = True
 
 with save_col:
     project_snapshot = _project_state_snapshot()
@@ -560,6 +544,61 @@ with save_col:
         mime="application/json",
         use_container_width=True,
     )
+
+with load_col:
+    with st.popover("📂 Загрузить проект", use_container_width=True):
+        upload_version = st.session_state.get("_project_upload_version", 0)
+        uploaded_full_project = st.file_uploader(
+            "Выберите файл проекта",
+            type=["json"],
+            key=f"global_project_upload_{upload_version}",
+        )
+        if st.button(
+            "Загрузить выбранный файл",
+            disabled=uploaded_full_project is None,
+            use_container_width=True,
+        ):
+            try:
+                loaded_project_data = json.loads(
+                    uploaded_full_project.getvalue().decode("utf-8-sig")
+                )
+                if not isinstance(loaded_project_data, dict):
+                    raise ValueError("Содержимое файла должно быть JSON-объектом.")
+                _apply_project_data(loaded_project_data)
+                st.session_state["_confirm_new_project"] = False
+                st.rerun()
+            except Exception as error:
+                st.error(f"Не удалось загрузить проект: {error}")
+
+if st.session_state.get("_confirm_new_project", False):
+    st.warning(
+        "Создать новый пустой проект? Текущие данные будут очищены. "
+        "Если они понадобятся позже, сначала сохраните проект."
+    )
+    confirm_col, cancel_col = st.columns(2)
+    with confirm_col:
+        if st.button(
+            "Да, начать новый проект",
+            key="confirm_start_new_project",
+            type="primary",
+            use_container_width=True,
+        ):
+            _clear_project_state()
+            st.session_state["gtn_project_name"] = "Новый проект"
+            st.session_state["geology_project_name"] = "Новый проект"
+            st.session_state["_confirm_new_project"] = False
+            st.session_state["_project_upload_version"] = (
+                st.session_state.get("_project_upload_version", 0) + 1
+            )
+            st.rerun()
+    with cancel_col:
+        if st.button(
+            "Отмена",
+            key="cancel_start_new_project",
+            use_container_width=True,
+        ):
+            st.session_state["_confirm_new_project"] = False
+            st.rerun()
 
 st.divider()
 
