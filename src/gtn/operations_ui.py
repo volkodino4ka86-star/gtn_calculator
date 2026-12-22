@@ -29,7 +29,7 @@ OPERATION_LABELS = {
     "perforation": "Перфорация колонны",
     "gis": "Геофизические исследования (ГИС)",
     "ofr": "Опытно-фильтрационные работы",
-    "custom": "Ручной ввод операции",
+    "custom": "Сопутствующие работы",
 }
 
 
@@ -888,26 +888,6 @@ def render_operations_constructor():
 
     if operations:
         st.divider()
-        st.subheader("Последовательность операций")
-
-        for index, item in enumerate(operations, 1):
-            if item["operation_type"] == "custom":
-                duration = float(item.get("mechanical_time_hours") or 0.0)
-                st.write(
-                    f"{index}. {item.get('name') or OPERATION_LABELS['custom']} "
-                    f"— {duration:g} ч"
-                )
-            else:
-                st.write(
-                    f"{index}. {OPERATION_LABELS[item['operation_type']]}: "
-                    f"{item['from_m']:g}–{item['to_m']:g} м"
-                )
-
-    else:
-        st.info("Технологические операции пока не добавлены.")
-
-    if operations:
-        st.divider()
         st.subheader("Непрерывный технологический график")
         st.session_state.setdefault("gtn_schedule_lifting_speed", 300.0)
         st.session_state.setdefault("gtn_schedule_lowering_speed", 300.0)
@@ -1072,7 +1052,7 @@ def render_operations_constructor():
                 "filter": "Установка фильтра",
                 "perforation": "Перфорация колонны",
                 "gis": "Геофизические исследования",
-                "custom": "Ручная технологическая операция",
+                "custom": "Сопутствующие работы",
                 "tool_change": "Смена инструмента",
                 "ofr": "Опытно-фильтрационные работы",
                 "additional": "Дополнительное время",
