@@ -67,6 +67,7 @@ from geology import (
 from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
 from src.gtn.document_builder import render_gtn_builder
+from src.gtn.browser_storage import read_browser_project, write_browser_project
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -121,6 +122,41 @@ except Exception as e:
 # 3. Вспомогательные функции
 # -------------------------------------------------
 
+def confirm_delete_button(key, label, button_label="🗑 Удалить", use_container_width=True):
+    """Двухшаговое подтверждение удаления, чтобы исключить случайные нажатия."""
+    pending_key = "_pending_delete_confirmation"
+    if st.session_state.get(pending_key) == key:
+        st.warning(f"Удалить {label}? Это действие нельзя отменить.")
+        confirm_col, cancel_col = st.columns(2)
+        with confirm_col:
+            if st.button(
+                "Да, удалить",
+                key=f"{key}_confirm",
+                use_container_width=True,
+                type="primary",
+            ):
+                st.session_state[pending_key] = None
+                return True
+        with cancel_col:
+            if st.button(
+                "Отмена",
+                key=f"{key}_cancel",
+                use_container_width=True,
+            ):
+                st.session_state[pending_key] = None
+                st.rerun()
+        return False
+
+    if st.button(
+        button_label,
+        key=key,
+        use_container_width=use_container_width,
+    ):
+        st.session_state[pending_key] = key
+        st.rerun()
+    return False
+
+
 def save_casing_widget_state():
     """Сохраняет значения карточек обсадных колонн перед переключением вкладок."""
     for card in st.session_state.get("casing_cards", []):
@@ -153,8 +189,9 @@ PROJECT_STATE_KEYS = {
     "geology_source", "geology_layers", "uploaded_geology_data",
     "loaded_geology_project",
     "casing_cards", "casing_rows", "next_casing_id",
+    "drilling_intervals", "next_drilling_id",
     "well_filters", "next_filter_id",
-    "gtn_user_operations", "gtn_schedule_result",
+    "gtn_user_operations", "gtn_next_operation_id", "gtn_schedule_result",
     "gtn_builder_blocks", "gtn_builder_selected_part",
     "gtn_builder_selected_block", "gtn_builder_mode",
     "gtn_builder_page_format", "gtn_builder_page_orientation",
@@ -183,7 +220,7 @@ def _is_project_widget_key(key):
     if _is_transient_project_key(key):
         return False
     return str(key).startswith((
-        "casing_", "filter_", "geo_", "op_", "geographic_",
+        "casing_", "filter_", "drill_", "geo_", "op_", "geographic_",
         "gtn_builder_"
     ))
 
@@ -210,8 +247,11 @@ def _project_state_snapshot():
         ("geology_layers", []),
         ("casing_cards", []),
         ("casing_rows", []),
+        ("drilling_intervals", []),
+        ("next_drilling_id", 1),
         ("well_filters", []),
         ("gtn_user_operations", []),
+        ("gtn_next_operation_id", 1),
     ):
         state_data.setdefault(key, default)
 
@@ -255,8 +295,11 @@ def _apply_project_data(project_data):
             ("geology_layers", []),
             ("casing_cards", []),
             ("casing_rows", []),
+            ("drilling_intervals", []),
+            ("next_drilling_id", 1),
             ("well_filters", []),
             ("gtn_user_operations", []),
+            ("gtn_next_operation_id", 1),
         ):
             st.session_state.setdefault(key, default)
 
@@ -457,6 +500,21 @@ def validate_uploaded_geology(df, depth):
 # Управление единым проектом
 # -------------------------------------------------
 
+# Восстанавливаем последний проект из localStorage один раз за браузерную сессию.
+# Если браузер ещё не вернул результат компонента, ждём следующего rerun.
+if not st.session_state.get("_browser_restore_checked", False):
+    browser_restore = read_browser_project()
+    if isinstance(browser_restore, dict) and "found" in browser_restore:
+        st.session_state["_browser_restore_checked"] = True
+        if browser_restore.get("found") and isinstance(
+            browser_restore.get("project"), dict
+        ):
+            try:
+                _apply_project_data(browser_restore["project"])
+                st.rerun()
+            except Exception as error:
+                st.warning(f"Не удалось восстановить автосохранённый проект: {error}")
+
 st.markdown("### Проект")
 st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
 project_col, save_col, load_col = st.columns([2, 1, 2])
@@ -599,11 +657,11 @@ col1, col2 = st.columns(2)
 
 with col1:
 
+    st.session_state.setdefault("total_depth", 1500)
     total_depth = st.number_input(
         "Проектная глубина скважины, м",
         min_value=1,
         max_value=15000,
-        value=1500,
         step=1,
         key="total_depth"
     )
@@ -1254,10 +1312,10 @@ if st.session_state["gtn_active_section"] == "construction":
                 "bit_mm": bit_mm
             })
 
-            if st.button(
-                "🗑 Удалить этот интервал",
+            if confirm_delete_button(
                 key=f"drill_delete_{drill_id}",
-                use_container_width=True
+                label=f"интервал бурения {drill_from:g}–{drill_to:g} м",
+                button_label="🗑 Удалить этот интервал",
             ):
                 st.session_state["drilling_intervals"] = [
                     x for x in st.session_state["drilling_intervals"]
@@ -2607,10 +2665,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
             st.divider()
 
-            if st.button(
-                "🗑 Удалить эту колонну",
+            if confirm_delete_button(
                 key=f"{prefix}_delete",
-                use_container_width=True
+                label="эту обсадную колонну",
+                button_label="🗑 Удалить эту колонну",
             ):
 
                 st.session_state["casing_cards"] = [
@@ -3169,10 +3227,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
             st.markdown("---")
 
-            if st.button(
-                "🗑 Удалить участок",
+            if confirm_delete_button(
                 key=f"filter_delete_{filter_id}",
-                use_container_width=True
+                label=f"фильтровый участок {from_m:g}–{to_m:g} м",
+                button_label="🗑 Удалить участок",
             ):
                 st.session_state["well_filters"] = [
                     item
@@ -3823,7 +3881,12 @@ if st.session_state["gtn_active_section"] == "construction":
         st.divider()
         st.subheader("Графическая схема конструкции скважины")
 
-        fig, ax = plt.subplots(figsize=(8, 10))
+        # Лист А4 в альбомной ориентации: схема слева, таблица справа.
+        fig = plt.figure(figsize=(11.69, 8.27))
+        grid = fig.add_gridspec(1, 2, width_ratios=[0.95, 1.25], wspace=0.22)
+        ax = fig.add_subplot(grid[0, 0])
+        table_ax = fig.add_subplot(grid[0, 1])
+        table_ax.axis("off")
 
         # -------------------------------------------------
         # ОПРЕДЕЛЕНИЕ ОТКРЫТЫХ ИНТЕРВАЛОВ
@@ -3866,6 +3929,38 @@ if st.session_state["gtn_active_section"] == "construction":
             depth for depth in boundaries
             if 0 <= depth <= float(total_depth)
         )
+
+        # Полный профиль ствола, включая интервалы под обсадными колоннами.
+        borehole_sections = []
+        if geometry_profile:
+            for profile_part in geometry_profile:
+                profile_from = float(profile_part["from_m"])
+                profile_to = float(profile_part["to_m"])
+                profile_diameter = float(profile_part["diameter_mm"])
+                if profile_to - profile_from > tolerance and profile_diameter > 0:
+                    borehole_sections.append({
+                        "from_m": profile_from, "to_m": profile_to,
+                        "bit_mm": profile_diameter
+                    })
+        # Резервный вариант: только однозначные интервалы бурения.
+        if not borehole_sections:
+            for profile_index in range(len(boundaries) - 1):
+                profile_from = boundaries[profile_index]
+                profile_to = boundaries[profile_index + 1]
+                if profile_to - profile_from <= tolerance:
+                    continue
+                middle_depth = (profile_from + profile_to) / 2
+                active_passes = [
+                    drilling for drilling in drilling_results
+                    if float(drilling["from_m"]) <= middle_depth < float(drilling["to_m"])
+                ]
+                if len(active_passes) == 1:
+                    profile_bit = active_passes[0].get("bit_mm")
+                    if profile_bit is not None and float(profile_bit) > 0:
+                        borehole_sections.append({
+                            "from_m": profile_from, "to_m": profile_to,
+                            "bit_mm": float(profile_bit)
+                        })
 
         # Проверяем каждый элементарный интервал
         for i in range(len(boundaries) - 1):
@@ -3963,7 +4058,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
         graph_diameters.extend(
             section["bit_mm"]
-            for section in open_hole_sections
+            for section in borehole_sections
         )
 
         min_graph_diameter = min(graph_diameters)
@@ -3984,8 +4079,8 @@ if st.session_state["gtn_active_section"] == "construction":
 
             return 0.28 + ratio * 0.50
 
-        # Рисуем открытый ствол по диаметру долота
-        for section in open_hole_sections:
+        # Рисуем внешний контур всего ствола, включая обсаженные интервалы.
+        for section in borehole_sections:
 
             hole_width = get_graph_width(
                 section["bit_mm"]
@@ -4067,16 +4162,6 @@ if st.session_state["gtn_active_section"] == "construction":
 
             ax.add_patch(casing_rect)
 
-            ax.text(
-                1.12,
-                (top + bottom) / 2,
-                f'{casing["type"]} '
-                f'{casing["od_mm"]} мм',
-                va="center",
-                fontsize=8
-            )
-
-
         # -------------------------------------------------
         # ОТОБРАЖЕНИЕ ЦЕМЕНТИРОВАНИЯ
         # -------------------------------------------------
@@ -4119,8 +4204,8 @@ if st.session_state["gtn_active_section"] == "construction":
 
                     cement_color = "#9DDCF5"
 
-                    # Используем фактические интервалы бурения
-                    for hole_section in open_hole_sections:
+                    # Используем полный профиль ствола, включая обсаженные интервалы.
+                    for hole_section in borehole_sections:
 
                         overlap_top = max(
                             top,
@@ -4150,38 +4235,32 @@ if st.session_state["gtn_active_section"] == "construction":
                             borehole_right - target_right
                         )
 
-                        # Контур левой части затрубного пространства
+                        # Штриховка левой стороны затрубного пространства.
                         if left_width > tolerance:
-
                             ax.add_patch(
                                 patches.Rectangle(
-                                    (
-                                        borehole_left,
-                                        overlap_top
-                                    ),
+                                    (borehole_left, overlap_top),
                                     left_width,
                                     overlap_bottom - overlap_top,
                                     facecolor="none",
                                     edgecolor=cement_color,
-                                    linewidth=1.5,
+                                    hatch="////",
+                                    linewidth=0.0,
                                     zorder=4
                                 )
                             )
 
-                        # Контур правой части затрубного пространства
+                        # Штриховка правой стороны затрубного пространства.
                         if right_width > tolerance:
-
                             ax.add_patch(
                                 patches.Rectangle(
-                                    (
-                                        target_right,
-                                        overlap_top
-                                    ),
+                                    (target_right, overlap_top),
                                     right_width,
                                     overlap_bottom - overlap_top,
                                     facecolor="none",
                                     edgecolor=cement_color,
-                                    linewidth=1.5,
+                                    hatch="\\\\",
+                                    linewidth=0.0,
                                     zorder=4
                                 )
                             )
@@ -4231,7 +4310,6 @@ if st.session_state["gtn_active_section"] == "construction":
                     left_width = target_x - left_start - 0.01
 
                     if left_width > tolerance:
-
                         ax.add_patch(
                             patches.Rectangle(
                                 (left_start, top),
@@ -4239,7 +4317,8 @@ if st.session_state["gtn_active_section"] == "construction":
                                 bottom - top,
                                 facecolor="none",
                                 edgecolor=cement_color,
-                                linewidth=1.5,
+                                hatch="////",
+                                linewidth=0.0,
                                 zorder=4
                             )
                         )
@@ -4251,7 +4330,6 @@ if st.session_state["gtn_active_section"] == "construction":
                     )
 
                     if right_width > tolerance:
-
                         ax.add_patch(
                             patches.Rectangle(
                                 (right_start, top),
@@ -4259,7 +4337,8 @@ if st.session_state["gtn_active_section"] == "construction":
                                 bottom - top,
                                 facecolor="none",
                                 edgecolor=cement_color,
-                                linewidth=1.5,
+                                hatch="\\\\",
+                                linewidth=0.0,
                                 zorder=4
                             )
                         )
@@ -4377,7 +4456,7 @@ if st.session_state["gtn_active_section"] == "construction":
         # ШКАЛА ГЛУБИН
         # -------------------------------------------------
 
-        ax.set_xlim(0, 1.85)
+        ax.set_xlim(0, 1.05)
         ax.set_ylim(float(total_depth), 0)
 
         ax.set_xticks([])
@@ -4393,13 +4472,31 @@ if st.session_state["gtn_active_section"] == "construction":
             int(total_depth // 10)
         )
 
-        ax.set_yticks(
-            range(
-                0,
-                int(total_depth) + 1,
-                depth_step
-            )
+        depth_ticks = list(range(0, int(total_depth) + 1, depth_step))
+        if not depth_ticks or abs(float(depth_ticks[-1]) - float(total_depth)) > 0.001:
+            depth_ticks.append(float(total_depth))
+        ax.set_yticks(depth_ticks)
+
+        # Геометрия остаётся привязанной к глубине, меняются только подписи шкалы.
+        # Таблица справа по-прежнему показывает интервалы в метрах глубины.
+        use_absolute_marks_for_construction = st.session_state.get(
+            "use_absolute_marks", False
         )
+        wellhead_elevation_for_construction = st.session_state.get(
+            "wellhead_elevation"
+        )
+        if use_absolute_marks_for_construction and wellhead_elevation_for_construction is not None:
+            try:
+                elevation_labels = [
+                    f"{float(wellhead_elevation_for_construction) - float(depth):.2f}"
+                    for depth in depth_ticks
+                ]
+                ax.set_yticklabels(elevation_labels)
+                ax.set_ylabel("Абсолютная отметка, м")
+            except (TypeError, ValueError):
+                ax.set_ylabel("Глубина, м")
+        else:
+            ax.set_ylabel("Глубина, м")
 
         ax.grid(
             axis="y",
@@ -4436,11 +4533,13 @@ if st.session_state["gtn_active_section"] == "construction":
             patches.Patch(
                 facecolor="none",
                 edgecolor="#9DDCF5",
+                hatch="////",
                 label="Цемент в открытом стволе"
             ),
             patches.Patch(
                 facecolor="none",
                 edgecolor="#438FC5",
+                hatch="\\\\",
                 label="Цемент в межтрубном пространстве"
             )
         ]
@@ -4448,14 +4547,90 @@ if st.session_state["gtn_active_section"] == "construction":
 
         ax.legend(
             handles=legend_items,
-            loc="lower right",
-            fontsize=8
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.10),
+            ncol=2,
+            fontsize=6,
+            frameon=False
         )
 
-        fig.tight_layout()
+        # Таблица интервалов бурения и установленных обсадных колонн.
+        table_rows = []
+        table_boundaries = sorted(set(
+            [0.0, float(total_depth)]
+            + [float(value) for section in borehole_sections
+               for value in (section["from_m"], section["to_m"])]
+            + [float(value) for drilling in drilling_results
+               for value in (drilling["from_m"], drilling["to_m"])]
+            + [float(value) for casing in casing_rows
+               for value in (casing["from_m"], casing["to_m"])
+               if casing.get("from_m") is not None and casing.get("to_m") is not None]
+        ))
+        for row_index in range(len(table_boundaries) - 1):
+            interval_from = table_boundaries[row_index]
+            interval_to = table_boundaries[row_index + 1]
+            if interval_to - interval_from <= tolerance:
+                continue
+            middle_depth = (interval_from + interval_to) / 2
+            matching_holes = [
+                section for section in borehole_sections
+                if float(section["from_m"]) <= middle_depth < float(section["to_m"])
+            ]
+            borehole_diameter = (
+                f'{matching_holes[0]["bit_mm"]:g}' if len(matching_holes) == 1 else "—"
+            )
+            active_table_casings = [
+                casing for casing in casing_rows
+                if (
+                    float(casing["from_m"]) <= middle_depth < float(casing["to_m"])
+                    and casing.get("od_mm") is not None
+                )
+            ]
+            casing_description = (
+                "\n".join(
+                    f'{casing["type"]}: {float(casing["od_mm"]):g} мм'
+                    for casing in sorted(active_table_casings,
+                                         key=lambda item: float(item["od_mm"]),
+                                         reverse=True)
+                ) if active_table_casings else "—"
+            )
+            table_rows.append([
+                f"{interval_from:g}–{interval_to:g}",
+                borehole_diameter,
+                casing_description
+            ])
 
-        st.pyplot(fig)
+        table_ax.set_title("Интервалы бурения и обсадки",
+                           fontsize=11, fontweight="bold", pad=12)
+        if table_rows:
+            interval_table = table_ax.table(
+                cellText=table_rows,
+                colLabels=["Интервал, м", "Диаметр\nбурения, мм",
+                           "Установленная колонна\n(наружный диаметр)"],
+                cellLoc="center", colLoc="center",
+                colWidths=[0.23, 0.20, 0.57],
+                loc="upper center", bbox=[0.01, 0.08, 0.98, 0.84]
+            )
+            interval_table.auto_set_font_size(False)
+            interval_table.set_fontsize(7 if len(table_rows) > 18 else 8)
+            interval_table.scale(1.0, 1.25)
+            for (row_number, column_number), cell in interval_table.get_celld().items():
+                cell.set_edgecolor("#A0A0A0")
+                cell.set_linewidth(0.55)
+                if row_number == 0:
+                    cell.set_facecolor("#E8EDF2")
+                    cell.set_text_props(weight="bold")
+                elif row_number % 2 == 0:
+                    cell.set_facecolor("#F7F8FA")
+        else:
+            table_ax.text(0.5, 0.5, "Нет данных для таблицы",
+                          ha="center", va="center")
 
+        # Фиксированный лист А4, без растягивания рисунка на всю ширину страницы.
+        fig.subplots_adjust(left=0.055, right=0.97, top=0.91, bottom=0.14)
+        st.caption("Предпросмотр листа А4, альбомная ориентация. "
+                   "Схема и таблица рассчитаны на одну страницу.")
+        st.pyplot(fig, use_container_width=False)
         plt.close(fig)
 
 
@@ -4664,10 +4839,10 @@ if st.session_state["gtn_active_section"] == "geology":
                     )
 
                 with delete_col:
-                    if st.button(
-                        "Удалить",
+                    if confirm_delete_button(
                         key=f"geo_delete_layer_{layer_id}",
-                        use_container_width=True
+                        label=f"геологический слой {layer.get('from_m', 0):g}–{layer.get('to_m', 0):g} м",
+                        button_label="Удалить",
                     ):
                         st.session_state["geology_layers"] = [
                             item
@@ -5422,12 +5597,11 @@ if st.session_state["gtn_active_section"] == "geology":
                                     )
 
 
-                                if st.button(
-                                    "Удалить прослой / линзу",
-                                    key=(
-                                        f"geo_interbed_delete_"
-                                        f"{layer_id}_{uid}"
-                                    )
+                                if confirm_delete_button(
+                                    key=f"geo_interbed_delete_{layer_id}_{uid}",
+                                    label="геологический прослой / линзу",
+                                    button_label="Удалить прослой / линзу",
+                                    use_container_width=False,
                                 ):
                                     edited_interbeds = [
                                         item
@@ -5766,9 +5940,11 @@ if st.session_state["gtn_active_section"] == "geology":
 
                         with remove_col:
 
-                            if st.button(
-                                "Удалить",
-                                key=f"geo_remove_prop_{layer_id}_{property_id}"
+                            if confirm_delete_button(
+                                key=f"geo_remove_prop_{layer_id}_{property_id}",
+                                label=f"свойство породы «{field_label}»",
+                                button_label="Удалить",
+                                use_container_width=False,
                             ):
                                 remove_property_id = property_id
 
@@ -7386,3 +7562,10 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
     # Название проекта задаётся в общей панели вверху приложения.
+
+# Сохраняем итоговое состояние после формирования всех разделов и карточек.
+# Данные записываются в localStorage профиля текущего браузера.
+try:
+    write_browser_project(_project_state_snapshot())
+except Exception as error:
+    st.warning(f"Не удалось выполнить автосохранение в браузере: {error}")

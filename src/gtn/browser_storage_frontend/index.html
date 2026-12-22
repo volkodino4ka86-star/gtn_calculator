@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GTN browser storage</title></head>
+<body>
+<script>
+(() => {
+  const STORAGE_KEY = "gtn_calculator_project_autosave_v1";
+  let readCompleted = false;
+
+  function sendValue(value) {
+    window.parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:setComponentValue",
+      value
+    }, "*");
+  }
+
+  window.addEventListener("message", (event) => {
+    const message = event.data;
+    if (!message || message.type !== "streamlit:render") return;
+
+    const args = message.args || {};
+    if (args.mode === "write") {
+      try {
+        if (args.project_data) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(args.project_data));
+        }
+      } catch (error) {
+        console.warn("GTN autosave failed:", error);
+      }
+      return;
+    }
+
+    if (args.mode === "read" && !readCompleted) {
+      readCompleted = true;
+      let result = { found: false, project: null };
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.project_format === "gtn_calculator_project") {
+            result = { found: true, project: parsed };
+          }
+        }
+      } catch (error) {
+        console.warn("GTN autosave could not be read:", error);
+      }
+      sendValue(result);
+    }
+  });
+
+  window.parent.postMessage({
+    isStreamlitMessage: true,
+    type: "streamlit:componentReady",
+    apiVersion: 1
+  }, "*");
+  window.parent.postMessage({
+    isStreamlitMessage: true,
+    type: "streamlit:setFrameHeight",
+    height: 0
+  }, "*");
+})();
+</script>
+</body>
+</html>
