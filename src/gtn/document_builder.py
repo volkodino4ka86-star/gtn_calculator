@@ -696,9 +696,21 @@ def render_gtn_builder():
                             )
                         else:
                             live_value = _resolve_field(field_id)
-                            st.caption(
-                                f"Источник: {_field_label(field_id)} · Текущее значение: "
-                                f"{live_value if live_value not in (None, '', '—') else 'не заполнено'}"
+                            if isinstance(live_value, list):
+                                if live_value and isinstance(live_value[0], dict):
+                                    display_value = f"Сформировано записей: {len(live_value)}"
+                                else:
+                                    display_value = ", ".join(str(item) for item in live_value)
+                            elif isinstance(live_value, dict):
+                                display_value = json.dumps(live_value, ensure_ascii=False)
+                            else:
+                                display_value = str(live_value) if live_value not in (None, "") else ""
+                            st.text_input(
+                                "Значение из проекта",
+                                value=display_value,
+                                key=f"gtn_live_value_{block['id']}_{field_id}",
+                                disabled=True,
+                                help="Значение автоматически берётся из исходных данных проекта и обновляется при их изменении.",
                             )
                     with col_b:
                         if st.button("↑", key=f"gtn_field_up_{block['id']}_{idx}", disabled=idx == 0):
