@@ -7067,11 +7067,24 @@ if st.session_state["gtn_active_section"] == "geology":
 
         with col1:
 
+            # Храним название отдельно от widget-key: Streamlit очищает состояние
+            # виджета, когда геологический раздел временно не отображается.
+            st.session_state.setdefault(
+                "gtn_project_name", "Мой геологический проект"
+            )
+            st.session_state.setdefault(
+                "geology_project_name",
+                st.session_state["gtn_project_name"]
+            )
             project_name = st.text_input(
                 "Название геологического проекта",
-                value="Мой геологический проект",
-                key="geology_project_name"
+                key="geology_project_name",
+                on_change=lambda: st.session_state.__setitem__(
+                    "gtn_project_name",
+                    st.session_state.get("geology_project_name", "")
+                )
             )
+            st.session_state["gtn_project_name"] = project_name
 
         with col2:
 
