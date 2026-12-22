@@ -4484,6 +4484,8 @@ if st.session_state["gtn_active_section"] == "construction":
             [0.0, float(total_depth)]
             + [float(value) for section in borehole_sections
                for value in (section["from_m"], section["to_m"])]
+            + [float(value) for drilling in drilling_results
+               for value in (drilling["from_m"], drilling["to_m"])]
             + [float(value) for casing in casing_rows
                for value in (casing["from_m"], casing["to_m"])
                if casing.get("from_m") is not None and casing.get("to_m") is not None]
