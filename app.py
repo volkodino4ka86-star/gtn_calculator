@@ -68,6 +68,7 @@ from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
 from src.gtn.document_builder import render_gtn_builder
 from src.gtn.browser_storage import read_browser_project, write_browser_project
+from src.gtn.lithology_patterns import render_lithology_pattern
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -6703,41 +6704,12 @@ if st.session_state["gtn_active_section"] == "geology":
         lithology_background = "#FFFFFF"
 
         # ---------------------------------------------
-        # Предварительные графические обозначения пород
+        # Собственная библиотека векторных обозначений пород
         # ---------------------------------------------
 
-        # Монохромные условные знаки литологии.
-        # Перед заявлением о полном соответствии ГОСТ требуется
-        # сверка каждого знака с официальной таблицей стандарта.
-        lithology_hatches = {
-            "sand": "...",
-            "sand_loose": "...",
-            "clay": "---",
-            "clay_loose": "---",
-            "sandy_loam": "..-",
-            "loam": ".-.",
-            "gravel": "o.",
-            "sandstone": "///",
-            "siltstone": "--.",
-            "argillite": "xxx",
-            "conglomerate": "O.",
-            "breccia": "+.",
-            "limestone": "++",
-            "dolomite": "xx",
-            "marl": "-/",
-            "gypsum": "\\\\",
-            "anhydrite": "||",
-            "halite": "+",
-            "granite": "o.",
-            "basalt": "xxx",
-            "diabase": "++",
-            "quartzite": "///",
-            "gneiss": "\\\\\\\\",
-            "crystalline_schist": "|||",
-            "peat": "....",
-            "lignite": "oo",
-            "hard_coal": "xx"
-        }
+        # Узоры находятся в src/gtn/lithology_patterns.py.
+        # Они монохромные, масштабируются независимо от мощности слоя
+        # и обрезаются по прямоугольнику процентной зоны.
 
         # ---------------------------------------------
         # Гидрогеологические обозначения
@@ -6938,11 +6910,18 @@ if st.session_state["gtn_active_section"] == "geology":
                         zone_thickness,
                         facecolor="none",
                         edgecolor="black",
-                        hatch=lithology_hatches.get(rock_id, "..."),
                         linewidth=0.25,
                         zorder=2
                     )
                     ax.add_patch(rock_rect)
+                    render_lithology_pattern(
+                        ax,
+                        rock_rect,
+                        rock_id,
+                        zone_top,
+                        zone_bottom,
+                        float(total_depth),
+                    )
                     zone_top = zone_bottom
 
             # -----------------------------------------
