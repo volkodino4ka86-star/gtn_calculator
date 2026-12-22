@@ -527,9 +527,8 @@ def _confirm_start_new_project():
     st.session_state.update({
         "gtn_project_name": "Новый проект",
         "geology_project_name": "Новый проект",
-        "total_depth": 1500,
         "drilling_method": None,
-        "drilling_start_date": date.today(),
+        "_new_project_blank_inputs": True,
         "rig_type": "",
         "well_address": "",
         "wellhead_x": "",
@@ -548,7 +547,6 @@ def _confirm_start_new_project():
         "geographic_latitude_direction": "N",
         "geographic_longitude_direction": "E",
         "use_absolute_marks": False,
-        "wellhead_elevation": 185.0,
         "elevation_system": "Балтийская система высот (БСВ)",
         "geology_source": "Справочники и ручной ввод",
         "geology_layers": [],
@@ -737,12 +735,18 @@ col1, col2 = st.columns(2)
 
 with col1:
 
-    st.session_state.setdefault("total_depth", 1500)
+    blank_new_project_inputs = st.session_state.get(
+        "_new_project_blank_inputs", False
+    )
+    if not blank_new_project_inputs:
+        st.session_state.setdefault("total_depth", 1500)
     total_depth = st.number_input(
         "Проектная глубина скважины, м",
         min_value=1,
         max_value=15000,
         step=1,
+        value=None if blank_new_project_inputs else 1500,
+        placeholder="Введите проектную глубину",
         key="total_depth"
     )
 
@@ -764,9 +768,11 @@ with col2:
         key="drilling_method"
     )
 
-st.session_state.setdefault("drilling_start_date", date.today())
+if not st.session_state.get("_new_project_blank_inputs", False):
+    st.session_state.setdefault("drilling_start_date", date.today())
 st.date_input(
     "Дата начала бурения",
+    value=None if st.session_state.get("_new_project_blank_inputs", False) else "today",
     key="drilling_start_date",
     help="Плановая дата начала буровых работ по проекту.",
 )
@@ -1004,9 +1010,13 @@ with st.expander(
 
     with col1:
 
+        blank_new_project_inputs = st.session_state.get(
+            "_new_project_blank_inputs", False
+        )
         wellhead_elevation = st.number_input(
             "Абсолютная отметка устья, м",
-            value=185.0,
+            value=None if blank_new_project_inputs else 185.0,
+            placeholder="Введите отметку устья",
             step=0.1,
             format="%.2f",
             key="wellhead_elevation"
@@ -7642,6 +7652,10 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
     # Название проекта задаётся в общей панели вверху приложения.
+
+# Пустые значения применяются только при создании нового проекта.
+# После первого полного прохода виджетов возвращаем обычные значения по умолчанию.
+st.session_state.pop("_new_project_blank_inputs", None)
 
 # Сохраняем итоговое состояние после формирования всех разделов и карточек.
 # Данные записываются в localStorage профиля текущего браузера.
