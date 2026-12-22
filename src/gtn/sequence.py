@@ -78,6 +78,12 @@ def generate_project_sequence(operations):
 
     for operation in ordered:
 
+        # Ручная операция — отдельная технологическая работа без
+        # автоматического спуска/подъёма бурового инструмента.
+        if operation.operation_type == "custom":
+            add_event("custom", operation)
+            continue
+
         # Перед ГИС извлекаем оставшуюся в скважине бурильную компоновку.
         # Собственные спуск и подъём геофизического прибора здесь не моделируются.
         if operation.operation_type == "gis":

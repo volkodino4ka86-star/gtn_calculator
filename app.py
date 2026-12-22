@@ -9,6 +9,7 @@ import math
 import re
 from pathlib import Path
 from io import BytesIO
+from datetime import date, datetime
 
 import streamlit as st
 import pandas as pd
@@ -65,6 +66,7 @@ from geology import (
 
 from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
+from src.gtn.document_builder import render_gtn_builder
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -131,7 +133,199 @@ def save_casing_widget_state():
 
         for key in list(st.session_state.keys()):
             if key.startswith(prefix):
+                if _is_transient_project_key(key):
+                    saved_values.pop(key, None)
+                    continue
                 saved_values[key] = st.session_state[key]
+
+
+PROJECT_STATE_KEYS = {
+    "gtn_project_name", "geology_project_name", "drilling_start_date",
+    "total_depth", "drilling_method", "rig_type", "well_address",
+    "wellhead_x", "wellhead_y", "coordinate_system",
+    "geographic_latitude_decimal", "geographic_longitude_decimal",
+    "geographic_latitude_dms", "geographic_longitude_dms",
+    "geographic_latitude_degrees", "geographic_latitude_minutes",
+    "geographic_latitude_seconds", "geographic_longitude_degrees",
+    "geographic_longitude_minutes", "geographic_longitude_seconds",
+    "geographic_latitude_direction", "geographic_longitude_direction",
+    "use_absolute_marks", "wellhead_elevation", "elevation_system",
+    "geology_source", "geology_layers", "uploaded_geology_data",
+    "loaded_geology_project",
+    "casing_cards", "casing_rows", "next_casing_id",
+    "well_filters", "next_filter_id",
+    "gtn_user_operations", "gtn_schedule_result",
+    "gtn_builder_blocks", "gtn_builder_selected_part",
+    "gtn_builder_selected_block", "gtn_builder_mode",
+    "gtn_builder_page_format", "gtn_builder_page_orientation",
+    "gtn_builder_counter",
+}
+
+
+def _is_transient_project_key(key):
+    lowered = str(key).lower()
+    return (
+        lowered.endswith(("_delete", "_up", "_down"))
+        or any(token in lowered for token in (
+            "_delete_", "_up_", "_down_", "_button", "upload",
+            "remove_", "add_", "convert_", "nav_"
+        ))
+    )
+
+
+def _is_project_state_key(key):
+    # Сохраняем канонические данные карточек, а не техническое состояние
+    # отдельных виджетов: значения виджетов могут конфликтовать с их default/value.
+    return key in PROJECT_STATE_KEYS
+
+
+def _is_project_widget_key(key):
+    if _is_transient_project_key(key):
+        return False
+    return str(key).startswith((
+        "casing_", "filter_", "geo_", "op_", "geographic_",
+        "gtn_builder_"
+    ))
+
+
+def _project_state_snapshot():
+    """Собирает сериализуемые данные всех разделов в единый проект."""
+    save_casing_widget_state()
+    state_data = {}
+    for key in list(st.session_state.keys()):
+        if not _is_project_state_key(key):
+            continue
+        value = st.session_state[key]
+        if isinstance(value, (date, datetime)):
+            value = value.isoformat()
+        try:
+            json.dumps(value, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError):
+            continue
+        state_data[key] = value
+
+    # Эти коллекции должны очищаться при загрузке другого проекта,
+    # даже если в старом файле они отсутствовали.
+    for key, default in (
+        ("geology_layers", []),
+        ("casing_cards", []),
+        ("casing_rows", []),
+        ("well_filters", []),
+        ("gtn_user_operations", []),
+    ):
+        state_data.setdefault(key, default)
+
+    return {
+        "project_format": "gtn_calculator_project",
+        "project_format_version": 1,
+        "project_name": state_data.get("gtn_project_name", ""),
+        "session_state": state_data,
+    }
+
+
+def _clear_project_state():
+    for key in list(st.session_state.keys()):
+        if _is_project_state_key(key) or _is_project_widget_key(key):
+            del st.session_state[key]
+
+
+def _apply_project_data(project_data):
+    """Загружает новый полный формат и поддерживает старые geology_project.json."""
+    st.session_state.pop("pending_project_parameters", None)
+    if (
+        project_data.get("project_format") == "gtn_calculator_project"
+        and isinstance(project_data.get("session_state"), dict)
+    ):
+        loaded_state = project_data["session_state"]
+        _clear_project_state()
+        for key, value in loaded_state.items():
+            if _is_project_state_key(key):
+                try:
+                    json.dumps(value, ensure_ascii=False, allow_nan=False)
+                except (TypeError, ValueError):
+                    continue
+                if key == "drilling_start_date" and isinstance(value, str):
+                    try:
+                        value = date.fromisoformat(value)
+                    except ValueError:
+                        continue
+                st.session_state[key] = value
+
+        for key, default in (
+            ("geology_layers", []),
+            ("casing_cards", []),
+            ("casing_rows", []),
+            ("well_filters", []),
+            ("gtn_user_operations", []),
+        ):
+            st.session_state.setdefault(key, default)
+
+        project_name = (
+            st.session_state.get("gtn_project_name")
+            or project_data.get("project_name")
+            or "Мой проект"
+        )
+        st.session_state["gtn_project_name"] = project_name
+        st.session_state["geology_project_name"] = project_name
+        return
+
+    # Совместимость с ранее сохранёнными файлами только геологического проекта.
+    if "layers" not in project_data:
+        raise ValueError("Файл не является проектом GTN Calculator.")
+
+    loaded_section = GeologySection(
+        layers=project_data["layers"],
+        total_depth=project_data.get("total_depth_m"),
+        wellhead_elevation=project_data.get("wellhead_elevation_m"),
+        elevation_system=project_data.get("elevation_system"),
+    )
+    loaded_section.validate(allow_gaps=False)
+    if (
+        loaded_section.total_depth is not None
+        and abs(loaded_section.depth_coverage - loaded_section.total_depth) > 0.1
+    ):
+        raise ValueError("Геологический разрез не соответствует проектной глубине.")
+    for layer in project_data["layers"]:
+        geo_db.validate_layer_references(layer)
+
+    _clear_project_state()
+    st.session_state["geology_layers"] = [
+        layer.to_dict() for layer in loaded_section.layers
+    ]
+    st.session_state["total_depth"] = (
+        loaded_section.total_depth
+        if loaded_section.total_depth is not None
+        else project_data.get("total_depth", 1500)
+    )
+    st.session_state["use_absolute_marks"] = project_data.get(
+        "use_absolute_marks", loaded_section.wellhead_elevation is not None
+    )
+    st.session_state["wellhead_elevation"] = (
+        loaded_section.wellhead_elevation
+        if loaded_section.wellhead_elevation is not None else 185.0
+    )
+    st.session_state["elevation_system"] = (
+        loaded_section.elevation_system or "Балтийская система высот (БСВ)"
+    )
+    for key in (
+        "drilling_method", "rig_type", "well_address", "wellhead_x",
+        "wellhead_y", "coordinate_system",
+        "geographic_latitude_decimal", "geographic_longitude_decimal",
+        "geographic_latitude_dms", "geographic_longitude_dms",
+        "geographic_latitude_degrees", "geographic_latitude_minutes",
+        "geographic_latitude_seconds", "geographic_longitude_degrees",
+        "geographic_longitude_minutes", "geographic_longitude_seconds",
+        "geographic_latitude_direction", "geographic_longitude_direction",
+    ):
+        if key in project_data:
+            st.session_state[key] = project_data[key]
+    project_name = project_data.get("project_name", "Мой геологический проект")
+    st.session_state["gtn_project_name"] = project_name
+    st.session_state["geology_project_name"] = project_name
+    st.session_state["casing_cards"] = []
+    st.session_state["casing_rows"] = []
+    st.session_state["well_filters"] = []
+    st.session_state["gtn_user_operations"] = []
 
 
 def make_layer_id(index):
@@ -260,6 +454,59 @@ def validate_uploaded_geology(df, depth):
 
 
 # -------------------------------------------------
+# Управление единым проектом
+# -------------------------------------------------
+
+st.markdown("### Проект")
+st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
+project_col, save_col, load_col = st.columns([2, 1, 2])
+
+# Сначала обрабатываем загрузку, пока виджеты проекта ещё не созданы.
+# Так Streamlit разрешает безопасно восстановить их значения из файла.
+with load_col:
+    uploaded_full_project = st.file_uploader(
+        "Файл проекта JSON",
+        type=["json"],
+        key="global_project_upload",
+        label_visibility="collapsed",
+    )
+    if st.button(
+        "📂 Загрузить проект",
+        disabled=uploaded_full_project is None,
+        use_container_width=True,
+    ):
+        try:
+            loaded_project_data = json.loads(
+                uploaded_full_project.getvalue().decode("utf-8-sig")
+            )
+            if not isinstance(loaded_project_data, dict):
+                raise ValueError("Содержимое файла должно быть JSON-объектом.")
+            _apply_project_data(loaded_project_data)
+            st.rerun()
+        except Exception as error:
+            st.error(f"Не удалось загрузить проект: {error}")
+
+with project_col:
+    st.text_input(
+        "Название проекта / скважины",
+        key="gtn_project_name",
+        placeholder="Введите название проекта или скважины",
+    )
+
+with save_col:
+    project_snapshot = _project_state_snapshot()
+    st.download_button(
+        "💾 Сохранить проект",
+        data=json.dumps(project_snapshot, ensure_ascii=False, indent=2),
+        file_name="gtn_project.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+
+st.divider()
+
+
+# -------------------------------------------------
 # 4. Конструкция скважины
 # -------------------------------------------------
 # Восстановление параметров скважины
@@ -378,6 +625,13 @@ with col2:
         placeholder="Выберите способ бурения",
         key="drilling_method"
     )
+
+st.session_state.setdefault("drilling_start_date", date.today())
+st.date_input(
+    "Дата начала бурения",
+    key="drilling_start_date",
+    help="Плановая дата начала буровых работ по проекту.",
+)
 
 rig_type = st.text_input(
     "Тип бурового станка",
@@ -596,7 +850,7 @@ with st.expander("Местоположение и координаты сква�
 
 with st.expander(
     "Абсолютные отметки и система высот",
-    expanded=True
+    expanded=False
 ):
 
     use_absolute_marks = st.checkbox(
@@ -653,7 +907,8 @@ st.markdown("""
 /* Общие параметры плиток */
 .st-key-nav_construction button,
 .st-key-nav_operations button,
-.st-key-nav_geology button {
+.st-key-nav_geology button,
+.st-key-nav_gtn_builder button {
     height: 100px !important;
     min-height: 100px !important;
     width: 100% !important;
@@ -682,10 +937,16 @@ st.markdown("""
     border: 2px solid #B99A79 !important;
 }
 
+.st-key-nav_gtn_builder button {
+    background-color: #9BB8D3 !important;
+    border: 2px solid #829FBA !important;
+}
+
 /* Наведение */
 .st-key-nav_construction button:hover,
 .st-key-nav_operations button:hover,
-.st-key-nav_geology button:hover {
+.st-key-nav_geology button:hover,
+.st-key-nav_gtn_builder button:hover {
     filter: brightness(1.07);
     transform: translateY(-2px);
 }
@@ -693,7 +954,8 @@ st.markdown("""
 /* Тематические иконки внутри плиток */
 .st-key-nav_construction button,
 .st-key-nav_operations button,
-.st-key-nav_geology button {
+.st-key-nav_geology button,
+.st-key-nav_gtn_builder button {
     position: relative !important;
     padding-left: 62px !important;
     text-align: center !important;
@@ -701,7 +963,8 @@ st.markdown("""
 
 .st-key-nav_construction button::before,
 .st-key-nav_operations button::before,
-.st-key-nav_geology button::before {
+.st-key-nav_geology button::before,
+.st-key-nav_gtn_builder button::before {
     position: absolute;
     left: 18px;
     top: 50%;
@@ -721,10 +984,14 @@ st.markdown("""
 .st-key-nav_geology button::before {
     content: "🪨";
 }
+
+.st-key-nav_gtn_builder button::before {
+    content: "📄";
+}
 </style>
 """, unsafe_allow_html=True)
 
-tile1, tile2, tile3 = st.columns(3, gap="medium")
+tile1, tile2, tile3, tile4 = st.columns(4, gap="medium")
 
 with tile1:
     if st.button(
@@ -768,7 +1035,24 @@ with tile3:
         unsafe_allow_html=True
     )
 
+with tile4:
+    if st.button(
+        "Конструктор ГТН",
+        key="nav_gtn_builder",
+        use_container_width=True
+    ):
+        save_casing_widget_state()
+        st.session_state["gtn_active_section"] = "gtn_builder"
+        st.rerun()
+    st.markdown(
+        '<div class="gtn-tile-caption">Структура · Таблицы · Вывод документа</div>',
+        unsafe_allow_html=True
+    )
+
 st.divider()
+
+if st.session_state["gtn_active_section"] == "gtn_builder":
+    render_gtn_builder()
 
 if st.session_state["gtn_active_section"] == "construction":
     st.header("2. Конструкция скважины")
@@ -857,7 +1141,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
         with st.expander(
             f"Интервал бурения №{i + 1}",
-            expanded=True
+            expanded=False
         ):
 
             pass_name = st.text_input(
@@ -1310,12 +1594,16 @@ if st.session_state["gtn_active_section"] == "construction":
         # После перехода на другую вкладку Streamlit может очистить
         # состояние скрытых виджетов. Восстанавливаем его из данных карточки.
         for saved_key, saved_value in casing.get("values", {}).items():
+            # Не восстанавливаем состояние кнопок действий: Streamlit
+            # запрещает задавать значение widget-key для st.button.
+            if saved_key.endswith("_delete"):
+                continue
             if saved_key not in st.session_state:
                 st.session_state[saved_key] = saved_value
 
         with st.expander(
             f"Обсадная колонна №{index + 1}",
-            expanded=True
+            expanded=False
         ):
 
             st.markdown("""
@@ -1341,10 +1629,10 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"{prefix}_type"
                 )
 
+                st.session_state.setdefault(f"{prefix}_from", 0.0)
                 from_m = st.number_input(
                     "Начало интервала, м",
                     min_value=0.0,
-                    value=0.0,
                     step=1.0,
                     key=f"{prefix}_from"
                 )
@@ -1458,10 +1746,10 @@ if st.session_state["gtn_active_section"] == "construction":
                     # после выбора конкретного типоразмера.
                     pipe_lengths_m = []
                 else:
+                    st.session_state.setdefault(f"{prefix}_lengths", list(pipe_lengths_choices))
                     pipe_lengths_m = st.multiselect(
                         "Доступные длины труб, м",
                         options=pipe_lengths_choices,
-                        default=pipe_lengths_choices,
                         format_func=lambda x: f"{x:g} м",
                         key=f"{prefix}_lengths"
                     )
@@ -1486,10 +1774,10 @@ if st.session_state["gtn_active_section"] == "construction":
             # Правая колонка
             with col2:
 
+                st.session_state.setdefault(f"{prefix}_to", 0.0)
                 to_m = st.number_input(
                     "Конец интервала, м",
                     min_value=0.0,
-                    value=0.0,
                     step=1.0,
                     key=f"{prefix}_to"
                 )
@@ -1601,10 +1889,10 @@ if st.session_state["gtn_active_section"] == "construction":
                                 for length in pipe_length_options
                                 if float(length) <= max_catalog_length
                             ]
+                            st.session_state.setdefault(f"{prefix}_lengths", list(stainless_length_options))
                             pipe_lengths_m = st.multiselect(
                                 "Доступные длины труб, м",
                                 options=stainless_length_options,
-                                default=stainless_length_options,
                                 format_func=lambda x: f"{x:g} м",
                                 key=f"{prefix}_lengths"
                             )
@@ -1642,10 +1930,10 @@ if st.session_state["gtn_active_section"] == "construction":
                             else "couplingless"
                         )
                         if connection_type == "coupling":
+                            st.session_state.setdefault(f"{prefix}_stainless_coupling_mass", 0.0)
                             coupling_mass_input = st.number_input(
                                 "Масса одной муфты, кг",
                                 min_value=0.0,
-                                value=0.0,
                                 step=0.1,
                                 key=f"{prefix}_stainless_coupling_mass"
                             )
@@ -1791,10 +2079,10 @@ if st.session_state["gtn_active_section"] == "construction":
                             if mass is not None
                         }
                         allowed_lengths = sorted(pipe_mass_by_length_kg)
+                        st.session_state.setdefault(f"{prefix}_upvc_lengths", list(allowed_lengths))
                         pipe_lengths_m = st.multiselect(
                             "Длины труб по ГОСТ, м",
                             options=allowed_lengths,
-                            default=allowed_lengths,
                             format_func=lambda x: f"{x:g} м",
                             key=f"{prefix}_upvc_lengths"
                         )
@@ -1955,10 +2243,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
                     connection_type = "coupling"
 
+                    st.session_state.setdefault(f"{prefix}_manual_coupling_mass", 0.0)
                     coupling_weight_input = st.number_input(
                         "Масса одной муфты, кг",
                         min_value=0.0,
-                        value=0.0,
                         step=0.1,
                         key=f"{prefix}_manual_coupling_mass"
                     )
@@ -1980,22 +2268,22 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
                 st.markdown("**Параметры цементирования**")
+                st.session_state.setdefault(f"{prefix}_cement_enabled", True)
                 cement_enabled = st.checkbox(
                     "Цементирование колонны",
-                    value=True,
                     key=f"{prefix}_cement_enabled"
                 )
 
                 if cement_enabled:
+                    st.session_state.setdefault(f"{prefix}_cement", 0.0)
                     cement_to = st.number_input(
-                        "Цементация до, м",
+                        "Глубина подъёма цемента, м",
                         min_value=0.0,
-                        value=0.0,
                         step=1.0,
                         key=f"{prefix}_cement"
                     )
                     st.caption(
-                        "Цементирование рассчитывается от заданной глубины до башмака колонны."
+                        "Цементирование выполняется от башмака колонны вверх до заданной глубины."
                     )
                 else:
                     cement_to = None
@@ -2507,13 +2795,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
         section_type_key = f"section_type_{filter_id}"
 
+        # Стабильный заголовок: динамические глубины и тип участка
+        # меняли идентификатор expander при rerun и сворачивали карточку.
         with st.expander(
-            (
-                f"Участок №{i + 1} · "
-                f"{SECTION_TYPES.get(filter_item.get('section_type', 'filter'), 'Участок')} · "
-                f"{float(filter_item.get('from_m', 0)):g}–"
-                f"{float(filter_item.get('to_m', 0)):g} м"
-            ),
+            f"Фильтровый участок №{i + 1}",
             expanded=False
         ):
 
@@ -2569,6 +2854,11 @@ if st.session_state["gtn_active_section"] == "construction":
             min_slots_per_plane = None
             total_slot_length_mm = None
             effective_area_percent = None
+            mesh_type = filter_item.get("mesh_type")
+            mesh_cell_size_mm = filter_item.get("mesh_cell_size_mm")
+            perforation_holes_per_m = filter_item.get("perforation_holes_per_m")
+            slot_length_mm = filter_item.get("slot_length_mm")
+            slots_per_m = filter_item.get("slots_per_m")
 
             if section_type == "filter":
 
@@ -2608,6 +2898,36 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"filter_installation_{filter_id}",
                     placeholder="Например: перфорация после спуска колонны"
                 )
+
+                if "screen" in selected_types:
+                    st.markdown("**Параметры сетчатого фильтра**")
+                    mesh_type = st.text_input(
+                        "Тип сетки",
+                        value=filter_item.get("mesh_type") or "",
+                        key=f"{prefix}_mesh_type",
+                        placeholder="Например: галунного плетения"
+                    )
+                    mesh_cell_size_mm = st.number_input(
+                        "Размер ячейки, мм",
+                        min_value=0.0,
+                        value=float(filter_item.get("mesh_cell_size_mm") or 0.0),
+                        step=0.01,
+                        format="%.3f",
+                        key=f"{prefix}_mesh_cell_size_mm"
+                    )
+                    mesh_cell_size_mm = mesh_cell_size_mm or None
+                    mesh_type = mesh_type.strip() or None
+
+                if "perforated" in selected_types:
+                    st.markdown("**Параметры дырчатого фильтра**")
+                    perforation_holes_per_m = st.number_input(
+                        "Количество отверстий на погонный метр, шт./м",
+                        min_value=0,
+                        value=int(filter_item.get("perforation_holes_per_m") or 0),
+                        step=10,
+                        key=f"{prefix}_perforation_holes_per_m"
+                    )
+                    perforation_holes_per_m = perforation_holes_per_m or None
 
                 if "slotted" in selected_types:
                     st.markdown("**Нормативные параметры щелевого фильтра**")
@@ -2784,6 +3104,47 @@ if st.session_state["gtn_active_section"] == "construction":
                                 f"эффективная площадь — {effective_area_label}."
                             )
 
+                    if catalog_standard_id is None:
+                        slot_width_mm = st.number_input(
+                            "Ширина щели, мм",
+                            min_value=0.0,
+                            value=float(filter_item.get("slot_width_mm") or 0.0),
+                            step=0.1,
+                            format="%.3f",
+                            key=f"{prefix}_manual_slot_width_mm"
+                        )
+                        slot_width_mm = slot_width_mm or None
+
+                    slot_length_mm = st.number_input(
+                        "Длина щели, мм",
+                        min_value=0.0,
+                        value=float(filter_item.get("slot_length_mm") or 0.0),
+                        step=1.0,
+                        key=f"{prefix}_slot_length_mm"
+                    )
+                    slot_length_mm = slot_length_mm or None
+
+                    slots_per_m = st.number_input(
+                        "Количество щелей на погонный метр, шт./м",
+                        min_value=0,
+                        value=int(filter_item.get("slots_per_m") or 0),
+                        step=10,
+                        key=f"{prefix}_slots_per_m"
+                    )
+                    slots_per_m = slots_per_m or None
+
+                    if slot_width_mm and slot_length_mm and slots_per_m:
+                        open_area_cm2 = (
+                            float(slot_width_mm)
+                            * float(slot_length_mm)
+                            * int(slots_per_m)
+                            / 100.0
+                        )
+                        st.caption(
+                            f"Суммарная площадь щелей на 1 пог. м: "
+                            f"{open_area_cm2:.2f} см²."
+                        )
+
             else:
                 st.info(
                     "Отстойник не требует выбора конструкции фильтра."
@@ -2837,7 +3198,12 @@ if st.session_state["gtn_active_section"] == "construction":
                 "min_flow_section_mm2": min_flow_section_mm2,
                 "min_slots_per_plane": min_slots_per_plane,
                 "total_slot_length_mm": total_slot_length_mm,
-                "effective_area_percent": effective_area_percent
+                "effective_area_percent": effective_area_percent,
+                "mesh_type": mesh_type,
+                "mesh_cell_size_mm": mesh_cell_size_mm,
+                "perforation_holes_per_m": perforation_holes_per_m,
+                "slot_length_mm": slot_length_mm,
+                "slots_per_m": slots_per_m
             })
 
     # Сохраняем актуальные значения
@@ -2859,7 +3225,12 @@ if st.session_state["gtn_active_section"] == "construction":
             "to_m": 100.0,
             "perforation_method": "none",
             "installation_method": "",
-            "description": ""
+            "description": "",
+            "mesh_type": "",
+            "mesh_cell_size_mm": None,
+            "perforation_holes_per_m": None,
+            "slot_length_mm": None,
+            "slots_per_m": None
         })
 
         st.session_state["next_filter_id"] += 1
@@ -3151,7 +3522,6 @@ if st.session_state["gtn_active_section"] == "construction":
         row for row in casing_rows
         if (
             row.get("from_m") is not None
-            and float(row["from_m"]) <= 0.001
             and row.get("od_mm") is not None
             and row.get("wall_mm") is not None
             and row.get("cement_enabled", True)
@@ -3161,8 +3531,8 @@ if st.session_state["gtn_active_section"] == "construction":
     if not cement_casings:
 
         st.info(
-            "Добавьте заполненные обсадные колонны, "
-            "начинающиеся от устья."
+            "Добавьте заполненные обсадные колонны "
+            "с включённым цементированием."
         )
 
     elif not all(
@@ -3222,13 +3592,13 @@ if st.session_state["gtn_active_section"] == "construction":
                             f'{item["to_m"]:g}'
                         ),
                         "Затрубное пространство, м³": round(
-                            item["open_hole_volume_m3"], 3
+                            item["open_hole_volume_m3"], 2
                         ),
                         "Межтрубное пространство, м³": round(
-                            item["annular_volume_m3"], 3
+                            item["annular_volume_m3"], 2
                         ),
                         "Общий объём, м³": round(
-                            item["total_volume_m3"], 3
+                            item["total_volume_m3"], 2
                         )
                     })
 
@@ -3236,25 +3606,25 @@ if st.session_state["gtn_active_section"] == "construction":
 
                         geometry_rows.append({
                             "Колонна": item["col"],
-                            "От, м": section["from_m"],
-                            "До, м": section["to_m"],
-                            "Длина, м": section["length_m"],
+                            "От, м": round(section["from_m"], 2),
+                            "До, м": round(section["to_m"], 2),
+                            "Длина, м": round(section["length_m"], 2),
                             "Пространство": (
                                 "Затрубное"
                                 if section["space_type"] == "open_hole"
                                 else "Межтрубное"
                             ),
-                            "Наружный диаметр, мм": (
-                                section["outer_diameter_mm"]
+                            "Наружный диаметр, мм": round(
+                                section["outer_diameter_mm"], 2
                             ),
-                            "Внутренний диаметр, мм": (
-                                section["inner_diameter_mm"]
+                            "Внутренний диаметр, мм": round(
+                                section["inner_diameter_mm"], 2
                             ),
                             "Предыдущая колонна": (
                                 section["previous_casing"] or "—"
                             ),
                             "Диаметр долота, мм": (
-                                section["bit_mm"]
+                                round(section["bit_mm"], 2)
                                 if section["bit_mm"] is not None
                                 else "—"
                             )
@@ -3290,19 +3660,19 @@ if st.session_state["gtn_active_section"] == "construction":
                 with metric1:
                     st.metric(
                         "Общий объём цемента",
-                        f"{total_cement_volume:.3f} м³"
+                        f"{total_cement_volume:.2f} м³"
                     )
 
                 with metric2:
                     st.metric(
                         "Затрубное пространство",
-                        f"{total_open_volume:.3f} м³"
+                        f"{total_open_volume:.2f} м³"
                     )
 
                 with metric3:
                     st.metric(
                         "Межтрубное пространство",
-                        f"{total_annular_volume:.3f} м³"
+                        f"{total_annular_volume:.2f} м³"
                     )
 
                 st.subheader("Детализация геометрических участков")
@@ -3718,7 +4088,6 @@ if st.session_state["gtn_active_section"] == "construction":
                 for casing in casing_rows
                 if (
                     str(casing["type"]) == str(cement_item["col"])
-                    and float(casing["from_m"]) <= 0.001
                     and abs(
                         float(casing["to_m"])
                         - float(cement_item["to_m"])
@@ -4313,7 +4682,7 @@ if st.session_state["gtn_active_section"] == "geology":
                     edited_layers.append(layer.copy())
                     continue
 
-                with st.expander("Паспорт интервала", expanded=True):
+                with st.expander("Паспорт интервала", expanded=False):
                     col1, col2 = st.columns(2)
 
                     with col1:
@@ -4358,7 +4727,7 @@ if st.session_state["gtn_active_section"] == "geology":
                         key=f"geo_strat_index_{layer_id}"
                     )
 
-                with st.expander("Литологический состав", expanded=True):
+                with st.expander("Литологический состав", expanded=False):
                     # Литология
 
                     old_lithology = layer.get("lithology_ids", [])
@@ -7016,239 +7385,4 @@ if st.session_state["gtn_active_section"] == "geology":
                 "с геологическим разрезом."
             )
 
-    # =================================================
-    # СОХРАНЕНИЕ И ЗАГРУЗКА ГЕОЛОГИЧЕСКОГО ПРОЕКТА
-    # =================================================
-
-    st.divider()
-    st.subheader("Управление геологическим проектом")
-
-    if geology_source == "Справочники и ручной ввод":
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            project_name = st.text_input(
-                "Название геологического проекта",
-                value="Мой геологический проект",
-                key="geology_project_name"
-            )
-
-        with col2:
-
-            st.write("")
-            st.write("")
-
-            if geology_valid and section is not None:
-
-                project_data = section.to_dict()
-
-                project_data["use_absolute_marks"] = (
-                    use_absolute_marks
-                )
-
-                project_data["drilling_method"] = (
-                    drilling_method
-                )
-
-                project_data["rig_type"] = rig_type
-
-                project_data["well_address"] = well_address
-                project_data["wellhead_x"] = wellhead_x
-                project_data["wellhead_y"] = wellhead_y
-                project_data["coordinate_system"] = coordinate_system
-                for coordinate_key in (
-                    "geographic_latitude_decimal",
-                    "geographic_longitude_decimal",
-                    "geographic_latitude_dms",
-                    "geographic_longitude_dms",
-                ):
-                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
-                for coordinate_key in (
-                    "geographic_latitude_degrees", "geographic_latitude_minutes", "geographic_latitude_seconds",
-                    "geographic_longitude_degrees", "geographic_longitude_minutes", "geographic_longitude_seconds",
-                    "geographic_latitude_direction", "geographic_longitude_direction",
-                ):
-                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
-
-                project_json = json.dumps(
-                    project_data,
-                    ensure_ascii=False,
-                    indent=2
-                )
-
-                st.download_button(
-                    label="📥 Скачать проект JSON",
-                    data=project_json,
-                    file_name="geology_project.json",
-                    mime="application/json",
-                    use_container_width=True
-                )
-
-            else:
-
-                st.button(
-                    "📥 Скачать проект JSON",
-                    disabled=True,
-                    use_container_width=True
-                )
-
-        # ---------------------------------------------
-        # Загрузка существующего проекта
-        # ---------------------------------------------
-
-        st.markdown("#### Загрузить геологический проект")
-
-        uploaded_project = st.file_uploader(
-            "Выберите JSON-файл геологического проекта",
-            type=["json"],
-            key="upload_geology_project"
-        )
-
-        if uploaded_project is not None:
-
-            if st.button(
-                "Загрузить проект",
-                use_container_width=True
-            ):
-
-                try:
-
-                    project_data = json.load(uploaded_project)
-
-                    loaded_section = GeologySection(
-                        layers=project_data["layers"],
-                        total_depth=project_data.get("total_depth_m"),
-                        wellhead_elevation=project_data.get(
-                            "wellhead_elevation_m"
-                        ),
-                        elevation_system=project_data.get(
-                            "elevation_system"
-                        )
-                    )
-
-                    loaded_section.validate(
-                        allow_gaps=False
-                    )
-
-                    if (
-                        loaded_section.total_depth is not None
-                        and abs(
-                            loaded_section.depth_coverage
-                            - loaded_section.total_depth
-                        ) > 0.1
-                    ):
-                        raise ValueError(
-                            "Геологический разрез не соответствует "
-                            "проектной глубине."
-                        )
-
-                    for layer in project_data["layers"]:
-                        geo_db.validate_layer_references(layer)
-
-                    # Параметры скважины из загруженного проекта
-
-
-                    for layer in project_data["layers"]:
-                        geo_db.validate_layer_references(layer)
-
-                    # Параметры скважины из загруженного проекта
-
-                    st.session_state["pending_project_parameters"] = {
-                        "total_depth": (
-                            loaded_section.total_depth
-                            if loaded_section.total_depth is not None
-                            else 1500
-                        ),
-
-                        "use_absolute_marks": project_data.get(
-                            "use_absolute_marks",
-                            loaded_section.wellhead_elevation is not None
-                        ),
-
-                        "wellhead_elevation": (
-                            loaded_section.wellhead_elevation
-                        ),
-
-                        "elevation_system": (
-                            loaded_section.elevation_system
-                        ),
-
-                        "drilling_method": project_data.get(
-                            "drilling_method"
-                        ),
-
-
-                        "rig_type": project_data.get(
-                            "rig_type",
-                            ""
-                        ),
-
-                        "well_address": project_data.get(
-                            "well_address",
-                            ""
-                        ),
-
-                        "wellhead_x": project_data.get(
-                            "wellhead_x",
-                            ""
-                        ),
-
-                        "wellhead_y": project_data.get(
-                            "wellhead_y",
-                            ""
-                        ),
-
-                        "coordinate_system": project_data.get(
-                            "coordinate_system",
-                            ""
-                        ),
-
-                        "geographic_latitude_decimal": project_data.get("geographic_latitude_decimal", ""),
-                        "geographic_longitude_decimal": project_data.get("geographic_longitude_decimal", ""),
-                        "geographic_latitude_dms": project_data.get("geographic_latitude_dms", ""),
-                        "geographic_longitude_dms": project_data.get("geographic_longitude_dms", ""),
-                        "geographic_latitude_degrees": project_data.get("geographic_latitude_degrees", ""),
-                        "geographic_latitude_minutes": project_data.get("geographic_latitude_minutes", ""),
-                        "geographic_latitude_seconds": project_data.get("geographic_latitude_seconds", ""),
-                        "geographic_longitude_degrees": project_data.get("geographic_longitude_degrees", ""),
-                        "geographic_longitude_minutes": project_data.get("geographic_longitude_minutes", ""),
-                        "geographic_longitude_seconds": project_data.get("geographic_longitude_seconds", ""),
-                        "geographic_latitude_direction": project_data.get("geographic_latitude_direction", "N"),
-                        "geographic_longitude_direction": project_data.get("geographic_longitude_direction", "E")
-
-                    }
-
-                    st.session_state["geology_layers"] = [
-                        layer.to_dict()
-                        for layer in loaded_section.layers
-                    ]
-
-                    st.session_state["loaded_geology_project"] = True
-
-                    st.success(
-                        "Геологический проект успешно загружен!"
-                    )
-
-                    st.rerun()
-
-
-                    st.session_state["geology_layers"] = [
-                        layer.to_dict()
-                        for layer in loaded_section.layers
-                    ]
-
-                    st.session_state["loaded_geology_project"] = True
-
-                    st.success(
-                        "Геологический проект успешно загружен!"
-                    )
-
-                    st.rerun()
-
-                except Exception as e:
-
-                    st.error(
-                        f"Ошибка загрузки проекта: {e}"
-                    )
+    # Название проекта задаётся в общей панели вверху приложения.

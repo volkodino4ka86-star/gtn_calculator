@@ -13,7 +13,8 @@ OPERATION_TYPES = {
     "filter",
     "perforation",
     "gis",
-    "ofr"
+    "ofr",
+    "custom"
 }
 
 CORING_METHODS = {
@@ -95,15 +96,19 @@ def validate_project_operation(operation):
             f"{operation.operation_type}."
         )
 
-    if operation.from_m < 0:
-        raise ValueError(
-            "Начальная глубина не может быть отрицательной."
-        )
+    if operation.operation_type == "custom":
+        if operation.from_m < 0 or operation.to_m < 0:
+            raise ValueError("Глубина ручной операции не может быть отрицательной.")
+    else:
+        if operation.from_m < 0:
+            raise ValueError(
+                "Начальная глубина не может быть отрицательной."
+            )
 
-    if operation.to_m <= operation.from_m:
-        raise ValueError(
-            "Конечная глубина должна быть больше начальной."
-        )
+        if operation.to_m <= operation.from_m:
+            raise ValueError(
+                "Конечная глубина должна быть больше начальной."
+            )
 
     if operation.operation_type == "ofr":
 
