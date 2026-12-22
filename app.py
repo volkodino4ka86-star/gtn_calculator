@@ -552,7 +552,6 @@ def _confirm_start_new_project():
         "elevation_system": "Балтийская система высот (БСВ)",
         "geology_source": "Справочники и ручной ввод",
         "geology_layers": [],
-        "_start_new_project_empty": True,
         "_confirm_new_project": False,
         "_project_upload_version": (
             st.session_state.get("_project_upload_version", 0) + 1
@@ -4834,24 +4833,19 @@ if st.session_state["gtn_active_section"] == "geology":
 
         if "geology_layers" not in st.session_state:
 
-            # Демонстрационный разрез загружается только при первом запуске.
-            # После команды «Начать новый проект» новый проект остаётся пустым.
-            if st.session_state.pop("_start_new_project_empty", False):
+            try:
+                initial_section = load_geology_project(
+                    geo_db,
+                    "example_project_1500"
+                )
+
+                st.session_state["geology_layers"] = [
+                    layer.to_dict()
+                    for layer in initial_section.layers
+                ]
+
+            except Exception:
                 st.session_state["geology_layers"] = []
-            else:
-                try:
-                    initial_section = load_geology_project(
-                        geo_db,
-                        "example_project_1500"
-                    )
-
-                    st.session_state["geology_layers"] = [
-                        layer.to_dict()
-                        for layer in initial_section.layers
-                    ]
-
-                except Exception:
-                    st.session_state["geology_layers"] = []
 
         # ---------------------------------------------
         # Управление слоями
