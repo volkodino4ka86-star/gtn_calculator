@@ -6978,17 +6978,6 @@ if st.session_state["gtn_active_section"] == "geology":
 
                 ax.add_patch(hydro_rect)
 
-        if unmapped_lithology_patterns:
-            unmapped_names = [
-                lithology_name_by_id.get(rock_id, rock_id)
-                for rock_id in sorted(unmapped_lithology_patterns)
-            ]
-            st.warning(
-                "Для следующих пород пока нет векторного обозначения: "
-                + ", ".join(unmapped_names)
-                + ". Эти участки показаны без штриховки."
-            )
-
         # ---------------------------------------------
         # Настройки литологической колонки
         # ---------------------------------------------
@@ -7450,6 +7439,17 @@ if st.session_state["gtn_active_section"] == "geology":
                 float(total_depth),
             ):
                 unmapped_lithology_patterns.add(rock_id)
+
+        if unmapped_lithology_patterns:
+            unmapped_names = [
+                lithology_name_by_id.get(rock_id, rock_id)
+                for rock_id in sorted(unmapped_lithology_patterns)
+            ]
+            st.warning(
+                "Для следующих пород пока нет векторного обозначения: "
+                + ", ".join(unmapped_names)
+                + ". Эти участки показаны без штриховки."
+            )
 
         st.pyplot(
             fig,
