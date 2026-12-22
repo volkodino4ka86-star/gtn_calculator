@@ -168,8 +168,7 @@ def _resolve_field(field_id: str):
         }
     if field_id == "wellhead_elevation":
         value = state.get("wellhead_elevation")
-        enabled = state.get("use_absolute_marks", False)
-        return f"{value} м" if enabled and value is not None else "—"
+        return f"{value} м" if value is not None else "—"
     if field_id == "operations":
         operations = state.get("gtn_user_operations", [])
         return [
@@ -405,13 +404,28 @@ def _build_print_document(blocks, page_format, orientation):
                 def flush_scalar_fields():
                     if not scalar_labels:
                         return
-                    rows = "".join(
-                        f"<tr><th>{escape(str(label))}</th>"
-                        f"<td>{_print_value_html(value)}</td></tr>"
-                        for label, value in zip(scalar_labels, scalar_values)
+                    rows = []
+                    for label, value in zip(scalar_labels, scalar_values):
+                        if isinstance(value, dict) and {
+                            "Десятичные градусы", "ГМС"
+                        }.issubset(value):
+                            rows.append(
+                                f"<tr><th>{escape(str(label))}</th>"
+                                f"<td>{_print_value_html(value['Десятичные градусы'])}</td>"
+                                f"<td>{_print_value_html(value['ГМС'])}</td></tr>"
+                            )
+                        else:
+                            rows.append(
+                                f"<tr><th>{escape(str(label))}</th>"
+                                f"<td colspan='2'>{_print_value_html(value)}</td></tr>"
+                            )
+                    header = (
+                        "<thead><tr><th>Параметр</th>"
+                        "<th>Значение / десятичные градусы</th><th>ГМС</th></tr></thead>"
                     )
                     part_content.append(
-                        f"<table class='source-fields key-value'><tbody>{rows}</tbody></table>"
+                        f"<table class='source-fields key-value coordinate-fields'>"
+                        f"{header}<tbody>{''.join(rows)}</tbody></table>"
                     )
                     scalar_labels.clear()
                     scalar_values.clear()
