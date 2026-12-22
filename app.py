@@ -2795,13 +2795,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
         section_type_key = f"section_type_{filter_id}"
 
+        # Стабильный заголовок: динамические глубины и тип участка
+        # меняли идентификатор expander при rerun и сворачивали карточку.
         with st.expander(
-            (
-                f"Участок №{i + 1} · "
-                f"{SECTION_TYPES.get(filter_item.get('section_type', 'filter'), 'Участок')} · "
-                f"{float(filter_item.get('from_m', 0)):g}–"
-                f"{float(filter_item.get('to_m', 0)):g} м"
-            ),
+            f"Фильтровый участок №{i + 1}",
             expanded=False
         ):
 
