@@ -515,36 +515,30 @@ if not st.session_state.get("_browser_restore_checked", False):
             except Exception as error:
                 st.warning(f"Не удалось восстановить автосохранённый проект: {error}")
 
-st.markdown("### Проект")
-st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
+def _request_new_project():
+    st.session_state["_confirm_new_project"] = True
 
-# Название проекта занимает отдельную строку, а основные действия собраны ниже.
-st.text_input(
-    "Название проекта / скважины",
-    key="gtn_project_name",
-    placeholder="Введите название проекта или скважины",
-)
 
-action_col, save_col, load_col = st.columns([1, 1, 1.15])
-
-with action_col:
-    if st.button(
-        "＋ Начать новый проект",
-        key="start_new_project",
-        use_container_width=True,
-    ):
-        st.session_state["_confirm_new_project"] = True
-
-with save_col:
-    project_snapshot = _project_state_snapshot()
-    st.download_button(
-        "💾 Сохранить проект",
-        data=json.dumps(project_snapshot, ensure_ascii=False, indent=2),
-        file_name="gtn_project.json",
-        mime="application/json",
-        use_container_width=True,
+def _confirm_start_new_project():
+    _clear_project_state()
+    st.session_state["gtn_project_name"] = "Новый проект"
+    st.session_state["geology_project_name"] = "Новый проект"
+    st.session_state["_confirm_new_project"] = False
+    st.session_state["_project_upload_version"] = (
+        st.session_state.get("_project_upload_version", 0) + 1
     )
 
+
+def _cancel_start_new_project():
+    st.session_state["_confirm_new_project"] = False
+
+
+st.markdown("### Проект")
+st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
+project_col, save_col, load_col = st.columns([2.4, 1, 1.15])
+
+# Загрузку обрабатываем до создания остальных виджетов проекта:
+# так значения из JSON можно безопасно восстановить в session_state.
 with load_col:
     with st.popover("📂 Загрузить проект", use_container_width=True):
         upload_version = st.session_state.get("_project_upload_version", 0)
@@ -570,6 +564,31 @@ with load_col:
             except Exception as error:
                 st.error(f"Не удалось загрузить проект: {error}")
 
+with project_col:
+    st.text_input(
+        "Название проекта / скважины",
+        key="gtn_project_name",
+        placeholder="Введите название проекта или скважины",
+    )
+
+with save_col:
+    project_snapshot = _project_state_snapshot()
+    st.download_button(
+        "💾 Сохранить проект",
+        data=json.dumps(project_snapshot, ensure_ascii=False, indent=2),
+        file_name="gtn_project.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+
+if st.button(
+    "＋ Начать новый проект",
+    key="start_new_project",
+    on_click=_request_new_project,
+    use_container_width=True,
+):
+    pass
+
 if st.session_state.get("_confirm_new_project", False):
     st.warning(
         "Создать новый пустой проект? Текущие данные будут очищены. "
@@ -577,28 +596,20 @@ if st.session_state.get("_confirm_new_project", False):
     )
     confirm_col, cancel_col = st.columns(2)
     with confirm_col:
-        if st.button(
+        st.button(
             "Да, начать новый проект",
             key="confirm_start_new_project",
             type="primary",
             use_container_width=True,
-        ):
-            _clear_project_state()
-            st.session_state["gtn_project_name"] = "Новый проект"
-            st.session_state["geology_project_name"] = "Новый проект"
-            st.session_state["_confirm_new_project"] = False
-            st.session_state["_project_upload_version"] = (
-                st.session_state.get("_project_upload_version", 0) + 1
-            )
-            st.rerun()
+            on_click=_confirm_start_new_project,
+        )
     with cancel_col:
-        if st.button(
+        st.button(
             "Отмена",
             key="cancel_start_new_project",
             use_container_width=True,
-        ):
-            st.session_state["_confirm_new_project"] = False
-            st.rerun()
+            on_click=_cancel_start_new_project,
+        )
 
 st.divider()
 
