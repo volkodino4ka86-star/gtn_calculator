@@ -705,10 +705,11 @@ def render_gtn_builder():
                                 display_value = json.dumps(live_value, ensure_ascii=False)
                             else:
                                 display_value = str(live_value) if live_value not in (None, "") else ""
+                            live_value_key = f"gtn_live_value_{block['id']}_{field_id}"
+                            st.session_state[live_value_key] = display_value
                             st.text_input(
                                 "Значение из проекта",
-                                value=display_value,
-                                key=f"gtn_live_value_{block['id']}_{field_id}",
+                                key=live_value_key,
                                 disabled=True,
                                 help="Значение автоматически берётся из исходных данных проекта и обновляется при их изменении.",
                             )
