@@ -1381,10 +1381,10 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"{prefix}_type"
                 )
 
+                st.session_state.setdefault(f"{prefix}_from", 0.0)
                 from_m = st.number_input(
                     "Начало интервала, м",
                     min_value=0.0,
-                    value=0.0,
                     step=1.0,
                     key=f"{prefix}_from"
                 )
@@ -1498,10 +1498,10 @@ if st.session_state["gtn_active_section"] == "construction":
                     # после выбора конкретного типоразмера.
                     pipe_lengths_m = []
                 else:
+                    st.session_state.setdefault(f"{prefix}_lengths", list(pipe_lengths_choices))
                     pipe_lengths_m = st.multiselect(
                         "Доступные длины труб, м",
                         options=pipe_lengths_choices,
-                        default=pipe_lengths_choices,
                         format_func=lambda x: f"{x:g} м",
                         key=f"{prefix}_lengths"
                     )
@@ -1526,10 +1526,10 @@ if st.session_state["gtn_active_section"] == "construction":
             # Правая колонка
             with col2:
 
+                st.session_state.setdefault(f"{prefix}_to", 0.0)
                 to_m = st.number_input(
                     "Конец интервала, м",
                     min_value=0.0,
-                    value=0.0,
                     step=1.0,
                     key=f"{prefix}_to"
                 )
@@ -1641,10 +1641,10 @@ if st.session_state["gtn_active_section"] == "construction":
                                 for length in pipe_length_options
                                 if float(length) <= max_catalog_length
                             ]
+                            st.session_state.setdefault(f"{prefix}_lengths", list(stainless_length_options))
                             pipe_lengths_m = st.multiselect(
                                 "Доступные длины труб, м",
                                 options=stainless_length_options,
-                                default=stainless_length_options,
                                 format_func=lambda x: f"{x:g} м",
                                 key=f"{prefix}_lengths"
                             )
@@ -1682,10 +1682,10 @@ if st.session_state["gtn_active_section"] == "construction":
                             else "couplingless"
                         )
                         if connection_type == "coupling":
+                            st.session_state.setdefault(f"{prefix}_stainless_coupling_mass", 0.0)
                             coupling_mass_input = st.number_input(
                                 "Масса одной муфты, кг",
                                 min_value=0.0,
-                                value=0.0,
                                 step=0.1,
                                 key=f"{prefix}_stainless_coupling_mass"
                             )
@@ -1831,10 +1831,10 @@ if st.session_state["gtn_active_section"] == "construction":
                             if mass is not None
                         }
                         allowed_lengths = sorted(pipe_mass_by_length_kg)
+                        st.session_state.setdefault(f"{prefix}_upvc_lengths", list(allowed_lengths))
                         pipe_lengths_m = st.multiselect(
                             "Длины труб по ГОСТ, м",
                             options=allowed_lengths,
-                            default=allowed_lengths,
                             format_func=lambda x: f"{x:g} м",
                             key=f"{prefix}_upvc_lengths"
                         )
@@ -1995,10 +1995,10 @@ if st.session_state["gtn_active_section"] == "construction":
 
                     connection_type = "coupling"
 
+                    st.session_state.setdefault(f"{prefix}_manual_coupling_mass", 0.0)
                     coupling_weight_input = st.number_input(
                         "Масса одной муфты, кг",
                         min_value=0.0,
-                        value=0.0,
                         step=0.1,
                         key=f"{prefix}_manual_coupling_mass"
                     )
@@ -2020,17 +2020,17 @@ if st.session_state["gtn_active_section"] == "construction":
                         )
 
                 st.markdown("**Параметры цементирования**")
+                st.session_state.setdefault(f"{prefix}_cement_enabled", True)
                 cement_enabled = st.checkbox(
                     "Цементирование колонны",
-                    value=True,
                     key=f"{prefix}_cement_enabled"
                 )
 
                 if cement_enabled:
+                    st.session_state.setdefault(f"{prefix}_cement", 0.0)
                     cement_to = st.number_input(
                         "Глубина подъёма цемента, м",
                         min_value=0.0,
-                        value=0.0,
                         step=1.0,
                         key=f"{prefix}_cement"
                     )
