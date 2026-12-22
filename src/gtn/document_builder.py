@@ -194,10 +194,11 @@ def render_gtn_builder():
     left, right = st.columns([1.05, 1.65], gap="large")
     with left:
         st.subheader("Состав документа")
-        st.session_state["gtn_builder_mode"] = st.radio(
+        builder_mode = st.radio(
             "Режим сборки",
             ["Готовые блоки + свободная сборка", "Только свободная сборка"],
             index=0 if st.session_state["gtn_builder_mode"] == "Готовые блоки + свободная сборка" else 1,
+            key="gtn_builder_mode",
             help="В обоих режимах можно добавлять собственные разделы. Первый режим дополнительно предлагает готовые блоки.",
         )
         part_options = list(PARTS)
@@ -220,15 +221,17 @@ def render_gtn_builder():
                     st.rerun()
             with c2:
                 if st.button("↑", key=f"gtn_up_{block['id']}", disabled=local_index == 0):
-                    _move(blocks, global_index, -1)
+                    target_index = visible_blocks[local_index - 1][0]
+                    blocks[global_index], blocks[target_index] = blocks[target_index], blocks[global_index]
                     st.rerun()
             with c3:
                 if st.button("↓", key=f"gtn_down_{block['id']}", disabled=local_index == len(visible_blocks) - 1):
-                    _move(blocks, global_index, 1)
+                    target_index = visible_blocks[local_index + 1][0]
+                    blocks[global_index], blocks[target_index] = blocks[target_index], blocks[global_index]
                     st.rerun()
 
         st.divider()
-        if st.session_state["gtn_builder_mode"] == "Готовые блоки + свободная сборка":
+        if builder_mode == "Готовые блоки + свободная сборка":
             ready_options = {
                 "Общие сведения": ("table", ["well_name", "well_depth", "drilling_method", "rig_type", "well_address"], "main"),
                 "Геологическая характеристика": ("table", ["geology_intervals"], "main"),
@@ -355,7 +358,7 @@ def render_gtn_builder():
                         valid.append(item)
                 st.session_state["gtn_builder_blocks"] = valid
                 st.session_state["gtn_builder_selected_block"] = valid[0]["id"] if valid else ""
-                st.success(f"Шаблон загружен: разделов {len(valid)}.")
-                st.rerun()
+                st.session_state["gtn_template_loaded_notice"] = f"Шаблон загружен: разделов {len(valid)}."
+                st.success(st.session_state["gtn_template_loaded_notice"])
             except Exception as error:
                 st.error(f"Не удалось загрузить шаблон: {error}")
