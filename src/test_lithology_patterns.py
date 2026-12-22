@@ -36,6 +36,43 @@ class LithologyPatternTests(unittest.TestCase):
             "Каждая основная порода должна иметь отдельный векторный узор.",
         )
 
+    def test_pattern_grid_starts_at_its_own_percentage_zone(self):
+        figure, ax = plt.subplots(figsize=(2, 4))
+        try:
+            first_zone = Rectangle((0.0, 20.0), 1.0, 30.0, facecolor="none")
+            ax.add_patch(first_zone)
+            self.assertTrue(
+                render_lithology_pattern(
+                    ax, first_zone, "sand", 20.0, 50.0, 100.0
+                )
+            )
+            first_vertices = ax.patches[-1].get_path().vertices
+            expected_first_y = 1.0 - 50.0 / 100.0
+            self.assertGreaterEqual(
+                float(first_vertices[:, 1].min()),
+                expected_first_y,
+            )
+
+            second_zone = Rectangle((0.0, 60.0), 1.0, 20.0, facecolor="none")
+            ax.add_patch(second_zone)
+            self.assertTrue(
+                render_lithology_pattern(
+                    ax, second_zone, "sand", 60.0, 80.0, 100.0
+                )
+            )
+            second_vertices = ax.patches[-1].get_path().vertices
+            expected_second_y = 1.0 - 80.0 / 100.0
+            self.assertGreaterEqual(
+                float(second_vertices[:, 1].min()),
+                expected_second_y,
+            )
+            self.assertNotEqual(
+                float(first_vertices[:, 1].min()),
+                float(second_vertices[:, 1].min()),
+            )
+        finally:
+            plt.close(figure)
+
     def test_each_pattern_renders_and_is_clipped(self):
         figure, ax = plt.subplots(figsize=(2, 4))
         try:
