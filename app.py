@@ -6976,7 +6976,9 @@ if st.session_state["gtn_active_section"] == "geology":
                     edgecolor=hydro_style["color"],
                     hatch=hydro_style["hatch"],
                     linewidth=0.0,
-                    zorder=4
+                    # Гидрогеологическая сетка остаётся отдельным слоем
+                    # под литологическими знаками и не перекрывает их.
+                    zorder=1.5
                 )
 
                 ax.add_patch(hydro_rect)
