@@ -149,6 +149,20 @@ _PATTERNS = {
 LITHOLOGY_PATTERN_IDS = frozenset(_PATTERNS)
 
 
+def calculate_pattern_tile_size(
+    zone_height_px: float,
+    axes_width_px: float,
+    *,
+    base_tile_px: float = 20.0,
+) -> float:
+    """Возвращает физический размер квадратной ячейки, помещающейся в зоне."""
+    if zone_height_px <= 0 or axes_width_px <= 0:
+        return 0.0
+    row_count = max(1, int(zone_height_px // (base_tile_px * 1.45)))
+    row_cell_height = zone_height_px / row_count
+    return max(0.0, min(base_tile_px, row_cell_height * 0.78, axes_width_px * 0.78))
+
+
 def render_lithology_pattern(
     ax,
     clip_rect,
@@ -160,44 +174,53 @@ def render_lithology_pattern(
     color: str = "black",
     linewidth: float = 0.42,
 ) -> bool:
-    """Рисует редкий повторяемый знак в пределах процентной зоны слоя.
+    """Рисует целые повторяемые знаки, адаптированные к размеру процентной зоны.
 
-    Геометрия зоны и вертикальное распределение пород определяются вызывающим
-    кодом и здесь не меняются. Шаг знака постоянен в координатах осей.
+    Размер ячейки задаётся в экранных пикселях после финальной компоновки
+    страницы, поэтому одинаково учитываются формат листа и ширина колонки.
+    Ни один мотив не пересекает границы своей процентной зоны.
     """
     motif = _PATTERNS.get(pattern_id)
     if not motif or total_depth_m <= 0 or bottom_m <= top_m:
         return False
 
-    # Более крупная ячейка вместо частой мелкой сетки прежней версии.
-    tile_x = 0.26
-    tile_y = 0.040
-    y_low = max(0.0, 1.0 - float(bottom_m) / float(total_depth_m))
-    y_high = min(1.0, 1.0 - float(top_m) / float(total_depth_m))
-    if y_high <= y_low:
+    axes_bbox = ax.get_window_extent()
+    if axes_bbox.width <= 0 or axes_bbox.height <= 0:
         return False
 
+    y_low = max(0.0, 1.0 - float(bottom_m) / float(total_depth_m))
+    y_high = min(1.0, 1.0 - float(top_m) / float(total_depth_m))
+    zone_height_axes = y_high - y_low
+    if zone_height_axes <= 0:
+        return False
+
+    zone_height_px = axes_bbox.height * zone_height_axes
+    tile_px = calculate_pattern_tile_size(zone_height_px, axes_bbox.width)
+    if tile_px < 1.5:
+        return False
+
+    # Одинаковый размер по X/Y в физических пикселях исключает искажение знака.
+    tile_x = tile_px / axes_bbox.width
+    tile_y = tile_px / axes_bbox.height
+    row_count = max(1, int(zone_height_px // (20.0 * 1.45)))
+    cell_height_axes = zone_height_axes / row_count
+    x_center = 0.5
     vertices = []
     codes = []
-    # Каждый процентный участок получает собственное начало сетки.
-    # Благодаря этому знак не "привязан" к общей глубине скважины и
-    # не выглядит случайно обрезанным из соседней зоны.
-    row = 0
-    y = y_low
-    while y < y_high:
-        # Нечётные ряды сдвигаются внутри этой зоны.
-        row_shift = tile_x * 0.5 if row % 2 else 0.0
-        x = -row_shift
-        while x < 1.0:
-            for polyline in motif:
-                if len(polyline) < 2:
-                    continue
-                for index, (px, py) in enumerate(polyline):
-                    vertices.append((x + px * tile_x, y + py * tile_y))
-                    codes.append(Path.MOVETO if index == 0 else Path.LINETO)
-            x += tile_x
-        row += 1
-        y = y_low + row * tile_y
+
+    for row in range(row_count):
+        cell_bottom = y_low + row * cell_height_axes
+        center_y = cell_bottom + cell_height_axes / 2.0
+        # Ячейка уже уменьшена с запасом; контуры целиком остаются внутри зоны.
+        for polyline in motif:
+            if len(polyline) < 2:
+                continue
+            for index, (px, py) in enumerate(polyline):
+                vertices.append((
+                    x_center + (px - 0.5) * tile_x * 0.82,
+                    center_y + (py - 0.5) * tile_y * 0.82,
+                ))
+                codes.append(Path.MOVETO if index == 0 else Path.LINETO)
 
     if not vertices:
         return False
