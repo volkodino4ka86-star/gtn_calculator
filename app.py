@@ -1252,21 +1252,27 @@ if st.session_state["gtn_active_section"] == "construction":
     <style>
     /* Карточки раскрывающихся блоков */
     div[data-testid="stExpander"] {
-        border: 1px solid #475569;
+        border: 1px solid color-mix(in srgb, var(--text-color) 16%, transparent);
         border-radius: 12px;
         overflow: hidden;
         margin-bottom: 12px;
-        background: rgba(100, 116, 139, 0.06);
+        background: color-mix(in srgb, var(--secondary-background-color) 80%, white 20%);
+    }
+
+    div[data-testid="stExpander"] details,
+    div[data-testid="stExpander"] div[data-testid="stExpanderDetails"] {
+        background: color-mix(in srgb, var(--secondary-background-color) 80%, white 20%);
     }
 
     div[data-testid="stExpander"] summary {
         padding: 14px 18px;
         font-size: 17px;
         font-weight: 700;
+        background: color-mix(in srgb, var(--secondary-background-color) 76%, white 24%);
     }
 
     div[data-testid="stExpander"] summary:hover {
-        background: rgba(148, 163, 184, 0.10);
+        background: color-mix(in srgb, var(--secondary-background-color) 68%, white 32%);
     }
 
     div[data-testid="stExpander"] div[data-testid="stExpanderDetails"] {
