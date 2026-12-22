@@ -142,7 +142,10 @@ def _resolve_field(field_id: str):
             {
                 "№": index,
                 "Операция": item.get("name") or item.get("operation_type", "Работа"),
-                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Интервал, м": (
+                    "—" if item.get("operation_type") == "custom"
+                    else f'{item.get("from_m", "—")}–{item.get("to_m", "—")}'
+                ),
                 "Продолжительность, ч": item.get(
                     "ofr_duration_hours",
                     item.get("mechanical_time_hours", item.get("duration_hours", item.get("duration", "—")))
