@@ -9,6 +9,7 @@ import math
 import re
 from pathlib import Path
 from io import BytesIO
+from datetime import date, datetime
 
 import streamlit as st
 import pandas as pd
@@ -139,7 +140,7 @@ def save_casing_widget_state():
 
 
 PROJECT_STATE_KEYS = {
-    "gtn_project_name", "geology_project_name",
+    "gtn_project_name", "geology_project_name", "drilling_start_date",
     "total_depth", "drilling_method", "rig_type", "well_address",
     "wellhead_x", "wellhead_y", "coordinate_system",
     "geographic_latitude_decimal", "geographic_longitude_decimal",
@@ -195,6 +196,8 @@ def _project_state_snapshot():
         if not _is_project_state_key(key):
             continue
         value = st.session_state[key]
+        if isinstance(value, (date, datetime)):
+            value = value.isoformat()
         try:
             json.dumps(value, ensure_ascii=False, allow_nan=False)
         except (TypeError, ValueError):
@@ -241,7 +244,12 @@ def _apply_project_data(project_data):
                     json.dumps(value, ensure_ascii=False, allow_nan=False)
                 except (TypeError, ValueError):
                     continue
-                st.session_state[key] = value
+                if key == "drilling_start_date" and isinstance(value, str):
+                try:
+                    value = date.fromisoformat(value)
+                except ValueError:
+                    continue
+            st.session_state[key] = value
 
         for key, default in (
             ("geology_layers", []),
@@ -617,6 +625,13 @@ with col2:
         placeholder="Выберите способ бурения",
         key="drilling_method"
     )
+
+st.date_input(
+    "Дата начала бурения",
+    value=st.session_state.get("drilling_start_date", date.today()),
+    key="drilling_start_date",
+    help="Плановая дата начала буровых работ по проекту.",
+)
 
 rig_type = st.text_input(
     "Тип бурового станка",
