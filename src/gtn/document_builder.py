@@ -372,11 +372,16 @@ html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
 body {{ overflow-x: auto; }}
 .toolbar-note {{ width: max-content; min-width: 100%; margin: 12px 0; padding: 0 16px;
     color: #455468; font-size: 12px; }}
-.sheet {{ width: {page_width}mm; min-height: {page_height}mm;
+.sheet {{ width: {page_width}mm; height: {page_height}mm; min-height: {page_height}mm;
     margin: 16px auto; padding: 15mm 15mm 18mm 20mm; background: white;
-    box-shadow: 0 2px 12px rgba(0,0,0,.14); }}
+    box-shadow: 0 2px 12px rgba(0,0,0,.14); overflow: hidden; position: relative; }}
+.page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
 .doc-kicker {{ text-align: center; font-size: 8pt; color: #536273; letter-spacing: .04em;
     border-bottom: 1px solid #8793a0; padding-bottom: 5mm; margin-bottom: 8mm; }}
+.page-number {{ position: absolute; right: 15mm; bottom: 7mm; color: #536273; font-size: 8pt; }}
+.source-document {{ display: none; }}
+.pagination-warning {{ max-width: 1100px; margin: 8px auto; color: #7a4b00; font-size: 11px; }}
+
 h1 {{ font-size: 16pt; text-align: center; margin: 0 0 8mm; }}
 h2 {{ font-size: 12pt; margin: 7mm 0 3mm; }}
 h3 {{ font-size: 10pt; margin: 4mm 0 2mm; }}
@@ -395,14 +400,15 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
 .prose {{ white-space: normal; }}
 .placeholder {{ border: 1px dashed #7b8794; padding: 5mm; color: #536273; }}
 .new-part {{ break-before: page; page-break-before: always; }}
-@media screen {{
-    .sheet {{ min-height: {page_height}mm; }}
-}}
 @media print {{
     html, body {{ background: white; overflow: visible; }}
-    .toolbar-note {{ display: none; }}
-    .sheet {{ width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }}
-    .new-part {{ break-before: page; page-break-before: always; }}
+    .toolbar-note, .pagination-warning {{ display: none; }}
+    #pages {{ display: block; }}
+    .sheet {{ width: {page_width}mm; height: {page_height}mm; min-height: {page_height}mm;
+        margin: 0; padding: 15mm 15mm 18mm 20mm; box-shadow: none; overflow: hidden;
+        break-after: page; page-break-after: always; }}
+    .sheet:last-child {{ break-after: auto; page-break-after: auto; }}
+    .page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
     h1, h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
     table {{ page-break-inside: auto; }}
     thead {{ display: table-header-group; }}
@@ -413,10 +419,103 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
 <body>
 <div class="toolbar-note">Предпросмотр печатного документа · {format_label} · {PAGE_ORIENTATIONS[orientation]}.
     Для печати используйте Ctrl+P и проверьте выбранный формат бумаги в настройках принтера.</div>
-<main class="sheet">
+<div class="pagination-warning" id="pagination-warning">Подготавливаем постраничный макет…</div>
+<div id="pages"></div>
+<main class="source-document" id="source-document">
 <div class="doc-kicker">ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН</div>
 {body}
 </main>
+<script>
+(function () {{
+    const source = document.getElementById("source-document");
+    const pages = document.getElementById("pages");
+    const warning = document.getElementById("pagination-warning");
+    if (!source || !pages) return;
+    const pageHeightMm = {page_height};
+    const pxPerMm = 96 / 25.4;
+    const availableHeight = (pageHeightMm - 33) * pxPerMm;
+    let pageNumber = 0;
+    let page, content;
+    function newPage() {{
+        pageNumber += 1;
+        page = document.createElement("section");
+        page.className = "sheet";
+        const header = document.createElement("div");
+        header.className = "doc-kicker";
+        header.textContent = "ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН";
+        content = document.createElement("div");
+        content.className = "page-content";
+        const number = document.createElement("div");
+        number.className = "page-number";
+        number.textContent = "Страница " + pageNumber;
+        page.append(header, content, number);
+        pages.appendChild(page);
+    }}
+    function overflows() {{
+        return content.scrollHeight > content.clientHeight + 1;
+    }}
+    function addSimple(node) {{
+        content.appendChild(node);
+        if (overflows() && content.children.length > 1) {{
+            content.removeChild(node);
+            newPage();
+            content.appendChild(node);
+        }}
+    }}
+    function addTable(table) {{
+        const rows = Array.from(table.querySelectorAll("tbody tr"));
+        if (!rows.length) {{ addSimple(table); return; }}
+        let currentTable = table.cloneNode(false);
+        const head = table.querySelector("thead");
+        if (head) currentTable.appendChild(head.cloneNode(true));
+        let body = document.createElement("tbody");
+        currentTable.appendChild(body);
+        content.appendChild(currentTable);
+        rows.forEach((row) => {{
+            const copy = row.cloneNode(true);
+            body.appendChild(copy);
+            if (overflows() && body.children.length > 1) {{
+                body.removeChild(copy);
+                newPage();
+                currentTable = table.cloneNode(false);
+                if (head) currentTable.appendChild(head.cloneNode(true));
+                body = document.createElement("tbody");
+                currentTable.appendChild(body);
+                content.appendChild(currentTable);
+                body.appendChild(copy);
+            }}
+        }});
+    }}
+    function addSection(section) {{
+        const children = Array.from(section.children);
+        let sectionTitle = children.shift();
+        let titleCopy = sectionTitle ? sectionTitle.cloneNode(true) : null;
+        if (titleCopy) addSimple(titleCopy);
+        children.forEach((node) => {{
+            if (node.tagName === "TABLE") {{
+                addTable(node);
+            }} else {{
+                addSimple(node.cloneNode(true));
+            }}
+        }});
+    }}
+    newPage();
+    Array.from(source.children).forEach((node) => {{
+        if (node.classList.contains("doc-kicker")) return;
+        if (node.classList.contains("part")) {{
+            const partTitle = node.querySelector(":scope > h1");
+            if (partTitle) {{
+                if (content.children.length) newPage();
+                addSimple(partTitle.cloneNode(true));
+            }}
+            Array.from(node.querySelectorAll(":scope > .document-block")).forEach(addSection);
+        }} else {{
+            addSimple(node.cloneNode(true));
+        }}
+    }});
+    if (warning) warning.textContent = "Постраничный предпросмотр · {format_label} · {PAGE_ORIENTATIONS[orientation]} · " + pageNumber + " стр.";
+}})();
+</script>
 </body>
 </html>"""
 
