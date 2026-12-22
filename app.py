@@ -132,12 +132,186 @@ def save_casing_widget_state():
 
         for key in list(st.session_state.keys()):
             if key.startswith(prefix):
-                # Кнопки являются одноразовыми действиями, а не данными карточки.
-                # Их состояние нельзя сохранять/восстанавливать через session_state.
-                if key.endswith("_delete"):
+                if _is_transient_project_key(key):
                     saved_values.pop(key, None)
                     continue
                 saved_values[key] = st.session_state[key]
+
+
+PROJECT_STATE_KEYS = {
+    "gtn_project_name", "geology_project_name",
+    "total_depth", "drilling_method", "rig_type", "well_address",
+    "wellhead_x", "wellhead_y", "coordinate_system",
+    "geographic_latitude_decimal", "geographic_longitude_decimal",
+    "geographic_latitude_dms", "geographic_longitude_dms",
+    "geographic_latitude_degrees", "geographic_latitude_minutes",
+    "geographic_latitude_seconds", "geographic_longitude_degrees",
+    "geographic_longitude_minutes", "geographic_longitude_seconds",
+    "geographic_latitude_direction", "geographic_longitude_direction",
+    "use_absolute_marks", "wellhead_elevation", "elevation_system",
+    "geology_source", "geology_layers", "loaded_geology_project",
+    "casing_cards", "casing_rows", "next_casing_id",
+    "well_filters", "next_filter_id",
+    "gtn_user_operations", "gtn_schedule_result",
+    "gtn_builder_blocks", "gtn_builder_selected_part",
+    "gtn_builder_selected_block", "gtn_builder_mode",
+    "gtn_builder_page_format", "gtn_builder_page_orientation",
+    "gtn_builder_counter",
+}
+
+
+def _is_transient_project_key(key):
+    lowered = str(key).lower()
+    return (
+        lowered.endswith(("_delete", "_up", "_down"))
+        or any(token in lowered for token in (
+            "_delete_", "_up_", "_down_", "_button", "upload",
+            "remove_", "add_", "convert_", "nav_"
+        ))
+    )
+
+
+def _is_project_state_key(key):
+    if key in PROJECT_STATE_KEYS:
+        return True
+    if _is_transient_project_key(key):
+        return False
+    return str(key).startswith((
+        "casing_", "filter_", "geo_", "op_", "geographic_",
+        "gtn_builder_"
+    ))
+
+
+def _project_state_snapshot():
+    """Собирает сериализуемые данные всех разделов в единый проект."""
+    save_casing_widget_state()
+    state_data = {}
+    for key in list(st.session_state.keys()):
+        if not _is_project_state_key(key):
+            continue
+        value = st.session_state[key]
+        try:
+            json.dumps(value, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError):
+            continue
+        state_data[key] = value
+
+    # Эти коллекции должны очищаться при загрузке другого проекта,
+    # даже если в старом файле они отсутствовали.
+    for key, default in (
+        ("geology_layers", []),
+        ("casing_cards", []),
+        ("casing_rows", []),
+        ("well_filters", []),
+        ("gtn_user_operations", []),
+    ):
+        state_data.setdefault(key, default)
+
+    return {
+        "project_format": "gtn_calculator_project",
+        "project_format_version": 1,
+        "project_name": state_data.get("gtn_project_name", ""),
+        "session_state": state_data,
+    }
+
+
+def _clear_project_state():
+    for key in list(st.session_state.keys()):
+        if _is_project_state_key(key):
+            del st.session_state[key]
+
+
+def _apply_project_data(project_data):
+    """Загружает новый полный формат и поддерживает старые geology_project.json."""
+    if (
+        project_data.get("project_format") == "gtn_calculator_project"
+        and isinstance(project_data.get("session_state"), dict)
+    ):
+        loaded_state = project_data["session_state"]
+        _clear_project_state()
+        for key, value in loaded_state.items():
+            if _is_project_state_key(key):
+                try:
+                    json.dumps(value, ensure_ascii=False, allow_nan=False)
+                except (TypeError, ValueError):
+                    continue
+                st.session_state[key] = value
+
+        for key, default in (
+            ("geology_layers", []),
+            ("casing_cards", []),
+            ("casing_rows", []),
+            ("well_filters", []),
+            ("gtn_user_operations", []),
+        ):
+            st.session_state.setdefault(key, default)
+
+        project_name = (
+            st.session_state.get("gtn_project_name")
+            or project_data.get("project_name")
+            or "Мой проект"
+        )
+        st.session_state["gtn_project_name"] = project_name
+        st.session_state["geology_project_name"] = project_name
+        return
+
+    # Совместимость с ранее сохранёнными файлами только геологического проекта.
+    if "layers" not in project_data:
+        raise ValueError("Файл не является проектом GTN Calculator.")
+
+    loaded_section = GeologySection(
+        layers=project_data["layers"],
+        total_depth=project_data.get("total_depth_m"),
+        wellhead_elevation=project_data.get("wellhead_elevation_m"),
+        elevation_system=project_data.get("elevation_system"),
+    )
+    loaded_section.validate(allow_gaps=False)
+    if (
+        loaded_section.total_depth is not None
+        and abs(loaded_section.depth_coverage - loaded_section.total_depth) > 0.1
+    ):
+        raise ValueError("Геологический разрез не соответствует проектной глубине.")
+    for layer in project_data["layers"]:
+        geo_db.validate_layer_references(layer)
+
+    _clear_project_state()
+    st.session_state["geology_layers"] = [
+        layer.to_dict() for layer in loaded_section.layers
+    ]
+    st.session_state["total_depth"] = (
+        loaded_section.total_depth
+        if loaded_section.total_depth is not None
+        else project_data.get("total_depth", 1500)
+    )
+    st.session_state["use_absolute_marks"] = project_data.get(
+        "use_absolute_marks", loaded_section.wellhead_elevation is not None
+    )
+    st.session_state["wellhead_elevation"] = (
+        loaded_section.wellhead_elevation
+        if loaded_section.wellhead_elevation is not None else 185.0
+    )
+    st.session_state["elevation_system"] = (
+        loaded_section.elevation_system or "Балтийская система высот (БСВ)"
+    )
+    for key in (
+        "drilling_method", "rig_type", "well_address", "wellhead_x",
+        "wellhead_y", "coordinate_system",
+        "geographic_latitude_decimal", "geographic_longitude_decimal",
+        "geographic_latitude_dms", "geographic_longitude_dms",
+        "geographic_latitude_degrees", "geographic_latitude_minutes",
+        "geographic_latitude_seconds", "geographic_longitude_degrees",
+        "geographic_longitude_minutes", "geographic_longitude_seconds",
+        "geographic_latitude_direction", "geographic_longitude_direction",
+    ):
+        if key in project_data:
+            st.session_state[key] = project_data[key]
+    project_name = project_data.get("project_name", "Мой геологический проект")
+    st.session_state["gtn_project_name"] = project_name
+    st.session_state["geology_project_name"] = project_name
+    st.session_state["casing_cards"] = []
+    st.session_state["casing_rows"] = []
+    st.session_state["well_filters"] = []
+    st.session_state["gtn_user_operations"] = []
 
 
 def make_layer_id(index):
@@ -263,6 +437,59 @@ def validate_uploaded_geology(df, depth):
         )
 
     return df
+
+
+# -------------------------------------------------
+# Управление единым проектом
+# -------------------------------------------------
+
+st.markdown("### Проект")
+st.session_state.setdefault("gtn_project_name", "Мой геологический проект")
+project_col, save_col, load_col = st.columns([2, 1, 2])
+
+with project_col:
+    st.text_input(
+        "Название проекта / скважины",
+        key="gtn_project_name",
+        placeholder="Введите название проекта или скважины",
+    )
+
+with save_col:
+    project_snapshot = _project_state_snapshot()
+    st.download_button(
+        "💾 Сохранить проект",
+        data=json.dumps(project_snapshot, ensure_ascii=False, indent=2),
+        file_name="gtn_project.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+
+with load_col:
+    uploaded_full_project = st.file_uploader(
+        "Файл проекта JSON",
+        type=["json"],
+        key="global_project_upload",
+        label_visibility="collapsed",
+    )
+    if st.button(
+        "📂 Загрузить проект",
+        disabled=uploaded_full_project is None,
+        use_container_width=True,
+    ):
+        try:
+            uploaded_full_project.seek(0)
+            loaded_project_data = json.loads(
+                uploaded_full_project.getvalue().decode("utf-8-sig")
+            )
+            if not isinstance(loaded_project_data, dict):
+                raise ValueError("Содержимое файла должно быть JSON-объектом.")
+            _apply_project_data(loaded_project_data)
+            st.success("Проект успешно загружен.")
+            st.rerun()
+        except Exception as error:
+            st.error(f"Не удалось загрузить проект: {error}")
+
+st.divider()
 
 
 # -------------------------------------------------
@@ -7140,252 +7367,4 @@ if st.session_state["gtn_active_section"] == "geology":
                 "с геологическим разрезом."
             )
 
-    # =================================================
-    # СОХРАНЕНИЕ И ЗАГРУЗКА ГЕОЛОГИЧЕСКОГО ПРОЕКТА
-    # =================================================
-
-    st.divider()
-    st.subheader("Управление геологическим проектом")
-
-    if geology_source == "Справочники и ручной ввод":
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            # Храним название отдельно от widget-key: Streamlit очищает состояние
-            # виджета, когда геологический раздел временно не отображается.
-            st.session_state.setdefault(
-                "gtn_project_name", "Мой геологический проект"
-            )
-            st.session_state.setdefault(
-                "geology_project_name",
-                st.session_state["gtn_project_name"]
-            )
-            project_name = st.text_input(
-                "Название геологического проекта",
-                key="geology_project_name",
-                on_change=lambda: st.session_state.__setitem__(
-                    "gtn_project_name",
-                    st.session_state.get("geology_project_name", "")
-                )
-            )
-            st.session_state["gtn_project_name"] = project_name
-
-        with col2:
-
-            st.write("")
-            st.write("")
-
-            if geology_valid and section is not None:
-
-                project_data = section.to_dict()
-
-                project_data["use_absolute_marks"] = (
-                    use_absolute_marks
-                )
-
-                project_data["drilling_method"] = (
-                    drilling_method
-                )
-
-                project_data["rig_type"] = rig_type
-
-                project_data["well_address"] = well_address
-                project_data["wellhead_x"] = wellhead_x
-                project_data["wellhead_y"] = wellhead_y
-                project_data["coordinate_system"] = coordinate_system
-                for coordinate_key in (
-                    "geographic_latitude_decimal",
-                    "geographic_longitude_decimal",
-                    "geographic_latitude_dms",
-                    "geographic_longitude_dms",
-                ):
-                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
-                for coordinate_key in (
-                    "geographic_latitude_degrees", "geographic_latitude_minutes", "geographic_latitude_seconds",
-                    "geographic_longitude_degrees", "geographic_longitude_minutes", "geographic_longitude_seconds",
-                    "geographic_latitude_direction", "geographic_longitude_direction",
-                ):
-                    project_data[coordinate_key] = st.session_state.get(coordinate_key, "")
-
-                project_json = json.dumps(
-                    project_data,
-                    ensure_ascii=False,
-                    indent=2
-                )
-
-                st.download_button(
-                    label="📥 Скачать проект JSON",
-                    data=project_json,
-                    file_name="geology_project.json",
-                    mime="application/json",
-                    use_container_width=True
-                )
-
-            else:
-
-                st.button(
-                    "📥 Скачать проект JSON",
-                    disabled=True,
-                    use_container_width=True
-                )
-
-        # ---------------------------------------------
-        # Загрузка существующего проекта
-        # ---------------------------------------------
-
-        st.markdown("#### Загрузить геологический проект")
-
-        uploaded_project = st.file_uploader(
-            "Выберите JSON-файл геологического проекта",
-            type=["json"],
-            key="upload_geology_project"
-        )
-
-        if uploaded_project is not None:
-
-            if st.button(
-                "Загрузить проект",
-                use_container_width=True
-            ):
-
-                try:
-
-                    project_data = json.load(uploaded_project)
-
-                    loaded_section = GeologySection(
-                        layers=project_data["layers"],
-                        total_depth=project_data.get("total_depth_m"),
-                        wellhead_elevation=project_data.get(
-                            "wellhead_elevation_m"
-                        ),
-                        elevation_system=project_data.get(
-                            "elevation_system"
-                        )
-                    )
-
-                    loaded_section.validate(
-                        allow_gaps=False
-                    )
-
-                    if (
-                        loaded_section.total_depth is not None
-                        and abs(
-                            loaded_section.depth_coverage
-                            - loaded_section.total_depth
-                        ) > 0.1
-                    ):
-                        raise ValueError(
-                            "Геологический разрез не соответствует "
-                            "проектной глубине."
-                        )
-
-                    for layer in project_data["layers"]:
-                        geo_db.validate_layer_references(layer)
-
-                    # Параметры скважины из загруженного проекта
-
-
-                    for layer in project_data["layers"]:
-                        geo_db.validate_layer_references(layer)
-
-                    # Параметры скважины из загруженного проекта
-
-                    st.session_state["pending_project_parameters"] = {
-                        "total_depth": (
-                            loaded_section.total_depth
-                            if loaded_section.total_depth is not None
-                            else 1500
-                        ),
-
-                        "use_absolute_marks": project_data.get(
-                            "use_absolute_marks",
-                            loaded_section.wellhead_elevation is not None
-                        ),
-
-                        "wellhead_elevation": (
-                            loaded_section.wellhead_elevation
-                        ),
-
-                        "elevation_system": (
-                            loaded_section.elevation_system
-                        ),
-
-                        "drilling_method": project_data.get(
-                            "drilling_method"
-                        ),
-
-
-                        "rig_type": project_data.get(
-                            "rig_type",
-                            ""
-                        ),
-
-                        "well_address": project_data.get(
-                            "well_address",
-                            ""
-                        ),
-
-                        "wellhead_x": project_data.get(
-                            "wellhead_x",
-                            ""
-                        ),
-
-                        "wellhead_y": project_data.get(
-                            "wellhead_y",
-                            ""
-                        ),
-
-                        "coordinate_system": project_data.get(
-                            "coordinate_system",
-                            ""
-                        ),
-
-                        "geographic_latitude_decimal": project_data.get("geographic_latitude_decimal", ""),
-                        "geographic_longitude_decimal": project_data.get("geographic_longitude_decimal", ""),
-                        "geographic_latitude_dms": project_data.get("geographic_latitude_dms", ""),
-                        "geographic_longitude_dms": project_data.get("geographic_longitude_dms", ""),
-                        "geographic_latitude_degrees": project_data.get("geographic_latitude_degrees", ""),
-                        "geographic_latitude_minutes": project_data.get("geographic_latitude_minutes", ""),
-                        "geographic_latitude_seconds": project_data.get("geographic_latitude_seconds", ""),
-                        "geographic_longitude_degrees": project_data.get("geographic_longitude_degrees", ""),
-                        "geographic_longitude_minutes": project_data.get("geographic_longitude_minutes", ""),
-                        "geographic_longitude_seconds": project_data.get("geographic_longitude_seconds", ""),
-                        "geographic_latitude_direction": project_data.get("geographic_latitude_direction", "N"),
-                        "geographic_longitude_direction": project_data.get("geographic_longitude_direction", "E")
-
-                    }
-
-                    st.session_state["geology_layers"] = [
-                        layer.to_dict()
-                        for layer in loaded_section.layers
-                    ]
-
-                    st.session_state["loaded_geology_project"] = True
-
-                    st.success(
-                        "Геологический проект успешно загружен!"
-                    )
-
-                    st.rerun()
-
-
-                    st.session_state["geology_layers"] = [
-                        layer.to_dict()
-                        for layer in loaded_section.layers
-                    ]
-
-                    st.session_state["loaded_geology_project"] = True
-
-                    st.success(
-                        "Геологический проект успешно загружен!"
-                    )
-
-                    st.rerun()
-
-                except Exception as e:
-
-                    st.error(
-                        f"Ошибка загрузки проекта: {e}"
-                    )
+    # Название проекта задаётся в общей панели вверху приложения.
