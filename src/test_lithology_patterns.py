@@ -17,6 +17,7 @@ from matplotlib.patches import Rectangle
 
 from gtn.lithology_patterns import (
     LITHOLOGY_PATTERN_IDS,
+    calculate_pattern_tile_size,
     render_lithology_pattern,
 )
 
@@ -73,9 +74,42 @@ class LithologyPatternTests(unittest.TestCase):
         finally:
             plt.close(figure)
 
+    def test_tile_size_adapts_to_zone_and_column(self):
+        self.assertAlmostEqual(calculate_pattern_tile_size(10, 200), 7.8)
+        self.assertAlmostEqual(calculate_pattern_tile_size(100, 200), 20.0)
+        self.assertAlmostEqual(calculate_pattern_tile_size(100, 10), 7.8)
+        self.assertEqual(calculate_pattern_tile_size(0, 200), 0.0)
+
+    def test_rendered_motifs_fit_inside_percentage_zone(self):
+        figure, ax = plt.subplots(figsize=(2, 4), dpi=120)
+        try:
+            figure.canvas.draw()
+            for top, bottom in ((20.0, 50.0), (50.0, 51.0), (70.0, 90.0)):
+                clip_rect = Rectangle(
+                    (0.0, top), 1.0, bottom - top,
+                    transform=ax.transData, facecolor="none"
+                )
+                ax.add_patch(clip_rect)
+                rendered = render_lithology_pattern(
+                    ax, clip_rect, "sand", top, bottom, 100.0
+                )
+                self.assertTrue(rendered)
+                vertices = ax.patches[-1].get_path().vertices
+                y_min = float(vertices[:, 1].min())
+                y_max = float(vertices[:, 1].max())
+                expected_low = 1.0 - bottom / 100.0
+                expected_high = 1.0 - top / 100.0
+                self.assertGreaterEqual(y_min, expected_low)
+                self.assertLessEqual(y_max, expected_high)
+                self.assertGreaterEqual(float(vertices[:, 0].min()), 0.0)
+                self.assertLessEqual(float(vertices[:, 0].max()), 1.0)
+        finally:
+            plt.close(figure)
+
     def test_each_pattern_renders_and_is_clipped(self):
         figure, ax = plt.subplots(figsize=(2, 4))
         try:
+            figure.canvas.draw()
             for pattern_id in sorted(LITHOLOGY_PATTERN_IDS):
                 clip_rect = Rectangle(
                     (0.0, 20.0),
