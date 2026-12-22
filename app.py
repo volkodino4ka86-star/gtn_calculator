@@ -602,7 +602,7 @@ with st.expander("Местоположение и координаты сква�
 
 with st.expander(
     "Абсолютные отметки и система высот",
-    expanded=True
+    expanded=False
 ):
 
     use_absolute_marks = st.checkbox(
@@ -893,7 +893,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
         with st.expander(
             f"Интервал бурения №{i + 1}",
-            expanded=True
+            expanded=False
         ):
 
             pass_name = st.text_input(
@@ -1355,7 +1355,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
         with st.expander(
             f"Обсадная колонна №{index + 1}",
-            expanded=True
+            expanded=False
         ):
 
             st.markdown("""
@@ -4351,7 +4351,7 @@ if st.session_state["gtn_active_section"] == "geology":
                     edited_layers.append(layer.copy())
                     continue
 
-                with st.expander("Паспорт интервала", expanded=True):
+                with st.expander("Паспорт интервала", expanded=False):
                     col1, col2 = st.columns(2)
 
                     with col1:
@@ -4396,7 +4396,7 @@ if st.session_state["gtn_active_section"] == "geology":
                         key=f"geo_strat_index_{layer_id}"
                     )
 
-                with st.expander("Литологический состав", expanded=True):
+                with st.expander("Литологический состав", expanded=False):
                     # Литология
 
                     old_lithology = layer.get("lithology_ids", [])
