@@ -224,7 +224,7 @@ def _print_value_html(value):
         return f"<table class='key-value'><tbody>{rows}</tbody></table>"
     if isinstance(value, list):
         return escape(", ".join(str(item) for item in value))
-    return escape(str(value)).replace("\\n", "<br>")
+    return escape(str(value)).replace("\n", "<br>")
 
 
 def _build_print_document(blocks, page_format, orientation):
