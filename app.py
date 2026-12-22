@@ -6890,6 +6890,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
         # Нейтральная белая основа без цветового кодирования слоёв.
         unmapped_lithology_patterns = set()
+        lithology_pattern_jobs = []
         for layer in display_layers:
 
             top = layer.from_m
@@ -6945,15 +6946,9 @@ if st.session_state["gtn_active_section"] == "geology":
                         zorder=2
                     )
                     ax.add_patch(rock_rect)
-                    if not render_lithology_pattern(
-                        ax,
-                        rock_rect,
-                        rock_id,
-                        zone_top,
-                        zone_bottom,
-                        float(total_depth),
-                    ):
-                        unmapped_lithology_patterns.add(rock_id)
+                    lithology_pattern_jobs.append(
+                        (rock_rect, rock_id, zone_top, zone_bottom)
+                    )
                     zone_top = zone_bottom
 
             # -----------------------------------------
@@ -7441,6 +7436,20 @@ if st.session_state["gtn_active_section"] == "geology":
             bottom=0.12,
             wspace=0.08
         )
+
+        # Сначала фиксируем физические размеры осей на выбранном листе,
+        # затем рассчитываем масштаб каждого знака по реальной процентной зоне.
+        fig.canvas.draw()
+        for rock_rect, rock_id, zone_top, zone_bottom in lithology_pattern_jobs:
+            if not render_lithology_pattern(
+                ax,
+                rock_rect,
+                rock_id,
+                zone_top,
+                zone_bottom,
+                float(total_depth),
+            ):
+                unmapped_lithology_patterns.add(rock_id)
 
         st.pyplot(
             fig,
