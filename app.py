@@ -245,11 +245,11 @@ def _apply_project_data(project_data):
                 except (TypeError, ValueError):
                     continue
                 if key == "drilling_start_date" and isinstance(value, str):
-                try:
-                    value = date.fromisoformat(value)
-                except ValueError:
-                    continue
-            st.session_state[key] = value
+                    try:
+                        value = date.fromisoformat(value)
+                    except ValueError:
+                        continue
+                st.session_state[key] = value
 
         for key, default in (
             ("geology_layers", []),
