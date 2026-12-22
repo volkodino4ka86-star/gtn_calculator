@@ -1061,20 +1061,38 @@ st.markdown("""
     background-attachment: fixed;
 }
 
-/* Рабочие карточки и раскрытые области чуть светлее фона. */
-[data-testid="stVerticalBlockBorderWrapper"],
-[data-testid="stExpander"] {
-    background: color-mix(in srgb, var(--secondary-background-color) 88%, white 12%);
-    border-color: color-mix(in srgb, var(--text-color) 14%, transparent) !important;
+/* Единый фон для всех рабочих карточек: интервалы, слои,
+   фильтровые участки и другие раскрывающиеся блоки. */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: color-mix(in srgb, var(--secondary-background-color) 84%, white 16%) !important;
+    border-color: color-mix(in srgb, var(--text-color) 16%, transparent) !important;
     border-radius: 12px !important;
 }
 
-/* Вложенные поля читаются как отдельные рабочие поверхности. */
+[data-testid="stExpander"] {
+    background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+
+/* Важно окрашивать и внутреннюю область раскрытого блока,
+   а не только его рамку и заголовок. */
 [data-testid="stExpander"] details,
-[data-testid="stExpander"] details > summary,
-[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
-    background: color-mix(in srgb, var(--secondary-background-color) 92%, white 8%);
+[data-testid="stExpander"] details[open],
+[data-testid="stExpander"] [data-testid="stExpanderDetails"],
+[data-testid="stExpander"] .stExpanderDetails {
+    background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
     border-radius: 10px;
+}
+
+[data-testid="stExpander"] details > summary {
+    background: color-mix(in srgb, var(--secondary-background-color) 72%, white 28%) !important;
+    border-radius: 10px;
+}
+
+[data-testid="stExpander"] details > summary:hover {
+    background: color-mix(in srgb, var(--secondary-background-color) 64%, white 36%) !important;
 }
 
 /* Не закрашиваем таблицы, редакторы и печатные области сплошным фоном. */
@@ -1252,16 +1270,18 @@ if st.session_state["gtn_active_section"] == "construction":
     <style>
     /* Карточки раскрывающихся блоков */
     div[data-testid="stExpander"] {
-        border: 1px solid color-mix(in srgb, var(--text-color) 16%, transparent);
+        border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent);
         border-radius: 12px;
         overflow: hidden;
         margin-bottom: 12px;
-        background: color-mix(in srgb, var(--secondary-background-color) 80%, white 20%);
+        background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
     }
 
     div[data-testid="stExpander"] details,
-    div[data-testid="stExpander"] div[data-testid="stExpanderDetails"] {
-        background: color-mix(in srgb, var(--secondary-background-color) 80%, white 20%);
+    div[data-testid="stExpander"] details[open],
+    div[data-testid="stExpander"] div[data-testid="stExpanderDetails"],
+    div[data-testid="stExpander"] .stExpanderDetails {
+        background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
     }
 
     div[data-testid="stExpander"] summary {
