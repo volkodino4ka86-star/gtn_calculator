@@ -362,22 +362,32 @@ def render_gtn_builder():
         uploaded = st.file_uploader("Загрузить шаблон JSON", type=["json"], key="gtn_template_upload")
         if uploaded is not None:
             try:
-                loaded = json.load(uploaded)
-                if loaded.get("schema_version") != 1 or not isinstance(loaded.get("blocks"), list):
+                upload_bytes = uploaded.getvalue()
+                import hashlib
+                upload_signature = hashlib.sha256(upload_bytes).hexdigest()
+                if st.session_state.get("gtn_template_upload_signature") == upload_signature:
+                    loaded = None
+                else:
+                    loaded = json.loads(upload_bytes.decode("utf-8"))
+                if loaded is None:
+                    pass
+                elif loaded.get("schema_version") != 1 or not isinstance(loaded.get("blocks"), list):
                     raise ValueError("Неизвестный формат шаблона.")
-                valid = []
-                for item in loaded["blocks"]:
-                    if not isinstance(item, dict) or not item.get("id") or not item.get("title"):
-                        continue
-                    item.setdefault("kind", "table")
-                    item.setdefault("part", "main")
-                    item.setdefault("fields", [])
-                    item.setdefault("text", "")
-                    if item["part"] in PARTS and item["kind"] in {"table", "text", "graphic"}:
-                        valid.append(item)
-                st.session_state["gtn_builder_blocks"] = valid
-                st.session_state["gtn_builder_selected_block"] = valid[0]["id"] if valid else ""
-                st.session_state["gtn_template_loaded_notice"] = f"Шаблон загружен: разделов {len(valid)}."
-                st.success(st.session_state["gtn_template_loaded_notice"])
+                if loaded is not None:
+                    valid = []
+                    for item in loaded["blocks"]:
+                        if not isinstance(item, dict) or not item.get("id") or not item.get("title"):
+                            continue
+                        item.setdefault("kind", "table")
+                        item.setdefault("part", "main")
+                        item.setdefault("fields", [])
+                        item.setdefault("text", "")
+                        if item["part"] in PARTS and item["kind"] in {"table", "text", "graphic"}:
+                            valid.append(item)
+                    st.session_state["gtn_builder_blocks"] = valid
+                    st.session_state["gtn_builder_selected_block"] = valid[0]["id"] if valid else ""
+                    st.session_state["gtn_template_upload_signature"] = upload_signature
+                    st.session_state["gtn_template_loaded_notice"] = f"Шаблон загружен: разделов {len(valid)}."
+                    st.success(st.session_state["gtn_template_loaded_notice"])
             except Exception as error:
                 st.error(f"Не удалось загрузить шаблон: {error}")
