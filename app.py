@@ -1078,12 +1078,21 @@ st.markdown("""
 
 /* Важно окрашивать и внутреннюю область раскрытого блока,
    а не только его рамку и заголовок. */
-[data-testid="stExpander"] details,
-[data-testid="stExpander"] details[open],
+[data-testid="stExpander"] > details,
+[data-testid="stExpander"] > details[open],
+[data-testid="stExpander"] > details > div,
+[data-testid="stExpander"] > details > div > div,
 [data-testid="stExpander"] [data-testid="stExpanderDetails"],
 [data-testid="stExpander"] .stExpanderDetails {
-    background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
+    background-color: color-mix(in srgb, var(--secondary-background-color) 72%, white 28%) !important;
+    background-image: none !important;
     border-radius: 10px;
+}
+
+/* Содержимое открытой карточки не должно просвечивать фоном приложения. */
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] > div,
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] [data-testid="stVerticalBlock"] {
+    background-color: transparent !important;
 }
 
 [data-testid="stExpander"] details > summary {
