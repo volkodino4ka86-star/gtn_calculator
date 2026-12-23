@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+<title id="title">GTN &#x2014; &#x413;&#x435;&#x43E;&#x43B;&#x43E;&#x433;&#x43E;-&#x442;&#x435;&#x445;&#x43D;&#x438;&#x447;&#x435;&#x441;&#x43A;&#x438;&#x439; &#x43A;&#x43E;&#x43D;&#x441;&#x442;&#x440;&#x443;&#x43A;&#x442;&#x43E;&#x440; &#x441;&#x43A;&#x432;&#x430;&#x436;&#x438;&#x43D;</title>
+<desc id="desc">&#x411;&#x443;&#x440;&#x43E;&#x432;&#x430;&#x44F; &#x432;&#x44B;&#x448;&#x43A;&#x430; &#x43D;&#x430;&#x434; &#x433;&#x435;&#x43E;&#x43B;&#x43E;&#x433;&#x438;&#x447;&#x435;&#x441;&#x43A;&#x438;&#x43C;&#x438; &#x441;&#x43B;&#x43E;&#x44F;&#x43C;&#x438; &#x438; &#x43D;&#x430;&#x437;&#x432;&#x430;&#x43D;&#x438;&#x435; &#x43F;&#x440;&#x43E;&#x433;&#x440;&#x430;&#x43C;&#x43C;&#x44B;.</desc>
+<defs><linearGradient id="navy" x2="0" y2="1"><stop stop-color="#0b3768"/><stop offset="1" stop-color="#06264b"/></linearGradient><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#159de0"/><stop offset="1" stop-color="#0757a6"/></linearGradient></defs>
+<rect x="4" y="4" width="1192" height="352" rx="38" fill="url(#navy)"/>
+<g transform="translate(52 30)" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M170 14 L91 250 M170 14 L249 250 M132 129 H208 M115 179 H225 M98 230 H242 M145 86 L195 129 L125 179 L215 230 M195 86 L145 129 L215 179 L125 230"/>
+<path d="M150 14 H190 M160 0 H180 M170 0 V14" stroke-width="10"/>
+<path d="M46 248 Q120 220 170 244 Q220 267 294 248" stroke-width="11"/>
+</g>
+<path d="M96 283 Q195 244 346 278 L346 310 Q240 286 96 320Z" fill="#ff9f16"/>
+<path d="M96 320 Q225 285 346 310 L346 340 Q220 316 96 350Z" fill="#159de0"/>
+<path d="M96 350 Q230 320 346 340 L346 360 H96Z" fill="#0757a6"/>
+<path d="M408 42 V318" stroke="#fff" stroke-width="5" opacity=".95"/>
+<text x="468" y="162" fill="#fff" font-family="Arial, sans-serif" font-size="126" font-weight="800" letter-spacing="3">GTN</text>
+<text x="474" y="226" fill="#fff" font-family="Arial, sans-serif" font-size="43" font-weight="600">&#x413;&#x435;&#x43E;&#x43B;&#x43E;&#x433;&#x43E;-&#x442;&#x435;&#x445;&#x43D;&#x438;&#x447;&#x435;&#x441;&#x43A;&#x438;&#x439;</text>
+<text x="474" y="281" fill="#fff" font-family="Arial, sans-serif" font-size="43" font-weight="600">&#x43A;&#x43E;&#x43D;&#x441;&#x442;&#x440;&#x443;&#x43A;&#x442;&#x43E;&#x440; &#x441;&#x43A;&#x432;&#x430;&#x436;&#x438;&#x43D;</text>
+</svg>

@@ -74,15 +74,21 @@ from src.gtn.geometry import (
     validate_casing_compatibility
 )
 st.set_page_config(
-    page_title="Геолого-технический конструктор скважины",
-    page_icon="🛢️",
+    page_title="Геолого-технический конструктор скважин",
+    page_icon=str(BASE_DIR / "assets" / "gtn-app-icon.svg"),
     layout="wide"
 )
 
-st.title("🛢️ Геолого-технический конструктор скважины")
-st.caption(
-    "Расчёт конструкции, технологических операций, "
-    "геологического разреза и цементации"
+# Фирменная шапка приложения GTN.
+st.image(
+    str(BASE_DIR / "assets" / "gtn-logo-horizontal.svg"),
+    width=460,
+)
+st.markdown(
+    '<p style="color:#c1ccda; font-size:0.92rem; margin-top:-0.35rem; '
+    'margin-bottom:1.4rem;">Расчёт конструкции, технологических операций, '
+    'геологического разреза и цементации</p>',
+    unsafe_allow_html=True,
 )
 
 # -------------------------------------------------
@@ -3533,6 +3539,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
     mass_results = []
     mass_errors = []
+    st.session_state["gtn_mass_results"] = []
 
     for index, row in casings_df.iterrows():
 
@@ -3708,6 +3715,8 @@ if st.session_state["gtn_active_section"] == "construction":
             )
 
 
+    st.session_state["gtn_mass_results"] = mass_results
+
     if mass_results:
 
         mass_df = pd.DataFrame(mass_results)
@@ -3763,6 +3772,7 @@ if st.session_state["gtn_active_section"] == "construction":
         "и технологические потери пока не учитываются."
     )
     cement_results = []
+    st.session_state["gtn_cement_results"] = []
 
     noncemented_casings = [
         row for row in casing_rows
@@ -3829,6 +3839,7 @@ if st.session_state["gtn_active_section"] == "construction":
             cement_results = (
                 cement_calculator.calculate_cement_geometry_volumes()
             )
+            st.session_state["gtn_cement_results"] = cement_results
 
             if not cement_results:
 
@@ -7633,33 +7644,53 @@ if st.session_state["gtn_active_section"] == "geology":
 
 
         # Таблица интервалов
-        st.markdown("#### Сводная таблица геологических слоёв")
+        st.markdown("#### Сводная таблица геологических интервалов")
 
         geology_summary = []
+        hydro_flag_labels = {
+            "aquifer": "Водоносный",
+            "weak_aquifer": "Слабоводоносный",
+            "sporadic": "Спорадический",
+            "aquitard": "Водоупорный",
+            "relative_aquitard": "Относительный водоупор",
+            "unknown": "Не определено",
+        }
 
         for layer in display_layers:
+            stratigraphic_index = (
+                layer.stratigraphic_index
+                or stratigraphic_code_by_id.get(
+                    layer.stratigraphy_id,
+                    layer.stratigraphy_id or ""
+                )
+                or "Не указан"
+            )
+            rock_names = [
+                lithology_name_by_id.get(rock_id, rock_id)
+                for rock_id in layer.lithology_ids
+            ]
 
-                    geology_summary.append({
-                "Слой": layer.id,
+            geology_summary.append({
+                "Интервал": layer.id,
+                "Индекс горизонта": stratigraphic_index,
                 "Кровля, м": layer.from_m,
+                "Гидрогеологический флаг": hydro_flag_labels.get(
+                    layer.hydrogeological_role,
+                    "Не определено"
+                ),
                 "Подошва, м": layer.to_m,
                 "Мощность, м": layer.thickness_m,
-                "Стратиграфический индекс": (
-                    layer.stratigraphy_id or "Не указан"
-                ),
-                "Литология": ", ".join(
-                    layer.lithology_ids
-                ) or "Не указана",
+                "Литология": ", ".join(rock_names) or "Не указана",
                 "Буримость": layer.drillability.get(
                     "display", "Не указана"
                 ),
-                "Гидрогеологическая роль": (
-                    HYDROGEOLOGICAL_ROLES.get(
-                        layer.hydrogeological_role,
-                        "Не определено"
-                    )
-                )
             })
+
+        st.dataframe(
+            pd.DataFrame(geology_summary),
+            use_container_width=True,
+            hide_index=True,
+        )
 
     # =================================================
     # ВАРИАНТ 2. ЗАГРУЗКА ГЕОЛОГИИ ИЗ EXCEL / CSV

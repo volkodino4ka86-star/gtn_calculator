@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title">
+<title id="title">Эмблема GTN — Геолого-технический конструктор скважин</title>
+<defs><clipPath id="clip"><circle cx="320" cy="320" r="285"/></clipPath></defs>
+<circle cx="320" cy="320" r="306" fill="#fff" stroke="#082d57" stroke-width="9"/>
+<circle cx="320" cy="320" r="290" fill="none" stroke="#082d57" stroke-width="6"/>
+<g clip-path="url(#clip)">
+<rect x="30" y="30" width="580" height="580" fill="#082d57"/>
+<path d="M30 245 L155 160 L225 205 L315 140 L410 200 L490 155 L610 230 V330 H30Z" fill="#a8d7f5"/>
+<path d="M30 280 Q160 240 290 278 T610 268 V370 H30Z" fill="#80bfe9"/>
+<g stroke="#082d57" stroke-width="10" fill="none" stroke-linejoin="round">
+<path d="M320 58 L248 284 M320 58 L392 284 M280 185 H360 M264 232 H376 M248 278 H392 M297 132 L343 185 L273 232 L367 278 M343 132 L297 185 L367 232 L273 278"/>
+<path d="M298 58 H342 M310 43 H330"/>
+</g>
+<path d="M30 290 Q170 275 320 294 T610 290 V370 H30Z" fill="#ffd36a"/>
+<path d="M30 322 Q170 286 320 319 T610 315 V382 Q470 390 320 368 T30 390Z" fill="#f49a17"/>
+<path d="M30 382 Q170 356 320 380 T610 378 V610 H30Z" fill="#082d57"/>
+<text x="320" y="492" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="132" font-weight="800">GTN</text>
+<text x="320" y="535" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="27" font-weight="600">Геолого-технический</text>
+<text x="320" y="570" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="27" font-weight="600">конструктор скважин</text>
+</g></svg>

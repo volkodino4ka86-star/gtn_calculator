@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from copy import deepcopy
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -58,10 +60,17 @@ DEFAULT_BLOCKS = [
         "kind": "table",
         "part": "main",
         "fields": [
-            "well_name", "well_depth", "drilling_start_date", "drilling_method", "rig_type", "well_address",
+            "well_name", "well_depth", "drilling_start_date", "rig_type", "well_address",
             "wellhead_x", "wellhead_y", "coordinate_system",
             "latitude", "longitude", "wellhead_elevation",
         ],
+    },
+    {
+        "id": "gtn_drilling_methods",
+        "title": "Способы бурения",
+        "kind": "table",
+        "part": "main",
+        "fields": ["drilling_method"],
     },
     {
         "id": "gtn_geology",
@@ -109,14 +118,69 @@ def _initial_state():
     st.session_state.setdefault("gtn_builder_mode", "Готовые блоки + свободная сборка")
     st.session_state.setdefault("gtn_builder_page_format", "A4")
     st.session_state.setdefault("gtn_builder_page_orientation", "portrait")
-    # Миграция ранее созданного стандартного блока общих сведений.
+    # Индивидуальные параметры листа для каждого печатного блока.
     for block in st.session_state["gtn_builder_blocks"]:
-        if block.get("id") == "gtn_general":
-            fields = block.setdefault("fields", [])
-            if "drilling_start_date" not in fields:
-                insert_at = fields.index("well_depth") + 1 if "well_depth" in fields else len(fields)
-                fields.insert(insert_at, "drilling_start_date")
-            break
+        block.setdefault("page_format", st.session_state["gtn_builder_page_format"])
+        block.setdefault("page_orientation", st.session_state["gtn_builder_page_orientation"])
+
+    # Миграция сохранённых шаблонов: способ бурения — отдельный блок
+    # сразу после общих сведений, а не поле внутри общей таблицы.
+    blocks = st.session_state["gtn_builder_blocks"]
+    general = next((item for item in blocks if item.get("id") == "gtn_general"), None)
+    if general is not None:
+        fields = general.setdefault("fields", [])
+        if "drilling_start_date" not in fields:
+            insert_at = fields.index("well_depth") + 1 if "well_depth" in fields else len(fields)
+            fields.insert(insert_at, "drilling_start_date")
+        fields[:] = [field for field in fields if field != "drilling_method"]
+
+    method_block = next(
+        (item for item in blocks if item.get("id") == "gtn_drilling_methods"
+         or "drilling_method" in item.get("fields", [])),
+        None,
+    )
+    if method_block is None:
+        method_block = {
+            "id": "gtn_drilling_methods", "title": "Способы бурения",
+            "kind": "table", "part": "main", "fields": ["drilling_method"],
+        }
+        blocks.append(method_block)
+    else:
+        method_block.update({
+            "id": "gtn_drilling_methods", "title": "Способы бурения",
+            "kind": "table", "part": "main", "fields": ["drilling_method"],
+        })
+
+    for item in blocks:
+        if item is not method_block:
+            item["fields"] = [
+                field for field in item.get("fields", [])
+                if field != "drilling_method"
+            ]
+
+    blocks.remove(method_block)
+    insert_at = blocks.index(general) + 1 if general in blocks else 0
+    blocks.insert(insert_at, method_block)
+
+    # Миграция ранее созданных шаблонов: добавить ведомость цементирования
+    # в уже существующий блок расчётных ведомостей.
+    calculations_block = next(
+        (item for item in blocks if item.get("id") == "gtn_calculations"),
+        None,
+    )
+    if calculations_block is not None:
+        calculation_fields = calculations_block.setdefault("fields", [])
+        for field_id in ("casing_mass", "cementing"):
+            if field_id not in calculation_fields:
+                calculation_fields.append(field_id)
+    else:
+        blocks.append({
+            "id": "gtn_calculations",
+            "title": "Расчётные ведомости",
+            "kind": "table",
+            "part": "calculations",
+            "fields": ["casing_mass", "cementing"],
+        })
 
 
 def _field_label(field_id: str) -> str:
@@ -207,22 +271,61 @@ def _resolve_field(field_id: str):
     if field_id == "geology_intervals":
         layers = state.get("geology_layers") or state.get("gtn_geology_layers")
         if isinstance(layers, list):
+            # Use the same Russian rock names as the geology reference catalog.
+            lithology_names = {}
+            reference_path = (
+                Path(__file__).resolve().parents[2]
+                / "data" / "geology" / "lithology.json"
+            )
+            try:
+                with reference_path.open("r", encoding="utf-8") as reference_file:
+                    reference_data = json.load(reference_file)
+                for group in reference_data.get("groups", []):
+                    for rock in group.get("rocks", []):
+                        lithology_names[rock.get("id")] = rock.get("name", rock.get("id"))
+            except (OSError, ValueError, TypeError):
+                # Keep the document usable if the optional reference file is unavailable.
+                lithology_names = {}
+
+            hydro_labels = {
+                "aquifer": "Водоносный",
+                "weak_aquifer": "Слабоводоносный",
+                "sporadic": "Спорадический",
+                "aquitard": "Водоупорный",
+                "relative_aquitard": "Относительный водоупор",
+                "unknown": "Не определено",
+            }
             rows = []
             for index, layer in enumerate(layers, 1):
-                lithology = layer.get("lithology_ids") or []
+                if not isinstance(layer, dict):
+                    continue
+                rock_ids = layer.get("lithology_ids") or []
+                rock_names = [
+                    lithology_names.get(rock_id, str(rock_id))
+                    for rock_id in rock_ids
+                ]
                 description_parts = []
-                if layer.get("stratigraphic_index"):
-                    description_parts.append(str(layer["stratigraphic_index"]))
-                if lithology:
-                    description_parts.append(", ".join(str(item) for item in lithology))
+                if rock_names:
+                    description_parts.append(", ".join(rock_names))
                 if layer.get("notes"):
                     description_parts.append(str(layer["notes"]))
-                if layer.get("water_bearing"):
-                    description_parts.append("Водоносный")
                 description = "; ".join(description_parts) or "Описание не заполнено"
+
+                hydro_role = layer.get("hydrogeological_role")
+                hydro_flag = hydro_labels.get(hydro_role)
+                if not hydro_flag:
+                    hydro_flag = "Водоносный" if layer.get("water_bearing") else "Не определено"
+
+                stratigraphic_index = (
+                    layer.get("stratigraphic_index")
+                    or layer.get("stratigraphy_id")
+                    or "—"
+                )
                 rows.append({
                     "№": index,
+                    "Индекс горизонта": stratigraphic_index,
                     "Интервал, м": f'{layer.get("from_m", "—")}–{layer.get("to_m", "—")}',
+                    "Водоносность": hydro_flag,
                     "Мощность, м": (
                         round(float(layer["to_m"]) - float(layer["from_m"]), 2)
                         if layer.get("from_m") is not None and layer.get("to_m") is not None
@@ -286,30 +389,60 @@ def _resolve_field(field_id: str):
             for index, item in enumerate(filters, 1)
         ] or []
     if field_id == "cementing":
-        casings = state.get("casing_rows", [])
-        cemented = [
-            item for item in casings
-            if item.get("cement_enabled", True) and item.get("from_m") is not None
-        ]
-        return [
-            {
-                "Колонна": item.get("type", "—"),
-                "Интервал колонны, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
-                "Верх цементирования, м": item.get("cement_to", "—"),
-            }
-            for item in cemented
-        ] or []
+        results = state.get("gtn_cement_results", [])
+        rows = []
+        for item in results:
+            casing_name = item.get("col", "—")
+            for section in item.get("sections", []):
+                diameter_outer = float(section.get("outer_diameter_mm") or 0)
+                diameter_inner = float(section.get("inner_diameter_mm") or 0)
+                length = float(section.get("length_m") or 0)
+                volume = (
+                    3.141592653589793 / 4
+                    * (diameter_outer ** 2 - diameter_inner ** 2)
+                    / 1_000_000
+                    * length
+                )
+                rows.append({
+                    "Колонна": casing_name,
+                    "Интервал участка, м": (
+                        f'{section.get("from_m", "—")}–{section.get("to_m", "—")}'
+                    ),
+                    "Длина участка, м": round(length, 2),
+                    "Пространство": (
+                        "Затрубное" if section.get("space_type") == "open_hole"
+                        else "Межтрубное"
+                    ),
+                    "Наружный диаметр, мм": round(diameter_outer, 2),
+                    "Внутренний диаметр, мм": round(diameter_inner, 2),
+                    "Предыдущая колонна": section.get("previous_casing") or "—",
+                    "Диаметр инструмента, мм": (
+                        round(float(section["bit_mm"]), 2)
+                        if section.get("bit_mm") is not None else "—"
+                    ),
+                    "Объём участка, м³": round(volume, 3),
+                })
+            rows.append({
+                "Колонна": casing_name,
+                "Интервал участка, м": (
+                    f'{item.get("from_m", "—")}–{item.get("to_m", "—")}'
+                ),
+                "Длина участка, м": "—",
+                "Пространство": "ИТОГО ПО КОЛОННЕ",
+                "Наружный диаметр, мм": "—",
+                "Внутренний диаметр, мм": "—",
+                "Предыдущая колонна": "—",
+                "Диаметр инструмента, мм": "—",
+                "Объём участка, м³": round(item.get("total_volume_m3", 0), 3),
+            })
+        return rows
     if field_id == "casing_mass":
-        casings = state.get("casing_rows", [])
+        # В печатной ведомости не нужен служебный статус завершённости расчёта.
         return [
-            {
-                "Колонна": item.get("type", "—"),
-                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
-                "Диаметр, мм": item.get("od_mm", "—"),
-                "Погонная масса, кг/м": item.get("weight_kg_m", "—"),
-            }
-            for item in casings
-        ] or []
+            {key: value for key, value in item.items() if key != "Расчёт завершён"}
+            for item in (state.get("gtn_mass_results", []) or [])
+            if isinstance(item, dict)
+        ]
     return "—"
 
 
@@ -491,6 +624,10 @@ def _schedule_print_html(result):
 
 
 def _build_print_document(blocks, page_format, orientation):
+    emblem_path = Path(__file__).resolve().parents[2] / "assets" / "gtn-emblem.svg"
+    emblem_data = base64.b64encode(emblem_path.read_bytes()).decode("ascii")
+    emblem_data_uri = f"data:image/svg+xml;base64,{emblem_data}"
+
     format_label, page_width, page_height = PAGE_FORMATS[page_format]
     if orientation == "landscape":
         page_width, page_height = page_height, page_width
@@ -504,7 +641,14 @@ def _build_print_document(blocks, page_format, orientation):
         part_content = [f"<h1>{escape(part_title)}</h1>"]
         for block in part_blocks:
             title = escape(str(block.get("title", "Раздел")))
-            part_content.append(f"<section class='document-block'><h2>{title}</h2>")
+            block_format = block.get("page_format", page_format)
+            block_orientation = block.get("page_orientation", orientation)
+            part_content.append(
+                f"<section class='document-block' "
+                f"data-page-format='{escape(str(block_format))}' "
+                f"data-page-orientation='{escape(str(block_orientation))}'>"
+                f"<h2>{title}</h2>"
+            )
             kind = block.get("kind", "table")
             if kind == "text":
                 text_value = escape(str(block.get("text") or "Текстовый блок пока не заполнен."))
@@ -576,6 +720,52 @@ def _build_print_document(blocks, page_format, orientation):
                         part_content.append(
                             f"<h3>{escape(str(label))}</h3>{_print_value_html(value)}"
                         )
+                        if field_id == "casing_mass":
+                            part_content.append(
+                                "<div class='calculation-note'>"
+                                "<b>Нормативная и справочная база.</b> Для стальных обсадных труб "
+                                "по соответствующему каталогу используются сортамент, размеры и массы "
+                                "ГОСТ 632-80; для изделий, выбранных по нефтегазовому каталогу, — "
+                                "ГОСТ 31446-2017. Для иных материалов применяются указанные в строке "
+                                "каталог и документ изготовителя. "
+                                "<br><b>Методика.</b> Масса труб: "
+                                "M<sub>тр</sub> = Σ(m<sub>i</sub> · L<sub>i</sub> / L<sub>ном,i</sub>) "
+                                "для изделий с массой по монтажной длине либо "
+                                "M<sub>тр</sub> = q · L для погонной массы. "
+                                "Количество муфт: N<sub>м</sub> = max(N<sub>тр</sub> − 1, 0) "
+                                "для муфтового соединения. Масса муфт: "
+                                "M<sub>м</sub> = N<sub>м</sub> · m<sub>м</sub>. "
+                                "Итог: M<sub>общ</sub> = M<sub>тр</sub> + M<sub>м</sub>. "
+                                "Если нормативная масса муфты не задана, итоговая масса отмечается "
+                                "как незавершённая и не подменяется оценочным значением."
+                                "</div>"
+                            )
+                        elif field_id == "cementing":
+                            part_content.append(
+                                "<div class='calculation-note'>"
+                                "<b>Нормативная основа проектирования.</b> СП 31.13330.2021, "
+                                "раздел 8 (водозаборные скважины); СП 129.13330.2019, "
+                                "п. 8.2.4 (изоляция водоносных горизонтов затрубной и межтрубной "
+                                "цементацией до проектных отметок). Эти документы задают требования "
+                                "к проектному решению и изоляции горизонтов; приведённая ниже формула "
+                                "является геометрической расчётной зависимостью, а не формулой, "
+                                "приписываемой указанным СП. "
+                                "<br><b>Формула объёма участка:</b> "
+                                "V = π/4 · (D<sub>нар</sub><sup>2</sup> − "
+                                "D<sub>вн</sub><sup>2</sup>) · L / 10<sup>6</sup>, "
+                                "где диаметры заданы в мм, длина — в м, объём — в м³. "
+                                "Для открытого ствола D<sub>нар</sub> — диаметр фактического "
+                                "инструмента на участке, D<sub>вн</sub> — наружный диаметр "
+                                "цементируемой колонны. Для межтрубного пространства используются "
+                                "диаметры соответствующих соседних колонн. Общий геометрический "
+                                "объём — сумма объёмов всех участков. "
+                                "<br><b>Ограничения текущей модели:</b> не учитываются кавернозность, "
+                                "дополнительный запас, потери, объём цемента внутри башмачного стакана, "
+                                "плотность и рецептура раствора, продавочная жидкость и гидравлический "
+                                "режим. Это расчёт геометрической вместимости, а не готовая программа "
+                                "цементирования; окончательные параметры задаются проектом и планом работ."
+                                "</div>"
+                            )
                     else:
                         scalar_labels.append(label)
                         scalar_values.append(value)
@@ -593,10 +783,15 @@ def _build_print_document(blocks, page_format, orientation):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Проектная документация — {format_label}</title>
 <style>
-@page {{
-    size: {page_size};
-    margin: 15mm 15mm 18mm 20mm;
-}}
+@page {{ size: {page_size}; margin: 15mm 15mm 18mm 20mm; }}
+@page A4portrait {{ size: 210mm 297mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A4landscape {{ size: 297mm 210mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A3portrait {{ size: 297mm 420mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A3landscape {{ size: 420mm 297mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A2portrait {{ size: 420mm 594mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A2landscape {{ size: 594mm 420mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A1portrait {{ size: 594mm 841mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A1landscape {{ size: 841mm 594mm; margin: 15mm 15mm 18mm 20mm; }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
     font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; }}
@@ -607,8 +802,11 @@ body {{ overflow-x: auto; }}
     margin: 16px auto; padding: 15mm 15mm 18mm 20mm; background: white;
     box-shadow: 0 2px 12px rgba(0,0,0,.14); overflow: hidden; position: relative; }}
 .page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
-.doc-kicker {{ text-align: center; font-size: 8pt; color: #536273; letter-spacing: .04em;
+.doc-kicker {{ display: flex; align-items: center; justify-content: center; gap: 4mm;
+    font-size: 8pt; color: #536273; letter-spacing: .04em;
     border-bottom: 1px solid #8793a0; padding-bottom: 5mm; margin-bottom: 8mm; }}
+.doc-emblem {{ width: 13mm; height: 13mm; object-fit: contain; flex: 0 0 13mm; }}
+.doc-kicker-title {{ text-align: left; line-height: 1.25; }}
 .page-number {{ position: absolute; right: 15mm; bottom: 7mm; color: #536273; font-size: 8pt; }}
 .source-document {{ display: none; }}
 .pagination-warning {{ max-width: 1100px; margin: 8px auto; color: #7a4b00; font-size: 11px; }}
@@ -642,17 +840,21 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
 .schedule-summary th {{ white-space: nowrap; }}
 .schedule-summary td {{ min-width: 22mm; text-align: center; font-weight: 700; }}
 .prose {{ white-space: normal; }}
+.calculation-note {{ margin: 2mm 0 5mm; padding: 3mm 4mm; border-left: 2px solid #718096;
+    background: #f5f7fa; color: #354252; font-size: 8.2pt; line-height: 1.4; }}
+.document-block table {{ font-size: 7.2pt; }}
+.document-block table th, .document-block table td {{ padding: 1.2mm 1.1mm; }}
 .placeholder {{ border: 1px dashed #7b8794; padding: 5mm; color: #536273; }}
 .new-part {{ break-before: page; page-break-before: always; }}
 @media print {{
     html, body {{ background: white; overflow: visible; }}
     .toolbar-note, .pagination-warning {{ display: none; }}
     #pages {{ display: block; }}
-    .sheet {{ width: auto; height: auto; min-height: 0;
+     .sheet {{ width: auto; height: auto; min-height: 0;
         margin: 0; padding: 0; box-shadow: none; overflow: hidden;
         break-after: page; page-break-after: always; }}
     .sheet:last-child {{ break-after: auto; page-break-after: auto; }}
-    .page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
+    .page-content {{ height: calc(var(--page-height) - 33mm); overflow: hidden; }}
     h1, h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
     table {{ page-break-inside: auto; }}
     thead {{ display: table-header-group; }}
@@ -675,20 +877,45 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
     const pages = document.getElementById("pages");
     const warning = document.getElementById("pagination-warning");
     if (!source || !pages) return;
-    const pageHeightMm = {page_height};
-    const pxPerMm = 96 / 25.4;
-    const availableHeight = (pageHeightMm - 33) * pxPerMm;
+    const formats = {{ A4:[210,297], A3:[297,420], A2:[420,594], A1:[594,841] }};
     let pageNumber = 0;
-    let page, content;
-    function newPage() {{
+    let page, content, currentFormat = "{page_format}", currentOrientation = "{orientation}";
+    function dimensions(format, orientation) {{
+        let [w,h] = formats[format] || formats.A4;
+        if (orientation === "landscape") [w,h] = [h,w];
+        return [w,h];
+    }}
+    function newPage(format, orientation) {{
+        currentFormat = format || currentFormat;
+        currentOrientation = orientation || currentOrientation;
+        const [pageWidthMm, pageHeightMm] = dimensions(currentFormat, currentOrientation);
         pageNumber += 1;
         page = document.createElement("section");
         page.className = "sheet";
+        const pageName = currentFormat + currentOrientation;
+        page.dataset.pageFormat = currentFormat;
+        page.dataset.pageOrientation = currentOrientation;
+        page.dataset.pageName = pageName;
+        page.style.setProperty("--page-name", pageName);
+        page.style.setProperty("page", pageName);
+        page.style.setProperty("--page-height", pageHeightMm + "mm");
+        page.style.width = pageWidthMm + "mm";
+        page.style.height = pageHeightMm + "mm";
+        page.style.minHeight = pageHeightMm + "mm";
+        page.style.padding = "15mm 15mm 18mm 20mm";
         const header = document.createElement("div");
         header.className = "doc-kicker";
-        header.textContent = "ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН";
+        const emblem = document.createElement("img");
+        emblem.className = "doc-emblem";
+        emblem.src = "${emblem_data_uri}";
+        emblem.alt = "Эмблема GTN";
+        const headerTitle = document.createElement("span");
+        headerTitle.className = "doc-kicker-title";
+        headerTitle.textContent = "ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН";
+        header.append(emblem, headerTitle);
         content = document.createElement("div");
         content.className = "page-content";
+        content.style.height = "calc(" + pageHeightMm + "mm - 33mm)";
         const number = document.createElement("div");
         number.className = "page-number";
         number.textContent = "Страница " + pageNumber;
@@ -730,7 +957,11 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
             }}
         }});
     }}
-    function addSection(section) {{
+    function addSection(section, partHeading) {{
+        const format = section.dataset.pageFormat || "{page_format}";
+        const orientation = section.dataset.pageOrientation || "{orientation}";
+        newPage(format, orientation);
+        if (partHeading) addSimple(partHeading.cloneNode(true));
         const children = Array.from(section.children);
         let sectionTitle = children.shift();
         let titleCopy = sectionTitle ? sectionTitle.cloneNode(true) : null;
@@ -743,21 +974,17 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
             }}
         }});
     }}
-    newPage();
     Array.from(source.children).forEach((node) => {{
         if (node.classList.contains("doc-kicker")) return;
         if (node.classList.contains("part")) {{
             const partTitle = node.querySelector(":scope > h1");
-            if (partTitle) {{
-                if (content.children.length) newPage();
-                addSimple(partTitle.cloneNode(true));
-            }}
-            Array.from(node.querySelectorAll(":scope > .document-block")).forEach(addSection);
+            const sections = Array.from(node.querySelectorAll(":scope > .document-block"));
+            sections.forEach((section, index) => addSection(section, index === 0 ? partTitle : null));
         }} else {{
             addSimple(node.cloneNode(true));
         }}
     }});
-    if (warning) warning.textContent = "Постраничный предпросмотр · {format_label} · {PAGE_ORIENTATIONS[orientation]} · " + pageNumber + " стр.";
+    if (warning) warning.textContent = "Постраничный предпросмотр · индивидуальные форматы страниц · " + pageNumber + " стр.";
 }})();
 </script>
 </body>
@@ -818,13 +1045,14 @@ def render_gtn_builder():
                 "Общие сведения": (
                     "table",
                     [
-                        "well_name", "well_depth", "drilling_start_date", "drilling_method", "rig_type",
+                        "well_name", "well_depth", "drilling_start_date", "rig_type",
                         "well_address", "wellhead_x", "wellhead_y",
                         "coordinate_system", "latitude", "longitude",
                         "wellhead_elevation",
                     ],
                     "main",
                 ),
+                "Способы бурения": ("table", ["drilling_method"], "main"),
                 "Геологическая характеристика": ("table", ["geology_intervals"], "main"),
                 "Конструкция скважины": ("table", ["casing_summary", "filter_summary"], "main"),
                 "Технологическая карта": ("table", ["operations", "schedule"], "technology"),
@@ -869,6 +1097,22 @@ def render_gtn_builder():
             st.info("Добавьте готовый или собственный раздел, чтобы начать настройку.")
         else:
             block["title"] = st.text_input("Заголовок раздела", value=block["title"], key=f"gtn_title_{block['id']}")
+            st.markdown("**Формат страницы этого раздела**")
+            page_format_col, page_orientation_col = st.columns(2)
+            with page_format_col:
+                block["page_format"] = st.selectbox(
+                    "Формат листа", list(PAGE_FORMATS),
+                    format_func=lambda key: PAGE_FORMATS[key][0],
+                    index=list(PAGE_FORMATS).index(block.get("page_format", "A4")),
+                    key=f"gtn_page_format_{block['id']}",
+                )
+            with page_orientation_col:
+                block["page_orientation"] = st.selectbox(
+                    "Ориентация", list(PAGE_ORIENTATIONS),
+                    format_func=lambda key: PAGE_ORIENTATIONS[key],
+                    index=list(PAGE_ORIENTATIONS).index(block.get("page_orientation", "portrait")),
+                    key=f"gtn_page_orientation_{block['id']}",
+                )
             part_labels = list(PARTS.values())
             block["part"] = list(PARTS)[part_labels.index(st.selectbox("Часть документа", part_labels, index=list(PARTS).index(block["part"]), key=f"gtn_part_{block['id']}"))]
             kind_labels = {"table": "Таблица", "text": "Текст", "graphic": "Графическая схема"}
@@ -961,7 +1205,7 @@ def render_gtn_builder():
 
     
     st.divider()
-    st.subheader("Параметры печатного документа")
+    st.subheader("Формат по умолчанию для новых разделов")
     format_col, orientation_col, size_col = st.columns([1, 1, 2])
     with format_col:
         selected_format = st.selectbox(
@@ -969,7 +1213,7 @@ def render_gtn_builder():
             list(PAGE_FORMATS),
             format_func=lambda key: PAGE_FORMATS[key][0],
             key="gtn_builder_page_format",
-            help="Формат применяется ко всему документу. Для разных частей документа индивидуальные форматы можно будет задать отдельно.",
+            help="Начальный формат для новых и ранее не настроенных разделов. Для каждого раздела можно выбрать собственный размер и ориентацию.",
         )
     with orientation_col:
         selected_orientation = st.selectbox(
@@ -991,8 +1235,9 @@ def render_gtn_builder():
         selected_orientation,
     )
     st.caption(
-        "Предпросмотр формируется из того же HTML-макета, который можно открыть отдельно и отправить на печать. "
-        "Разделы начинаются с новой страницы; длинные таблицы могут продолжаться на следующих листах."
+        "Каждый раздел начинается с новой страницы в выбранном для него формате. "
+        "Если содержимое не помещается, продолжение занимает дополнительные страницы того же формата. "
+        "При печати браузер должен поддерживать смешанные размеры листов (A4–A1)."
     )
     components.html(print_html, height=850, scrolling=True)
     st.download_button(
