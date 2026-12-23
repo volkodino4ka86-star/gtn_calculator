@@ -852,7 +852,7 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
     #pages {{ display: block; }}
     .sheet {{ width: auto; height: auto; min-height: 0;
         margin: 0; padding: 0; box-shadow: none; overflow: hidden;
-        break-after: page; page-break-after: always; }}
+        break-after: page; page-break-after: always; page: var(--page-name); }}
     .sheet:last-child {{ break-after: auto; page-break-after: auto; }}
     .page-content {{ height: calc(var(--page-height) - 33mm); overflow: hidden; }}
     h1, h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
@@ -1204,7 +1204,7 @@ def render_gtn_builder():
 
     
     st.divider()
-    st.subheader("Параметры печатного документа")
+    st.subheader("Формат по умолчанию для новых разделов")
     format_col, orientation_col, size_col = st.columns([1, 1, 2])
     with format_col:
         selected_format = st.selectbox(
@@ -1234,8 +1234,9 @@ def render_gtn_builder():
         selected_orientation,
     )
     st.caption(
-        "Предпросмотр формируется из того же HTML-макета, который можно открыть отдельно и отправить на печать. "
-        "Разделы начинаются с новой страницы; длинные таблицы могут продолжаться на следующих листах."
+        "Каждый раздел начинается с новой страницы в выбранном для него формате. "
+        "Если содержимое не помещается, продолжение занимает дополнительные страницы того же формата. "
+        "При печати браузер должен поддерживать смешанные размеры листов (A4–A1)."
     )
     components.html(print_html, height=850, scrolling=True)
     st.download_button(
