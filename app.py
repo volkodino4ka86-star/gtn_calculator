@@ -82,7 +82,7 @@ st.set_page_config(
 # Фирменная шапка приложения GTN.
 st.image(
     str(BASE_DIR / "assets" / "gtn-logo-horizontal.svg"),
-    width=620,
+    width=540,
 )
 st.caption(
     "Расчёт конструкции, технологических операций, "
