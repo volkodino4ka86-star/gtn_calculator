@@ -158,6 +158,26 @@ def _initial_state():
     insert_at = blocks.index(general) + 1 if general in blocks else 0
     blocks.insert(insert_at, method_block)
 
+    # Миграция ранее созданных шаблонов: добавить ведомость цементирования
+    # в уже существующий блок расчётных ведомостей.
+    calculations_block = next(
+        (item for item in blocks if item.get("id") == "gtn_calculations"),
+        None,
+    )
+    if calculations_block is not None:
+        calculation_fields = calculations_block.setdefault("fields", [])
+        for field_id in ("casing_mass", "cementing"):
+            if field_id not in calculation_fields:
+                calculation_fields.append(field_id)
+    else:
+        blocks.append({
+            "id": "gtn_calculations",
+            "title": "Расчётные ведомости",
+            "kind": "table",
+            "part": "calculations",
+            "fields": ["casing_mass", "cementing"],
+        })
+
 
 def _field_label(field_id: str) -> str:
     return FIELD_CATALOG.get(field_id, (field_id, "Пользовательское поле"))[0]
@@ -413,7 +433,12 @@ def _resolve_field(field_id: str):
             })
         return rows
     if field_id == "casing_mass":
-        return state.get("gtn_mass_results", []) or []
+        # В печатной ведомости не нужен служебный статус завершённости расчёта.
+        return [
+            {key: value for key, value in item.items() if key != "Расчёт завершён"}
+            for item in (state.get("gtn_mass_results", []) or [])
+            if isinstance(item, dict)
+        ]
     return "—"
 
 
