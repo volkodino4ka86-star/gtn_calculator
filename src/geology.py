@@ -1684,14 +1684,14 @@ class GeologyLayer:
         water_bearing="unknown",
         fracture=None,
         cavernosity=None,
-        cavernosity_known=None,
         complications=None,
         notes=None,
         source=None,
         hydrogeological_role="unknown",
         lithology_conditions=None,
         lithology_composition=None,
-        stratigraphic_index=None
+        stratigraphic_index=None,
+        cavernosity_known=None
     ):
 
         self.id = str(layer_id)
