@@ -118,6 +118,10 @@ def _initial_state():
     st.session_state.setdefault("gtn_builder_mode", "Готовые блоки + свободная сборка")
     st.session_state.setdefault("gtn_builder_page_format", "A4")
     st.session_state.setdefault("gtn_builder_page_orientation", "portrait")
+    # Индивидуальные параметры листа для каждого печатного блока.
+    for block in st.session_state["gtn_builder_blocks"]:
+        block.setdefault("page_format", st.session_state["gtn_builder_page_format"])
+        block.setdefault("page_orientation", st.session_state["gtn_builder_page_orientation"])
 
     # Миграция сохранённых шаблонов: способ бурения — отдельный блок
     # сразу после общих сведений, а не поле внутри общей таблицы.
@@ -637,7 +641,14 @@ def _build_print_document(blocks, page_format, orientation):
         part_content = [f"<h1>{escape(part_title)}</h1>"]
         for block in part_blocks:
             title = escape(str(block.get("title", "Раздел")))
-            part_content.append(f"<section class='document-block'><h2>{title}</h2>")
+            block_format = block.get("page_format", page_format)
+            block_orientation = block.get("page_orientation", orientation)
+            part_content.append(
+                f"<section class='document-block' "
+                f"data-page-format='{escape(str(block_format))}' "
+                f"data-page-orientation='{escape(str(block_orientation))}'>"
+                f"<h2>{title}</h2>"
+            )
             kind = block.get("kind", "table")
             if kind == "text":
                 text_value = escape(str(block.get("text") or "Текстовый блок пока не заполнен."))
@@ -772,10 +783,15 @@ def _build_print_document(blocks, page_format, orientation):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Проектная документация — {format_label}</title>
 <style>
-@page {{
-    size: {page_size};
-    margin: 15mm 15mm 18mm 20mm;
-}}
+@page {{ size: {page_size}; margin: 15mm 15mm 18mm 20mm; }}
+@page A4portrait {{ size: 210mm 297mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A4landscape {{ size: 297mm 210mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A3portrait {{ size: 297mm 420mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A3landscape {{ size: 420mm 297mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A2portrait {{ size: 420mm 594mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A2landscape {{ size: 594mm 420mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A1portrait {{ size: 594mm 841mm; margin: 15mm 15mm 18mm 20mm; }}
+@page A1landscape {{ size: 841mm 594mm; margin: 15mm 15mm 18mm 20mm; }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; background: #e9edf2; color: #17212b;
     font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; }}
@@ -838,7 +854,7 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
         margin: 0; padding: 0; box-shadow: none; overflow: hidden;
         break-after: page; page-break-after: always; }}
     .sheet:last-child {{ break-after: auto; page-break-after: auto; }}
-    .page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
+    .page-content {{ height: calc(var(--page-height) - 33mm); overflow: hidden; }}
     h1, h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
     table {{ page-break-inside: auto; }}
     thead {{ display: table-header-group; }}
@@ -861,15 +877,31 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
     const pages = document.getElementById("pages");
     const warning = document.getElementById("pagination-warning");
     if (!source || !pages) return;
-    const pageHeightMm = {page_height};
-    const pxPerMm = 96 / 25.4;
-    const availableHeight = (pageHeightMm - 33) * pxPerMm;
+    const formats = {{ A4:[210,297], A3:[297,420], A2:[420,594], A1:[594,841] }};
     let pageNumber = 0;
-    let page, content;
-    function newPage() {{
+    let page, content, currentFormat = "{page_format}", currentOrientation = "{orientation}";
+    function dimensions(format, orientation) {{
+        let [w,h] = formats[format] || formats.A4;
+        if (orientation === "landscape") [w,h] = [h,w];
+        return [w,h];
+    }}
+    function newPage(format, orientation) {{
+        currentFormat = format || currentFormat;
+        currentOrientation = orientation || currentOrientation;
+        const [pageWidthMm, pageHeightMm] = dimensions(currentFormat, currentOrientation);
         pageNumber += 1;
         page = document.createElement("section");
         page.className = "sheet";
+        const pageName = currentFormat + currentOrientation;
+        page.dataset.pageFormat = currentFormat;
+        page.dataset.pageOrientation = currentOrientation;
+        page.dataset.pageName = pageName;
+        page.style.setProperty("--page-name", pageName);
+        page.style.setProperty("--page-height", pageHeightMm + "mm");
+        page.style.width = pageWidthMm + "mm";
+        page.style.height = pageHeightMm + "mm";
+        page.style.minHeight = pageHeightMm + "mm";
+        page.style.padding = "15mm 15mm 18mm 20mm";
         const header = document.createElement("div");
         header.className = "doc-kicker";
         const emblem = document.createElement("img");
@@ -882,6 +914,7 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
         header.append(emblem, headerTitle);
         content = document.createElement("div");
         content.className = "page-content";
+        content.style.height = "calc(" + pageHeightMm + "mm - 33mm)";
         const number = document.createElement("div");
         number.className = "page-number";
         number.textContent = "Страница " + pageNumber;
@@ -923,7 +956,11 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
             }}
         }});
     }}
-    function addSection(section) {{
+    function addSection(section, partHeading) {{
+        const format = section.dataset.pageFormat || "{page_format}";
+        const orientation = section.dataset.pageOrientation || "{orientation}";
+        newPage(format, orientation);
+        if (partHeading) addSimple(partHeading.cloneNode(true));
         const children = Array.from(section.children);
         let sectionTitle = children.shift();
         let titleCopy = sectionTitle ? sectionTitle.cloneNode(true) : null;
@@ -936,21 +973,17 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
             }}
         }});
     }}
-    newPage();
     Array.from(source.children).forEach((node) => {{
         if (node.classList.contains("doc-kicker")) return;
         if (node.classList.contains("part")) {{
             const partTitle = node.querySelector(":scope > h1");
-            if (partTitle) {{
-                if (content.children.length) newPage();
-                addSimple(partTitle.cloneNode(true));
-            }}
-            Array.from(node.querySelectorAll(":scope > .document-block")).forEach(addSection);
+            const sections = Array.from(node.querySelectorAll(":scope > .document-block"));
+            sections.forEach((section, index) => addSection(section, index === 0 ? partTitle : null));
         }} else {{
             addSimple(node.cloneNode(true));
         }}
     }});
-    if (warning) warning.textContent = "Постраничный предпросмотр · {format_label} · {PAGE_ORIENTATIONS[orientation]} · " + pageNumber + " стр.";
+    if (warning) warning.textContent = "Постраничный предпросмотр · индивидуальные форматы страниц · " + pageNumber + " стр.";
 }})();
 </script>
 </body>
@@ -1063,6 +1096,22 @@ def render_gtn_builder():
             st.info("Добавьте готовый или собственный раздел, чтобы начать настройку.")
         else:
             block["title"] = st.text_input("Заголовок раздела", value=block["title"], key=f"gtn_title_{block['id']}")
+            st.markdown("**Формат страницы этого раздела**")
+            page_format_col, page_orientation_col = st.columns(2)
+            with page_format_col:
+                block["page_format"] = st.selectbox(
+                    "Формат листа", list(PAGE_FORMATS),
+                    format_func=lambda key: PAGE_FORMATS[key][0],
+                    index=list(PAGE_FORMATS).index(block.get("page_format", "A4")),
+                    key=f"gtn_page_format_{block['id']}",
+                )
+            with page_orientation_col:
+                block["page_orientation"] = st.selectbox(
+                    "Ориентация", list(PAGE_ORIENTATIONS),
+                    format_func=lambda key: PAGE_ORIENTATIONS[key],
+                    index=list(PAGE_ORIENTATIONS).index(block.get("page_orientation", "portrait")),
+                    key=f"gtn_page_orientation_{block['id']}",
+                )
             part_labels = list(PARTS.values())
             block["part"] = list(PARTS)[part_labels.index(st.selectbox("Часть документа", part_labels, index=list(PARTS).index(block["part"]), key=f"gtn_part_{block['id']}"))]
             kind_labels = {"table": "Таблица", "text": "Текст", "graphic": "Графическая схема"}
