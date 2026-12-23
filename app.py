@@ -1064,7 +1064,7 @@ st.markdown("""
 /* Карточки с рамкой (геологические слои и вложенные карточки).
    В Streamlit фон задаём внешней оболочке и её непосредственному содержимому. */
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: color-mix(in srgb, var(--secondary-background-color) 90%, var(--text-color) 10%) !important;
+    background-color: rgba(255, 0, 0, 0.38) !important;
     border: 1px solid color-mix(in srgb, var(--text-color) 20%, transparent) !important;
     border-radius: 12px !important;
 }
@@ -1077,7 +1077,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div > div[data-testid="stVerti
 /* Раскрывающиеся карточки: отдельная заливка заголовка и всей области содержимого.
    Не оставляем дочерним контейнерам принудительную прозрачность. */
 div[data-testid="stExpander"] {
-    background-color: color-mix(in srgb, var(--secondary-background-color) 88%, var(--text-color) 12%) !important;
+    background-color: rgba(255, 0, 0, 0.38) !important;
     border: 1px solid color-mix(in srgb, var(--text-color) 22%, transparent) !important;
     border-radius: 12px !important;
     overflow: hidden !important;
@@ -1087,11 +1087,11 @@ div[data-testid="stExpander"] > details[open] {
     background-color: color-mix(in srgb, var(--secondary-background-color) 88%, var(--text-color) 12%) !important;
 }
 div[data-testid="stExpander"] > details > summary {
-    background-color: color-mix(in srgb, var(--secondary-background-color) 82%, var(--text-color) 18%) !important;
+    background-color: rgba(255, 0, 0, 0.58) !important;
     border-radius: 10px 10px 0 0 !important;
 }
 div[data-testid="stExpander"] > details > summary:hover {
-    background-color: color-mix(in srgb, var(--secondary-background-color) 76%, var(--text-color) 24%) !important;
+    background-color: rgba(255, 0, 0, 0.72) !important;
 }
 div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
     background-color: color-mix(in srgb, var(--secondary-background-color) 88%, var(--text-color) 12%) !important;
