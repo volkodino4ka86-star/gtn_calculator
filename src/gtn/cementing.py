@@ -87,7 +87,14 @@ def calculate_adjusted_cement_volumes(cement_results, geology_layers, adjustment
                         if layer.get("id") is not None:
                             used_layer_ids.add(str(layer.get("id")))
                         raw_cavernosity = layer.get("cavernosity")
-                        if raw_cavernosity is None:
+                        legacy_cavernosity_known = (
+                            raw_cavernosity is not None
+                            and float(raw_cavernosity) > 1.0
+                        )
+                        cavernosity_known = layer.get(
+                            "cavernosity_known", legacy_cavernosity_known
+                        )
+                        if not cavernosity_known or raw_cavernosity is None:
                             warnings.append(
                                 f'{part_from:g}–{part_to:g} м: не задан коэффициент кавернозности слоя {layer.get("id", "")}. Принято 1,00.'
                             )
