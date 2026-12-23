@@ -59,9 +59,9 @@ DEFAULT_BLOCKS = [
         "kind": "table",
         "part": "main",
         "fields": [
-            "well_name", "well_depth", "drilling_start_date", "drilling_method", "rig_type", "well_address",
+            "well_name", "well_depth", "drilling_start_date", "rig_type", "well_address",
             "wellhead_x", "wellhead_y", "coordinate_system",
-            "latitude", "longitude", "wellhead_elevation",
+            "latitude", "longitude", "wellhead_elevation", "drilling_method",
         ],
     },
     {
@@ -262,7 +262,7 @@ def _resolve_field(field_id: str):
                     "№": index,
                     "Индекс горизонта": stratigraphic_index,
                     "Интервал, м": f'{layer.get("from_m", "—")}–{layer.get("to_m", "—")}',
-                    "Гидрогеологический флаг": hydro_flag,
+                    "Водоносность": hydro_flag,
                     "Мощность, м": (
                         round(float(layer["to_m"]) - float(layer["from_m"]), 2)
                         if layer.get("from_m") is not None and layer.get("to_m") is not None
@@ -858,10 +858,10 @@ def render_gtn_builder():
                 "Общие сведения": (
                     "table",
                     [
-                        "well_name", "well_depth", "drilling_start_date", "drilling_method", "rig_type",
+                        "well_name", "well_depth", "drilling_start_date", "rig_type",
                         "well_address", "wellhead_x", "wellhead_y",
                         "coordinate_system", "latitude", "longitude",
-                        "wellhead_elevation",
+                        "wellhead_elevation", "drilling_method",
                     ],
                     "main",
                 ),
