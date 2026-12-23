@@ -199,6 +199,7 @@ PROJECT_STATE_KEYS = {
     "drilling_intervals", "next_drilling_id",
     "well_filters", "next_filter_id",
     "gtn_user_operations", "gtn_next_operation_id", "gtn_schedule_result",
+    "gtn_cement_adjustments",
     "gtn_builder_blocks", "gtn_builder_selected_part",
     "gtn_builder_selected_block", "gtn_builder_mode",
     "gtn_builder_page_format", "gtn_builder_page_orientation",
@@ -259,6 +260,7 @@ def _project_state_snapshot():
         ("well_filters", []),
         ("gtn_user_operations", []),
         ("gtn_next_operation_id", 1),
+        ("gtn_cement_adjustments", {}),
     ):
         state_data.setdefault(key, default)
 
@@ -326,6 +328,7 @@ def _apply_project_data(project_data):
             ("well_filters", []),
             ("gtn_user_operations", []),
             ("gtn_next_operation_id", 1),
+            ("gtn_cement_adjustments", {}),
         ):
             st.session_state.setdefault(key, default)
 
@@ -6457,14 +6460,26 @@ if st.session_state["gtn_active_section"] == "geology":
                         key=f"geo_fracture_{layer_id}"
                     )
 
-                    cavernosity = st.number_input(
-                        "Коэффициент кавернозности",
-                        min_value=1.0,
-                        max_value=3.0,
-                        value=float(layer.get("cavernosity") or 1.0),
-                        step=0.05,
-                        key=f"geo_cavernosity_{layer_id}"
+                    cavernosity_known = st.checkbox(
+                        "Известен коэффициент кавернозности",
+                        value=layer.get("cavernosity") is not None,
+                        key=f"geo_cavernosity_known_{layer_id}"
                     )
+                    if cavernosity_known:
+                        cavernosity = st.number_input(
+                            "Коэффициент кавернозности",
+                            min_value=1.0,
+                            max_value=3.0,
+                            value=float(layer.get("cavernosity") or 1.0),
+                            step=0.05,
+                            key=f"geo_cavernosity_{layer_id}"
+                        )
+                    else:
+                        cavernosity = None
+                        st.caption(
+                            "Коэффициент не задан. В расчёте цементирования "
+                            "для этого слоя будет принято 1,00 с предупреждением."
+                        )
 
                     # -----------------------------------------
                     # Осложнения и примечания
