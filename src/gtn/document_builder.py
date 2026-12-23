@@ -365,30 +365,55 @@ def _resolve_field(field_id: str):
             for index, item in enumerate(filters, 1)
         ] or []
     if field_id == "cementing":
-        casings = state.get("casing_rows", [])
-        cemented = [
-            item for item in casings
-            if item.get("cement_enabled", True) and item.get("from_m") is not None
-        ]
-        return [
-            {
-                "Колонна": item.get("type", "—"),
-                "Интервал колонны, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
-                "Верх цементирования, м": item.get("cement_to", "—"),
-            }
-            for item in cemented
-        ] or []
+        results = state.get("gtn_cement_results", [])
+        rows = []
+        for item in results:
+            casing_name = item.get("col", "—")
+            for section in item.get("sections", []):
+                diameter_outer = float(section.get("outer_diameter_mm") or 0)
+                diameter_inner = float(section.get("inner_diameter_mm") or 0)
+                length = float(section.get("length_m") or 0)
+                volume = (
+                    3.141592653589793 / 4
+                    * (diameter_outer ** 2 - diameter_inner ** 2)
+                    / 1_000_000
+                    * length
+                )
+                rows.append({
+                    "Колонна": casing_name,
+                    "Интервал участка, м": (
+                        f'{section.get("from_m", "—")}–{section.get("to_m", "—")}'
+                    ),
+                    "Длина участка, м": round(length, 2),
+                    "Пространство": (
+                        "Затрубное" if section.get("space_type") == "open_hole"
+                        else "Межтрубное"
+                    ),
+                    "Наружный диаметр, мм": round(diameter_outer, 2),
+                    "Внутренний диаметр, мм": round(diameter_inner, 2),
+                    "Предыдущая колонна": section.get("previous_casing") or "—",
+                    "Диаметр инструмента, мм": (
+                        round(float(section["bit_mm"]), 2)
+                        if section.get("bit_mm") is not None else "—"
+                    ),
+                    "Объём участка, м³": round(volume, 3),
+                })
+            rows.append({
+                "Колонна": casing_name,
+                "Интервал участка, м": (
+                    f'{item.get("from_m", "—")}–{item.get("to_m", "—")}'
+                ),
+                "Длина участка, м": "—",
+                "Пространство": "ИТОГО ПО КОЛОННЕ",
+                "Наружный диаметр, мм": "—",
+                "Внутренний диаметр, мм": "—",
+                "Предыдущая колонна": "—",
+                "Диаметр инструмента, мм": "—",
+                "Объём участка, м³": round(item.get("total_volume_m3", 0), 3),
+            })
+        return rows
     if field_id == "casing_mass":
-        casings = state.get("casing_rows", [])
-        return [
-            {
-                "Колонна": item.get("type", "—"),
-                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
-                "Диаметр, мм": item.get("od_mm", "—"),
-                "Погонная масса, кг/м": item.get("weight_kg_m", "—"),
-            }
-            for item in casings
-        ] or []
+        return state.get("gtn_mass_results", []) or []
     return "—"
 
 
@@ -659,6 +684,52 @@ def _build_print_document(blocks, page_format, orientation):
                         part_content.append(
                             f"<h3>{escape(str(label))}</h3>{_print_value_html(value)}"
                         )
+                        if field_id == "casing_mass":
+                            part_content.append(
+                                "<div class='calculation-note'>"
+                                "<b>Нормативная и справочная база.</b> Для стальных обсадных труб "
+                                "по соответствующему каталогу используются сортамент, размеры и массы "
+                                "ГОСТ 632-80; для изделий, выбранных по нефтегазовому каталогу, — "
+                                "ГОСТ 31446-2017. Для иных материалов применяются указанные в строке "
+                                "каталог и документ изготовителя. "
+                                "<br><b>Методика.</b> Масса труб: "
+                                "M<sub>тр</sub> = Σ(m<sub>i</sub> · L<sub>i</sub> / L<sub>ном,i</sub>) "
+                                "для изделий с массой по монтажной длине либо "
+                                "M<sub>тр</sub> = q · L для погонной массы. "
+                                "Количество муфт: N<sub>м</sub> = max(N<sub>тр</sub> − 1, 0) "
+                                "для муфтового соединения. Масса муфт: "
+                                "M<sub>м</sub> = N<sub>м</sub> · m<sub>м</sub>. "
+                                "Итог: M<sub>общ</sub> = M<sub>тр</sub> + M<sub>м</sub>. "
+                                "Если нормативная масса муфты не задана, итоговая масса отмечается "
+                                "как незавершённая и не подменяется оценочным значением."
+                                "</div>"
+                            )
+                        elif field_id == "cementing":
+                            part_content.append(
+                                "<div class='calculation-note'>"
+                                "<b>Нормативная основа проектирования.</b> СП 31.13330.2021, "
+                                "раздел 8 (водозаборные скважины); СП 129.13330.2019, "
+                                "п. 8.2.4 (изоляция водоносных горизонтов затрубной и межтрубной "
+                                "цементацией до проектных отметок). Эти документы задают требования "
+                                "к проектному решению и изоляции горизонтов; приведённая ниже формула "
+                                "является геометрической расчётной зависимостью, а не формулой, "
+                                "приписываемой указанным СП. "
+                                "<br><b>Формула объёма участка:</b> "
+                                "V = π/4 · (D<sub>нар</sub><sup>2</sup> − "
+                                "D<sub>вн</sub><sup>2</sup>) · L / 10<sup>6</sup>, "
+                                "где диаметры заданы в мм, длина — в м, объём — в м³. "
+                                "Для открытого ствола D<sub>нар</sub> — диаметр фактического "
+                                "инструмента на участке, D<sub>вн</sub> — наружный диаметр "
+                                "цементируемой колонны. Для межтрубного пространства используются "
+                                "диаметры соответствующих соседних колонн. Общий геометрический "
+                                "объём — сумма объёмов всех участков. "
+                                "<br><b>Ограничения текущей модели:</b> не учитываются кавернозность, "
+                                "дополнительный запас, потери, объём цемента внутри башмачного стакана, "
+                                "плотность и рецептура раствора, продавочная жидкость и гидравлический "
+                                "режим. Это расчёт геометрической вместимости, а не готовая программа "
+                                "цементирования; окончательные параметры задаются проектом и планом работ."
+                                "</div>"
+                            )
                     else:
                         scalar_labels.append(label)
                         scalar_values.append(value)
@@ -728,6 +799,10 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
 .schedule-summary th {{ white-space: nowrap; }}
 .schedule-summary td {{ min-width: 22mm; text-align: center; font-weight: 700; }}
 .prose {{ white-space: normal; }}
+.calculation-note {{ margin: 2mm 0 5mm; padding: 3mm 4mm; border-left: 2px solid #718096;
+    background: #f5f7fa; color: #354252; font-size: 8.2pt; line-height: 1.4; }}
+.document-block table {{ font-size: 7.2pt; }}
+.document-block table th, .document-block table td {{ padding: 1.2mm 1.1mm; }}
 .placeholder {{ border: 1px dashed #7b8794; padding: 5mm; color: #536273; }}
 .new-part {{ break-before: page; page-break-before: always; }}
 @media print {{
