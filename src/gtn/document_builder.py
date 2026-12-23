@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -207,22 +208,61 @@ def _resolve_field(field_id: str):
     if field_id == "geology_intervals":
         layers = state.get("geology_layers") or state.get("gtn_geology_layers")
         if isinstance(layers, list):
+            # Use the same Russian rock names as the geology reference catalog.
+            lithology_names = {}
+            reference_path = (
+                Path(__file__).resolve().parents[2]
+                / "data" / "geology" / "lithology.json"
+            )
+            try:
+                with reference_path.open("r", encoding="utf-8") as reference_file:
+                    reference_data = json.load(reference_file)
+                for group in reference_data.get("groups", []):
+                    for rock in group.get("rocks", []):
+                        lithology_names[rock.get("id")] = rock.get("name", rock.get("id"))
+            except (OSError, ValueError, TypeError):
+                # Keep the document usable if the optional reference file is unavailable.
+                lithology_names = {}
+
+            hydro_labels = {
+                "aquifer": "Водоносный",
+                "weak_aquifer": "Слабоводоносный",
+                "sporadic": "Спорадический",
+                "aquitard": "Водоупорный",
+                "relative_aquitard": "Относительный водоупор",
+                "unknown": "Не определено",
+            }
             rows = []
             for index, layer in enumerate(layers, 1):
-                lithology = layer.get("lithology_ids") or []
+                if not isinstance(layer, dict):
+                    continue
+                rock_ids = layer.get("lithology_ids") or []
+                rock_names = [
+                    lithology_names.get(rock_id, str(rock_id))
+                    for rock_id in rock_ids
+                ]
                 description_parts = []
-                if layer.get("stratigraphic_index"):
-                    description_parts.append(str(layer["stratigraphic_index"]))
-                if lithology:
-                    description_parts.append(", ".join(str(item) for item in lithology))
+                if rock_names:
+                    description_parts.append(", ".join(rock_names))
                 if layer.get("notes"):
                     description_parts.append(str(layer["notes"]))
-                if layer.get("water_bearing"):
-                    description_parts.append("Водоносный")
                 description = "; ".join(description_parts) or "Описание не заполнено"
+
+                hydro_role = layer.get("hydrogeological_role")
+                hydro_flag = hydro_labels.get(hydro_role)
+                if not hydro_flag:
+                    hydro_flag = "Водоносный" if layer.get("water_bearing") else "Не определено"
+
+                stratigraphic_index = (
+                    layer.get("stratigraphic_index")
+                    or layer.get("stratigraphy_id")
+                    or "—"
+                )
                 rows.append({
                     "№": index,
+                    "Индекс горизонта": stratigraphic_index,
                     "Интервал, м": f'{layer.get("from_m", "—")}–{layer.get("to_m", "—")}',
+                    "Гидрогеологический флаг": hydro_flag,
                     "Мощность, м": (
                         round(float(layer["to_m"]) - float(layer["from_m"]), 2)
                         if layer.get("from_m") is not None and layer.get("to_m") is not None
