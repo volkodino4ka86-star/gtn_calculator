@@ -2452,6 +2452,12 @@ def import_geology_csv(
                         if row.get("cavernosity")
                         else None
                     ),
+                    "cavernosity_known": (
+                        str(row.get("cavernosity_known")).strip().lower()
+                        in {"1", "true", "yes", "да"}
+                        if row.get("cavernosity_known") not in (None, "")
+                        else None
+                    ),
 
                     "complications": parse_json_field(
                         row.get("complications"),
@@ -2527,6 +2533,7 @@ def export_geology_csv(
         "hydrogeological_role",
         "fracture",
         "cavernosity",
+        "cavernosity_known",
         "complications",
         "notes",
         "source"
@@ -2611,6 +2618,7 @@ def export_geology_csv(
                         if layer.cavernosity is not None
                         else ""
                     ),
+                    "cavernosity_known": layer.cavernosity_known,
 
                     "complications": json_value(
                         layer.complications
