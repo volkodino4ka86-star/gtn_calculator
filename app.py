@@ -82,11 +82,13 @@ st.set_page_config(
 # Фирменная шапка приложения GTN.
 st.image(
     str(BASE_DIR / "assets" / "gtn-logo-horizontal.svg"),
-    width=540,
+    width=460,
 )
-st.caption(
-    "Расчёт конструкции, технологических операций, "
-    "геологического разреза и цементации"
+st.markdown(
+    '<p style="color:#c1ccda; font-size:0.92rem; margin-top:-0.35rem; '
+    'margin-bottom:1.4rem;">Расчёт конструкции, технологических операций, '
+    'геологического разреза и цементации</p>',
+    unsafe_allow_html=True,
 )
 
 # -------------------------------------------------
