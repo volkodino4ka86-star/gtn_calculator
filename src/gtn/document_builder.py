@@ -850,9 +850,9 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
     html, body {{ background: white; overflow: visible; }}
     .toolbar-note, .pagination-warning {{ display: none; }}
     #pages {{ display: block; }}
-    .sheet {{ width: auto; height: auto; min-height: 0;
+     .sheet {{ width: auto; height: auto; min-height: 0;
         margin: 0; padding: 0; box-shadow: none; overflow: hidden;
-        break-after: page; page-break-after: always; page: var(--page-name); }}
+        break-after: page; page-break-after: always; }}
     .sheet:last-child {{ break-after: auto; page-break-after: auto; }}
     .page-content {{ height: calc(var(--page-height) - 33mm); overflow: hidden; }}
     h1, h2, h3 {{ break-after: avoid-page; page-break-after: avoid; }}
@@ -897,6 +897,7 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
         page.dataset.pageOrientation = currentOrientation;
         page.dataset.pageName = pageName;
         page.style.setProperty("--page-name", pageName);
+        page.style.setProperty("page", pageName);
         page.style.setProperty("--page-height", pageHeightMm + "mm");
         page.style.width = pageWidthMm + "mm";
         page.style.height = pageHeightMm + "mm";
@@ -1212,7 +1213,7 @@ def render_gtn_builder():
             list(PAGE_FORMATS),
             format_func=lambda key: PAGE_FORMATS[key][0],
             key="gtn_builder_page_format",
-            help="Формат применяется ко всему документу. Для разных частей документа индивидуальные форматы можно будет задать отдельно.",
+            help="Начальный формат для новых и ранее не настроенных разделов. Для каждого раздела можно выбрать собственный размер и ориентацию.",
         )
     with orientation_col:
         selected_orientation = st.selectbox(
