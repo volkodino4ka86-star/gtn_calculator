@@ -736,9 +736,7 @@ st.header("1. Исходные данные скважины")
 # Исходные параметры скважины
 # -------------------------------------------------
 
-col1, col2 = st.columns(2)
-
-with col1:
+with st.container():
 
     blank_new_project_inputs = st.session_state.get(
         "_new_project_blank_inputs", False
@@ -4245,7 +4243,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
             st.warning(
                 "На некоторых участках без обсадки отсутствуют "
-                "однозначные данные о диаметре долота."
+                "однозначные данные о диаметре инструмента."
             )
 
         # -------------------------------------------------
@@ -4616,7 +4614,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 else:
 
                     # В открытом стволе фильтр
-                    # отображается по диаметру соответствующего долота
+                    # отображается по диаметру соответствующего инструмента
                     if not is_sump and not is_open_hole_filter:
                         continue
 
