@@ -7633,33 +7633,53 @@ if st.session_state["gtn_active_section"] == "geology":
 
 
         # Таблица интервалов
-        st.markdown("#### Сводная таблица геологических слоёв")
+        st.markdown("#### Сводная таблица геологических интервалов")
 
         geology_summary = []
+        hydro_flag_labels = {
+            "aquifer": "Водоносный",
+            "weak_aquifer": "Слабоводоносный",
+            "sporadic": "Спорадический",
+            "aquitard": "Водоупорный",
+            "relative_aquitard": "Относительный водоупор",
+            "unknown": "Не определено",
+        }
 
         for layer in display_layers:
+            stratigraphic_index = (
+                layer.stratigraphic_index
+                or stratigraphic_code_by_id.get(
+                    layer.stratigraphy_id,
+                    layer.stratigraphy_id or ""
+                )
+                or "Не указан"
+            )
+            rock_names = [
+                lithology_name_by_id.get(rock_id, rock_id)
+                for rock_id in layer.lithology_ids
+            ]
 
-                    geology_summary.append({
-                "Слой": layer.id,
+            geology_summary.append({
+                "Интервал": layer.id,
+                "Индекс горизонта": stratigraphic_index,
                 "Кровля, м": layer.from_m,
+                "Гидрогеологический флаг": hydro_flag_labels.get(
+                    layer.hydrogeological_role,
+                    "Не определено"
+                ),
                 "Подошва, м": layer.to_m,
                 "Мощность, м": layer.thickness_m,
-                "Стратиграфический индекс": (
-                    layer.stratigraphy_id or "Не указан"
-                ),
-                "Литология": ", ".join(
-                    layer.lithology_ids
-                ) or "Не указана",
+                "Литология": ", ".join(rock_names) or "Не указана",
                 "Буримость": layer.drillability.get(
                     "display", "Не указана"
                 ),
-                "Гидрогеологическая роль": (
-                    HYDROGEOLOGICAL_ROLES.get(
-                        layer.hydrogeological_role,
-                        "Не определено"
-                    )
-                )
             })
+
+        st.dataframe(
+            pd.DataFrame(geology_summary),
+            use_container_width=True,
+            hide_index=True,
+        )
 
     # =================================================
     # ВАРИАНТ 2. ЗАГРУЗКА ГЕОЛОГИИ ИЗ EXCEL / CSV
