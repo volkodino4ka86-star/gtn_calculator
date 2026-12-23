@@ -1684,6 +1684,7 @@ class GeologyLayer:
         water_bearing="unknown",
         fracture=None,
         cavernosity=None,
+        cavernosity_known=None,
         complications=None,
         notes=None,
         source=None,
@@ -1733,6 +1734,14 @@ class GeologyLayer:
         )
 
         self.cavernosity = cavernosity
+        self.cavernosity_known = (
+            bool(cavernosity_known)
+            if cavernosity_known is not None
+            else (
+                cavernosity is not None
+                and _finite_float(cavernosity, "cavernosity") > 1.0
+            )
+        )
 
         self.complications = list(
             complications or []
@@ -1831,6 +1840,7 @@ class GeologyLayer:
             water_bearing=data.get("water_bearing", "unknown"),
             fracture=data.get("fracture"),
             cavernosity=data.get("cavernosity"),
+            cavernosity_known=data.get("cavernosity_known"),
             complications=data.get("complications"),
             notes=data.get("notes"),
             source=data.get("source"),
@@ -1881,6 +1891,7 @@ class GeologyLayer:
                 self.fracture
             ),
             "cavernosity": self.cavernosity,
+            "cavernosity_known": self.cavernosity_known,
             "complications": copy.deepcopy(
                 self.complications
             ),
