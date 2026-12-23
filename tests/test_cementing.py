@@ -39,7 +39,7 @@ class CementingAdjustmentTests(unittest.TestCase):
         base = math.pi / 4 * (300 ** 2 - 200 ** 2) * 10 / 1_000_000
         self.assertEqual(len(result["sections"]), 2)
         self.assertAlmostEqual(result["geometric_volume_m3"], base)
-        self.assertAlmostEqual(result["cavernosity_addition_m3"], base * 0.35 / 2)
+        self.assertAlmostEqual(result["cavernosity_addition_m3"], base * 0.35)
         self.assertAlmostEqual(result["required_volume_m3"], base * 1.35)
 
     def test_percent_and_actual_losses_are_additive_and_separate(self):
