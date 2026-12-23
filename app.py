@@ -1440,7 +1440,7 @@ if st.session_state["gtn_active_section"] == "construction":
             bit_options = ["Выбрать типоразмер"] + available_tool_sizes + ["Свой диаметр"]
             if saved_bit in available_tool_sizes:
                 bit_default_index = bit_options.index(saved_bit)
-            elif saved_bit is not None and not is_coring:
+            elif saved_bit is not None:
                 bit_default_index = bit_options.index("Свой диаметр")
             else:
                 bit_default_index = 0
@@ -1450,7 +1450,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 options=bit_options,
                 index=bit_default_index,
                 format_func=lambda value: f"{value:g} мм" if isinstance(value, (int, float)) else value,
-                key=f"drill_bit_{drill_id}",
+                key=f"drill_bit_{drill_id}_{'coring' if is_coring else 'drilling'}",
             )
             if bit_selection == "Свой диаметр":
                 bit_mm = st.number_input(
@@ -1458,7 +1458,7 @@ if st.session_state["gtn_active_section"] == "construction":
                     min_value=0.0,
                     value=float(saved_bit or 0.0),
                     step=0.1,
-                    key=f"drill_custom_bit_{drill_id}",
+                    key=f"drill_custom_bit_{drill_id}_{'coring' if is_coring else 'drilling'}",
                 )
             elif isinstance(bit_selection, (int, float)):
                 bit_mm = float(bit_selection)
@@ -5137,12 +5137,20 @@ if st.session_state["gtn_active_section"] == "geology":
 
                     for rock_id in lithology_ids:
 
+                        interval_method = next(
+                            (
+                                item.get("drilling_method")
+                                for item in st.session_state.get("drilling_intervals", [])
+                                if item.get("drilling_method")
+                            ),
+                            None,
+                        )
                         for classification in drillability_classifications:
 
                             recommendation = (
                                 geo_db.get_recommended_drillability(
                                     rock_id,
-                                    drilling_method,
+                                    interval_method,
                                     classification["id"]
                                 )
                             )
