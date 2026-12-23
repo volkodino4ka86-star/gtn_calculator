@@ -351,7 +351,11 @@ def _resolve_field(field_id: str):
         }
         rows = []
         for index, item in enumerate(casings, 1):
-            interval = f'{item.get("from_m", "—")}–{item.get("to_m", "—")}'
+            interval = (
+                f'{float(item.get("from_m")):.1f}–{float(item.get("to_m")):.1f}'
+                if item.get("from_m") is not None and item.get("to_m") is not None
+                else "—"
+            )
             mass_item = mass_by_casing.get((str(item.get("type", "")), interval))
             mass_value = (
                 round(float(mass_item["Общая масса, кг"]), 1)
@@ -574,7 +578,14 @@ def _render_preview(block):
         if isinstance(value, list):
             if value and isinstance(value[0], dict):
                 st.markdown(f"_{field_label}_")
-                st.dataframe(value, use_container_width=True, hide_index=True)
+                st.dataframe(
+                    [
+                        {key: cell for key, cell in item.items() if key != "__bold__"}
+                        for item in value
+                    ],
+                    use_container_width=True,
+                    hide_index=True
+                )
             elif value:
                 row[field_label] = ", ".join(str(item) for item in value)
         elif isinstance(value, dict):
