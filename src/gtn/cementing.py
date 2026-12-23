@@ -155,7 +155,13 @@ def calculate_adjusted_cement_volumes(cement_results, geology_layers, adjustment
         end = float(layer.get("to_m", 0) or 0)
         if end <= start:
             continue
-        if layer.get("fracture", {}).get("degree", "unknown") == "unknown":
+        fracture_data = layer.get("fracture", {})
+        fracture_degree = (
+            fracture_data.get("degree", "unknown")
+            if isinstance(fracture_data, dict)
+            else (fracture_data if isinstance(fracture_data, str) else "unknown")
+        )
+        if fracture_degree in (None, "", "unknown"):
             warnings.append(
                 f'{start:g}–{end:g} м: желательно указать степень трещиноватости.'
             )
