@@ -1061,48 +1061,49 @@ st.markdown("""
     background-attachment: fixed;
 }
 
-/* Единый фон для всех рабочих карточек: интервалы, слои,
-   фильтровые участки и другие раскрывающиеся блоки. */
-[data-testid="stVerticalBlockBorderWrapper"] {
-    background: color-mix(in srgb, var(--secondary-background-color) 84%, white 16%) !important;
-    border-color: color-mix(in srgb, var(--text-color) 16%, transparent) !important;
+/* Карточки с рамкой (геологические слои и вложенные карточки).
+   В Streamlit фон задаём внешней оболочке и её непосредственному содержимому. */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 90%, var(--text-color) 10%) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color) 20%, transparent) !important;
     border-radius: 12px !important;
 }
-
-[data-testid="stExpander"] {
-    background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
-    border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent) !important;
-    border-radius: 12px !important;
-    overflow: hidden;
+div[data-testid="stVerticalBlockBorderWrapper"] > div,
+div[data-testid="stVerticalBlockBorderWrapper"] > div > div[data-testid="stVerticalBlock"] {
+    background-color: inherit !important;
+    border-radius: inherit !important;
 }
 
-/* Важно окрашивать и внутреннюю область раскрытого блока,
-   а не только его рамку и заголовок. */
-[data-testid="stExpander"] > details,
-[data-testid="stExpander"] > details[open],
-[data-testid="stExpander"] > details > div,
-[data-testid="stExpander"] > details > div > div,
-[data-testid="stExpander"] [data-testid="stExpanderDetails"],
-[data-testid="stExpander"] .stExpanderDetails {
-    background-color: color-mix(in srgb, var(--secondary-background-color) 72%, white 28%) !important;
+/* Раскрывающиеся карточки: отдельная заливка заголовка и всей области содержимого.
+   Не оставляем дочерним контейнерам принудительную прозрачность. */
+div[data-testid="stExpander"] {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 88%, var(--text-color) 12%) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color) 22%, transparent) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+div[data-testid="stExpander"] > details,
+div[data-testid="stExpander"] > details[open] {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 88%, var(--text-color) 12%) !important;
+}
+div[data-testid="stExpander"] > details > summary {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 82%, var(--text-color) 18%) !important;
+    border-radius: 10px 10px 0 0 !important;
+}
+div[data-testid="stExpander"] > details > summary:hover {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 76%, var(--text-color) 24%) !important;
+}
+div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
+    background-color: color-mix(in srgb, var(--secondary-background-color) 88%, var(--text-color) 12%) !important;
     background-image: none !important;
-    border-radius: 10px;
+    border-radius: 0 0 10px 10px !important;
+}
+div[data-testid="stExpander"] [data-testid="stExpanderDetails"] > div,
+div[data-testid="stExpander"] [data-testid="stExpanderDetails"] > div > div[data-testid="stVerticalBlock"] {
+    background-color: inherit !important;
 }
 
-/* Содержимое открытой карточки не должно просвечивать фоном приложения. */
-[data-testid="stExpander"] [data-testid="stExpanderDetails"] > div,
-[data-testid="stExpander"] [data-testid="stExpanderDetails"] [data-testid="stVerticalBlock"] {
-    background-color: transparent !important;
-}
-
-[data-testid="stExpander"] details > summary {
-    background: color-mix(in srgb, var(--secondary-background-color) 72%, white 28%) !important;
-    border-radius: 10px;
-}
-
-[data-testid="stExpander"] details > summary:hover {
-    background: color-mix(in srgb, var(--secondary-background-color) 64%, white 36%) !important;
-}
+/* Карточки с рамкой внутри раскрывающихся блоков сохраняют собственный фон. */
 
 /* Не закрашиваем таблицы, редакторы и печатные области сплошным фоном. */
 [data-testid="stDataFrame"],
@@ -1275,41 +1276,6 @@ if st.session_state["gtn_active_section"] == "construction":
     # Независимый конструктор интервалов бурения
     # -------------------------------------------------
 
-    st.markdown("""
-    <style>
-    /* Карточки раскрывающихся блоков */
-    div[data-testid="stExpander"] {
-        border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent);
-        border-radius: 12px;
-        overflow: hidden;
-        margin-bottom: 12px;
-        background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
-    }
-
-    div[data-testid="stExpander"] details,
-    div[data-testid="stExpander"] details[open],
-    div[data-testid="stExpander"] div[data-testid="stExpanderDetails"],
-    div[data-testid="stExpander"] .stExpanderDetails {
-        background: color-mix(in srgb, var(--secondary-background-color) 78%, white 22%) !important;
-    }
-
-    div[data-testid="stExpander"] summary {
-        padding: 14px 18px;
-        font-size: 17px;
-        font-weight: 700;
-        background: color-mix(in srgb, var(--secondary-background-color) 76%, white 24%);
-    }
-
-    div[data-testid="stExpander"] summary:hover {
-        background: color-mix(in srgb, var(--secondary-background-color) 68%, white 32%);
-    }
-
-    div[data-testid="stExpander"] div[data-testid="stExpanderDetails"] {
-        padding: 12px 18px 16px;
-    }
-
-    </style>
-    """, unsafe_allow_html=True)
 
     st.markdown("""
     <div style="
