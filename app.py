@@ -74,12 +74,16 @@ from src.gtn.geometry import (
     validate_casing_compatibility
 )
 st.set_page_config(
-    page_title="Геолого-технический конструктор скважины",
-    page_icon="🛢️",
+    page_title="Геолого-технический конструктор скважин",
+    page_icon=str(BASE_DIR / "assets" / "gtn-app-icon.svg"),
     layout="wide"
 )
 
-st.title("🛢️ Геолого-технический конструктор скважины")
+# Фирменная шапка приложения GTN.
+st.image(
+    str(BASE_DIR / "assets" / "gtn-logo-horizontal.svg"),
+    width=620,
+)
 st.caption(
     "Расчёт конструкции, технологических операций, "
     "геологического разреза и цементации"
