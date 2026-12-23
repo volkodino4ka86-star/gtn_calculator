@@ -3924,9 +3924,6 @@ if st.session_state["gtn_active_section"] == "construction":
             cement_results = adjusted_data["results"]
             st.session_state["gtn_cement_results"] = cement_results
 
-            for warning_text in adjusted_data["warnings"]:
-                st.warning(warning_text)
-
             if not cement_results:
                 st.warning(
                     "Не удалось сформировать интервалы цементирования."
@@ -4003,6 +4000,12 @@ if st.session_state["gtn_active_section"] == "construction":
                     pd.DataFrame(summary_rows),
                     use_container_width=True,
                     hide_index=True
+                )
+                st.caption(
+                    "Для более точного расчёта заполните в разделе «Геология» "
+                    "коэффициент кавернозности, степень трещиноватости, "
+                    "гидрогеологическую роль и водоносность слоёв, попадающих "
+                    "в интервалы цементирования."
                 )
 
                 total_required = sum(
