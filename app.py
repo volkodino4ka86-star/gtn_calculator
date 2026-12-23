@@ -3539,6 +3539,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
     mass_results = []
     mass_errors = []
+    st.session_state["gtn_mass_results"] = []
 
     for index, row in casings_df.iterrows():
 
@@ -3714,6 +3715,8 @@ if st.session_state["gtn_active_section"] == "construction":
             )
 
 
+    st.session_state["gtn_mass_results"] = mass_results
+
     if mass_results:
 
         mass_df = pd.DataFrame(mass_results)
@@ -3769,6 +3772,7 @@ if st.session_state["gtn_active_section"] == "construction":
         "и технологические потери пока не учитываются."
     )
     cement_results = []
+    st.session_state["gtn_cement_results"] = []
 
     noncemented_casings = [
         row for row in casing_rows
@@ -3835,6 +3839,7 @@ if st.session_state["gtn_active_section"] == "construction":
             cement_results = (
                 cement_calculator.calculate_cement_geometry_volumes()
             )
+            st.session_state["gtn_cement_results"] = cement_results
 
             if not cement_results:
 
