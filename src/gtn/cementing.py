@@ -36,6 +36,7 @@ def calculate_adjusted_cement_volumes(cement_results, geology_layers, adjustment
     )
     warnings = []
     adjusted_results = []
+    used_layer_ids = set()
 
     for casing_result in cement_results or []:
         casing = str(casing_result.get("col", "Колонна"))
@@ -83,6 +84,8 @@ def calculate_adjusted_cement_volumes(cement_results, geology_layers, adjustment
                     ]
                     if len(matches) == 1:
                         layer = matches[0]
+                        if layer.get("id") is not None:
+                            used_layer_ids.add(str(layer.get("id")))
                         raw_cavernosity = layer.get("cavernosity")
                         if raw_cavernosity is None:
                             warnings.append(
@@ -151,6 +154,8 @@ def calculate_adjusted_cement_volumes(cement_results, geology_layers, adjustment
     # Дополнительные геологические сведения полезны для оценки риска поглощения,
     # но не превращаются в автоматические числовые коэффициенты.
     for layer in layers:
+        if str(layer.get("id")) not in used_layer_ids:
+            continue
         start = float(layer.get("from_m", 0) or 0)
         end = float(layer.get("to_m", 0) or 0)
         if end <= start:
