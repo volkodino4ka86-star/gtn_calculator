@@ -68,6 +68,7 @@ from src.gtn.project import ProjectOperation
 from src.gtn.operations_ui import render_operations_constructor
 from src.gtn.document_builder import render_gtn_builder
 from src.gtn.browser_storage import write_browser_project
+from src.gtn.cementing import calculate_adjusted_cement_volumes
 
 from src.gtn.geometry import (
     build_project_geometry_profile,
@@ -198,6 +199,7 @@ PROJECT_STATE_KEYS = {
     "drilling_intervals", "next_drilling_id",
     "well_filters", "next_filter_id",
     "gtn_user_operations", "gtn_next_operation_id", "gtn_schedule_result",
+    "gtn_cement_adjustments",
     "gtn_builder_blocks", "gtn_builder_selected_part",
     "gtn_builder_selected_block", "gtn_builder_mode",
     "gtn_builder_page_format", "gtn_builder_page_orientation",
@@ -227,7 +229,7 @@ def _is_project_widget_key(key):
         return False
     return str(key).startswith((
         "casing_", "filter_", "drill_", "geo_", "op_", "geographic_",
-        "gtn_builder_"
+        "cement_adjust_", "gtn_builder_"
     ))
 
 
@@ -258,6 +260,7 @@ def _project_state_snapshot():
         ("well_filters", []),
         ("gtn_user_operations", []),
         ("gtn_next_operation_id", 1),
+        ("gtn_cement_adjustments", {}),
     ):
         state_data.setdefault(key, default)
 
@@ -325,6 +328,7 @@ def _apply_project_data(project_data):
             ("well_filters", []),
             ("gtn_user_operations", []),
             ("gtn_next_operation_id", 1),
+            ("gtn_cement_adjustments", {}),
         ):
             st.session_state.setdefault(key, default)
 
@@ -3762,14 +3766,14 @@ if st.session_state["gtn_active_section"] == "construction":
     st.header("Расчёт цементирования обсадных колонн")
 
     st.caption(
-        "Расчёт геометрического объёма цемента "
-        "в затрубном и межтрубном пространстве."
+        "Геометрический объём корректируется по кавернозности открытого ствола "
+        "и отдельно заданным дополнительным потерям."
     )
 
     st.info(
-        "Упрощённая геометрическая модель. "
-        "Кавернозность, коэффициент запаса "
-        "и технологические потери пока не учитываются."
+        "Кавернозность применяется только к затрубному пространству открытого ствола. "
+        "Межтрубное пространство рассчитывается геометрически. Дополнительные потери "
+        "задаются отдельно и не дублируют кавернозность."
     )
     cement_results = []
     st.session_state["gtn_cement_results"] = []
@@ -3797,7 +3801,6 @@ if st.session_state["gtn_active_section"] == "construction":
     ]
 
     if not cement_casings:
-
         st.info(
             "Добавьте заполненные обсадные колонны "
             "с включённым цементированием."
@@ -3807,27 +3810,22 @@ if st.session_state["gtn_active_section"] == "construction":
         row.get("drilling_check_valid", False)
         for row in cement_casings
     ):
-
         st.warning(
             "Сначала устраните ошибки совместимости "
             "обсадных колонн с интервалами бурения."
         )
 
     else:
-
         try:
-
             diagnostic_depth = max(
                 float(row["to_m"])
                 for row in casing_rows
             )
-
             cement_well = Well(
                 casings=casing_rows,
                 total_depth=diagnostic_depth,
                 filters=[]
             )
-
             cement_calculator = GTNCalculator(
                 well=cement_well,
                 geology=[],
@@ -3835,44 +3833,126 @@ if st.session_state["gtn_active_section"] == "construction":
                 cavernosity=1.0,
                 safety_factor=1.0
             )
-
-            cement_results = (
+            geometric_results = (
                 cement_calculator.calculate_cement_geometry_volumes()
             )
+
+            adjustments = st.session_state.setdefault(
+                "gtn_cement_adjustments", {}
+            )
+            geology_layers_for_cement = st.session_state.get(
+                "geology_layers", []
+            )
+            initial_adjusted = calculate_adjusted_cement_volumes(
+                geometric_results,
+                geology_layers_for_cement,
+                adjustments
+            )
+
+            st.subheader("Поправки по участкам цементирования")
+            st.caption(
+                "Для каждого участка можно оставить дополнительные потери равными нулю, "
+                "задать процентную поправку или указать фактический объём потерь."
+            )
+
+            for casing_index, casing_item in enumerate(initial_adjusted["results"]):
+                with st.expander(
+                    f'{casing_item["col"]} · '
+                    f'{casing_item["from_m"]:g}–{casing_item["to_m"]:g} м',
+                    expanded=False
+                ):
+                    for section_index, section in enumerate(casing_item["sections"]):
+                        adjustment_key = section["adjustment_key"]
+                        current_adjustment = adjustments.get(adjustment_key, {})
+                        mode_options = ["none", "percent", "volume"]
+                        mode_labels = {
+                            "none": "Без дополнительной поправки",
+                            "percent": "Поправка, %",
+                            "volume": "Фактические потери, м³",
+                        }
+                        current_mode = current_adjustment.get("mode", "none")
+                        if current_mode not in mode_options:
+                            current_mode = "none"
+                        left, middle, right = st.columns([1.3, 1.2, 1.0])
+                        space_label = (
+                            "Открытый ствол"
+                            if section["space_type"] == "open_hole"
+                            else "Межтрубное пространство"
+                        )
+                        layer_label = (
+                            f' · слой {section.get("geology_layer_id")}'
+                            if section.get("geology_layer_id") else ""
+                        )
+                        with left:
+                            st.markdown(
+                                f'**{space_label} · {section["from_m"]:g}–'
+                                f'{section["to_m"]:g} м{layer_label}**'
+                            )
+                            st.caption(
+                                f'Геометрический объём: '
+                                f'{section["geometric_volume_m3"]:.3f} м³ · '
+                                f'Кавернозность: {section["cavernosity"]:.2f}'
+                            )
+                        with middle:
+                            selected_mode = st.selectbox(
+                                "Дополнительная поправка",
+                                options=mode_options,
+                                index=mode_options.index(current_mode),
+                                format_func=lambda value: mode_labels[value],
+                                key=f"cement_adjust_mode_{casing_index}_{section_index}",
+                            )
+                        with right:
+                            adjustment_value = st.number_input(
+                                "Значение",
+                                min_value=0.0,
+                                value=float(current_adjustment.get("value", 0.0) or 0.0),
+                                step=0.5,
+                                disabled=selected_mode == "none",
+                                key=f"cement_adjust_value_{casing_index}_{section_index}",
+                            )
+                        adjustments[adjustment_key] = {
+                            "mode": selected_mode,
+                            "value": float(adjustment_value),
+                        }
+
+            st.session_state["gtn_cement_adjustments"] = adjustments
+            adjusted_data = calculate_adjusted_cement_volumes(
+                geometric_results,
+                geology_layers_for_cement,
+                adjustments
+            )
+            cement_results = adjusted_data["results"]
             st.session_state["gtn_cement_results"] = cement_results
 
             if not cement_results:
-
                 st.warning(
                     "Не удалось сформировать интервалы цементирования."
                 )
-
             else:
-
                 summary_rows = []
                 geometry_rows = []
 
                 for item in cement_results:
-
                     summary_rows.append({
                         "Обсадная колонна": item["col"],
                         "Интервал цементирования, м": (
-                            f'{item["from_m"]:g}–'
-                            f'{item["to_m"]:g}'
+                            f'{item["from_m"]:g}–{item["to_m"]:g}'
                         ),
-                        "Затрубное пространство, м³": round(
-                            item["open_hole_volume_m3"], 2
+                        "Исходный геометрический объём, м³": round(
+                            item["geometric_volume_m3"], 2
                         ),
-                        "Межтрубное пространство, м³": round(
-                            item["annular_volume_m3"], 2
+                        "Увеличение по кавернозности, м³": round(
+                            item["cavernosity_addition_m3"], 2
                         ),
-                        "Общий объём, м³": round(
-                            item["total_volume_m3"], 2
+                        "Дополнительные потери, м³": round(
+                            item["additional_losses_m3"], 2
+                        ),
+                        "Итоговая потребность, м³": round(
+                            item["required_volume_m3"], 2
                         )
                     })
 
                     for section in item["sections"]:
-
                         geometry_rows.append({
                             "Колонна": item["col"],
                             "От, м": round(section["from_m"], 2),
@@ -3882,6 +3962,22 @@ if st.session_state["gtn_active_section"] == "construction":
                                 "Затрубное"
                                 if section["space_type"] == "open_hole"
                                 else "Межтрубное"
+                            ),
+                            "Геологический слой": section.get("geology_layer_id") or "—",
+                            "Коэффициент кавернозности": round(
+                                section["cavernosity"], 2
+                            ),
+                            "Геометрический объём, м³": round(
+                                section["geometric_volume_m3"], 3
+                            ),
+                            "Поправка по кавернозности, м³": round(
+                                section["cavernosity_addition_m3"], 3
+                            ),
+                            "Дополнительные потери, м³": round(
+                                section["additional_losses_m3"], 3
+                            ),
+                            "Итого, м³": round(
+                                section["required_volume_m3"], 3
                             ),
                             "Наружный диаметр, мм": round(
                                 section["outer_diameter_mm"], 2
@@ -3899,68 +3995,53 @@ if st.session_state["gtn_active_section"] == "construction":
                             )
                         })
 
-                cement_summary_df = pd.DataFrame(summary_rows)
-
                 st.subheader("Сводная таблица цементирования")
-
                 st.dataframe(
-                    cement_summary_df,
+                    pd.DataFrame(summary_rows),
                     use_container_width=True,
                     hide_index=True
                 )
-
-                total_cement_volume = sum(
-                    item["total_volume_m3"]
-                    for item in cement_results
+                st.caption(
+                    "Для более точного расчёта заполните в разделе «Геология» "
+                    "коэффициент кавернозности, степень трещиноватости, "
+                    "гидрогеологическую роль и водоносность слоёв, попадающих "
+                    "в интервалы цементирования."
                 )
 
-                total_open_volume = sum(
-                    item["open_hole_volume_m3"]
-                    for item in cement_results
+                total_required = sum(
+                    item["required_volume_m3"] for item in cement_results
+                )
+                total_geometric = sum(
+                    item["geometric_volume_m3"] for item in cement_results
+                )
+                total_cavernosity = sum(
+                    item["cavernosity_addition_m3"] for item in cement_results
+                )
+                total_losses = sum(
+                    item["additional_losses_m3"] for item in cement_results
                 )
 
-                total_annular_volume = sum(
-                    item["annular_volume_m3"]
-                    for item in cement_results
-                )
+                metric1, metric2, metric3, metric4 = st.columns(4)
+                metric1.metric("Итоговая потребность", f"{total_required:.2f} м³")
+                metric2.metric("Геометрический объём", f"{total_geometric:.2f} м³")
+                metric3.metric("Поправка на кавернозность", f"+{total_cavernosity:.2f} м³")
+                metric4.metric("Дополнительные потери", f"+{total_losses:.2f} м³")
 
-                metric1, metric2, metric3 = st.columns(3)
-
-                with metric1:
-                    st.metric(
-                        "Общий объём цемента",
-                        f"{total_cement_volume:.2f} м³"
-                    )
-
-                with metric2:
-                    st.metric(
-                        "Затрубное пространство",
-                        f"{total_open_volume:.2f} м³"
-                    )
-
-                with metric3:
-                    st.metric(
-                        "Межтрубное пространство",
-                        f"{total_annular_volume:.2f} м³"
-                    )
-
-                st.subheader("Детализация геометрических участков")
-
-                geometry_df = pd.DataFrame(geometry_rows)
-
+                st.subheader("Детализация участков")
                 st.dataframe(
-                    geometry_df,
+                    pd.DataFrame(geometry_rows),
                     use_container_width=True,
                     hide_index=True
                 )
 
                 st.caption(
-                    "Внутренние диаметры обсадных колонн "
-                    "определяются геометрически: OD − 2 × толщина стенки."
+                    "Кавернозность увеличивает только объём открытого ствола. "
+                    "Для межтрубного пространства она не применяется. "
+                    "Дополнительные потери начисляются отдельно — процентом от объёма "
+                    "после поправки на кавернозность либо заданным объёмом в м³."
                 )
 
         except Exception as e:
-
             st.error(
                 f"Ошибка расчёта цементирования: {e}"
             )
@@ -3968,7 +4049,6 @@ if st.session_state["gtn_active_section"] == "construction":
     # -------------------------------------------------
     # КОНЕЦ РАСЧЁТА ЦЕМЕНТИРОВАНИЯ
     # -------------------------------------------------
-
 
 
     # -------------------------------------------------
@@ -6383,14 +6463,33 @@ if st.session_state["gtn_active_section"] == "geology":
                         key=f"geo_fracture_{layer_id}"
                     )
 
-                    cavernosity = st.number_input(
-                        "Коэффициент кавернозности",
-                        min_value=1.0,
-                        max_value=3.0,
-                        value=float(layer.get("cavernosity") or 1.0),
-                        step=0.05,
-                        key=f"geo_cavernosity_{layer_id}"
+                    legacy_cavernosity = layer.get("cavernosity")
+                    legacy_cavernosity_known = (
+                        legacy_cavernosity is not None
+                        and float(legacy_cavernosity) > 1.0
                     )
+                    cavernosity_known = st.checkbox(
+                        "Известен коэффициент кавернозности",
+                        value=bool(layer.get(
+                            "cavernosity_known", legacy_cavernosity_known
+                        )),
+                        key=f"geo_cavernosity_known_{layer_id}"
+                    )
+                    if cavernosity_known:
+                        cavernosity = st.number_input(
+                            "Коэффициент кавернозности",
+                            min_value=1.0,
+                            max_value=3.0,
+                            value=float(layer.get("cavernosity") or 1.0),
+                            step=0.05,
+                            key=f"geo_cavernosity_{layer_id}"
+                        )
+                    else:
+                        cavernosity = None
+                        st.caption(
+                            "Коэффициент не задан. В расчёте цементирования "
+                            "для этого слоя будет принято 1,00 с предупреждением."
+                        )
 
                     # -----------------------------------------
                     # Осложнения и примечания
@@ -6450,6 +6549,7 @@ if st.session_state["gtn_active_section"] == "geology":
                     },
 
                     "cavernosity": cavernosity,
+                    "cavernosity_known": bool(cavernosity_known),
 
                     "complications": [
                         x.strip()
@@ -6544,6 +6644,7 @@ if st.session_state["gtn_active_section"] == "geology":
                 "hydrogeological_role": "unknown",
                 "fracture": {},
                 "cavernosity": None,
+                "cavernosity_known": False,
                 "complications": [],
                 "notes": ""
             }
@@ -6718,6 +6819,7 @@ if st.session_state["gtn_active_section"] == "geology":
                             "hydrogeological_role": "unknown",
                             "fracture": {},
                             "cavernosity": None,
+                            "cavernosity_known": False,
                             "complications": [],
                             "notes": (
                                 f"Стратиграфия: {row['formation']}; "
