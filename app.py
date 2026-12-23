@@ -6460,9 +6460,16 @@ if st.session_state["gtn_active_section"] == "geology":
                         key=f"geo_fracture_{layer_id}"
                     )
 
+                    legacy_cavernosity = layer.get("cavernosity")
+                    legacy_cavernosity_known = (
+                        legacy_cavernosity is not None
+                        and float(legacy_cavernosity) > 1.0
+                    )
                     cavernosity_known = st.checkbox(
                         "Известен коэффициент кавернозности",
-                        value=layer.get("cavernosity") is not None,
+                        value=bool(layer.get(
+                            "cavernosity_known", legacy_cavernosity_known
+                        )),
                         key=f"geo_cavernosity_known_{layer_id}"
                     )
                     if cavernosity_known:
@@ -6539,6 +6546,7 @@ if st.session_state["gtn_active_section"] == "geology":
                     },
 
                     "cavernosity": cavernosity,
+                    "cavernosity_known": bool(cavernosity_known),
 
                     "complications": [
                         x.strip()
@@ -6633,6 +6641,7 @@ if st.session_state["gtn_active_section"] == "geology":
                 "hydrogeological_role": "unknown",
                 "fracture": {},
                 "cavernosity": None,
+                "cavernosity_known": False,
                 "complications": [],
                 "notes": ""
             }
@@ -6807,6 +6816,7 @@ if st.session_state["gtn_active_section"] == "geology":
                             "hydrogeological_role": "unknown",
                             "fracture": {},
                             "cavernosity": None,
+                            "cavernosity_known": False,
                             "complications": [],
                             "notes": (
                                 f"Стратиграфия: {row['formation']}; "
