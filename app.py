@@ -229,7 +229,7 @@ def _is_project_widget_key(key):
         return False
     return str(key).startswith((
         "casing_", "filter_", "drill_", "geo_", "op_", "geographic_",
-        "gtn_builder_"
+        "cement_adjust_", "gtn_builder_"
     ))
 
 
