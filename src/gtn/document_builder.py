@@ -338,23 +338,67 @@ def _resolve_field(field_id: str):
         return []
     if field_id == "casing_summary":
         casings = state.get("casing_rows", [])
-        return [
-            {
+        mass_results = [
+            item for item in (state.get("gtn_mass_results", []) or [])
+            if isinstance(item, dict)
+        ]
+        mass_by_casing = {
+            (
+                str(item.get("Колонна", "")),
+                str(item.get("Интервал, м", "")),
+            ): item
+            for item in mass_results
+        }
+        rows = []
+        for index, item in enumerate(casings, 1):
+            interval = f'{item.get("from_m", "—")}–{item.get("to_m", "—")}'
+            mass_item = mass_by_casing.get((str(item.get("type", "")), interval))
+            mass_value = (
+                round(float(mass_item["Общая масса, кг"]), 1)
+                if mass_item and mass_item.get("Расчёт завершён") == "Да"
+                and mass_item.get("Общая масса, кг") is not None
+                else "Не рассчитана"
+            )
+            rows.append({
                 "№": index,
                 "Тип колонны": item.get("type", "—"),
-                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Интервал, м": interval,
                 "Наружный диаметр, мм": item.get("od_mm", "—"),
                 "Толщина стенки, мм": item.get("wall_mm", "—"),
                 "Материал / марка": item.get("material_designation") or item.get("steel_grade") or "—",
                 "Группа прочности": item.get("strength_group") or item.get("strength_type") or "—",
+                "Масса колонны, кг": mass_value,
                 "Цементирование": (
                     f'до {item.get("cement_to")} м'
                     if item.get("cement_enabled", True) and item.get("cement_to") is not None
                     else ("Предусмотрено" if item.get("cement_enabled", True) else "Не предусмотрено")
                 ),
-            }
-            for index, item in enumerate(casings, 1)
-        ] or []
+            })
+        complete_mass = [
+            item for item in mass_results
+            if item.get("Расчёт завершён") == "Да"
+            and item.get("Общая масса, кг") is not None
+        ]
+        if complete_mass:
+            total_mass = sum(float(item["Общая масса, кг"]) for item in complete_mass)
+            total_label = (
+                round(total_mass, 1)
+                if len(complete_mass) == len(mass_results)
+                else f'{round(total_mass, 1)} (неполный расчёт)'
+            )
+            rows.append({
+                "№": "",
+                "Тип колонны": "ИТОГО ПО СКВАЖИНЕ",
+                "Интервал, м": "—",
+                "Наружный диаметр, мм": "—",
+                "Толщина стенки, мм": "—",
+                "Материал / марка": "—",
+                "Группа прочности": "—",
+                "Масса колонны, кг": total_label,
+                "Цементирование": "—",
+                "__bold__": True,
+            })
+        return rows
     if field_id == "filter_summary":
         filters = state.get("well_filters", [])
         return [
@@ -460,6 +504,31 @@ def _resolve_field(field_id: str):
                 "Итоговая потребность, м³": round(
                     item.get("required_volume_m3", item.get("total_volume_m3", 0)), 3
                 ),
+                "__bold__": True,
+            })
+        if rows:
+            rows.append({
+                "Колонна": "ИТОГО ПО СКВАЖИНЕ",
+                "Интервал участка, м": "—",
+                "Длина участка, м": "—",
+                "Пространство": "—",
+                "Геологический слой": "—",
+                "Коэффициент кавернозности": "—",
+                "Предыдущая колонна": "—",
+                "Диаметр инструмента, мм": "—",
+                "Геометрический объём, м³": round(
+                    sum(item.get("geometric_volume_m3", 0) for item in results), 3
+                ),
+                "Поправка по кавернозности, м³": round(
+                    sum(item.get("cavernosity_addition_m3", 0) for item in results), 3
+                ),
+                "Дополнительные потери, м³": round(
+                    sum(item.get("additional_losses_m3", 0) for item in results), 3
+                ),
+                "Итоговая потребность, м³": round(
+                    sum(item.get("required_volume_m3", 0) for item in results), 3
+                ),
+                "__bold__": True,
             })
         return rows
     if field_id == "casing_mass":
@@ -524,12 +593,18 @@ def _is_empty_print_value(value):
 
 def _print_value_html(value):
     if isinstance(value, list) and value and isinstance(value[0], dict):
-        columns = list(dict.fromkeys(key for item in value for key in item))
+        columns = list(dict.fromkeys(
+            key for item in value for key in item if key != "__bold__"
+        ))
         header = "".join(f"<th>{escape(str(column))}</th>" for column in columns)
         rows = []
         for item in value:
-            cells = "".join(f"<td>{escape(str(item.get(column, '—')))}</td>" for column in columns)
-            rows.append(f"<tr>{cells}</tr>")
+            cells = "".join(
+                f"<td>{escape(str(item.get(column, '—')))}</td>"
+                for column in columns
+            )
+            row_style = " style='font-weight:700;'" if item.get("__bold__") else ""
+            rows.append(f"<tr{row_style}>{cells}</tr>")
         return f"<table><thead><tr>{header}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
     if isinstance(value, dict):
         rows = "".join(
