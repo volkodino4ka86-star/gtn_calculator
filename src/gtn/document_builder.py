@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from copy import deepcopy
 from html import escape
@@ -61,8 +62,15 @@ DEFAULT_BLOCKS = [
         "fields": [
             "well_name", "well_depth", "drilling_start_date", "rig_type", "well_address",
             "wellhead_x", "wellhead_y", "coordinate_system",
-            "latitude", "longitude", "wellhead_elevation", "drilling_method",
+            "latitude", "longitude", "wellhead_elevation",
         ],
+    },
+    {
+        "id": "gtn_drilling_methods",
+        "title": "Способы бурения",
+        "kind": "table",
+        "part": "main",
+        "fields": ["drilling_method"],
     },
     {
         "id": "gtn_geology",
@@ -110,14 +118,45 @@ def _initial_state():
     st.session_state.setdefault("gtn_builder_mode", "Готовые блоки + свободная сборка")
     st.session_state.setdefault("gtn_builder_page_format", "A4")
     st.session_state.setdefault("gtn_builder_page_orientation", "portrait")
-    # Миграция ранее созданного стандартного блока общих сведений.
-    for block in st.session_state["gtn_builder_blocks"]:
-        if block.get("id") == "gtn_general":
-            fields = block.setdefault("fields", [])
-            if "drilling_start_date" not in fields:
-                insert_at = fields.index("well_depth") + 1 if "well_depth" in fields else len(fields)
-                fields.insert(insert_at, "drilling_start_date")
-            break
+
+    # Миграция сохранённых шаблонов: способ бурения — отдельный блок
+    # сразу после общих сведений, а не поле внутри общей таблицы.
+    blocks = st.session_state["gtn_builder_blocks"]
+    general = next((item for item in blocks if item.get("id") == "gtn_general"), None)
+    if general is not None:
+        fields = general.setdefault("fields", [])
+        if "drilling_start_date" not in fields:
+            insert_at = fields.index("well_depth") + 1 if "well_depth" in fields else len(fields)
+            fields.insert(insert_at, "drilling_start_date")
+        fields[:] = [field for field in fields if field != "drilling_method"]
+
+    method_block = next(
+        (item for item in blocks if item.get("id") == "gtn_drilling_methods"
+         or "drilling_method" in item.get("fields", [])),
+        None,
+    )
+    if method_block is None:
+        method_block = {
+            "id": "gtn_drilling_methods", "title": "Способы бурения",
+            "kind": "table", "part": "main", "fields": ["drilling_method"],
+        }
+        blocks.append(method_block)
+    else:
+        method_block.update({
+            "id": "gtn_drilling_methods", "title": "Способы бурения",
+            "kind": "table", "part": "main", "fields": ["drilling_method"],
+        })
+
+    for item in blocks:
+        if item is not method_block:
+            item["fields"] = [
+                field for field in item.get("fields", [])
+                if field != "drilling_method"
+            ]
+
+    blocks.remove(method_block)
+    insert_at = blocks.index(general) + 1 if general in blocks else 0
+    blocks.insert(insert_at, method_block)
 
 
 def _field_label(field_id: str) -> str:
@@ -531,6 +570,10 @@ def _schedule_print_html(result):
 
 
 def _build_print_document(blocks, page_format, orientation):
+    emblem_path = Path(__file__).resolve().parents[2] / "assets" / "gtn-emblem.svg"
+    emblem_data = base64.b64encode(emblem_path.read_bytes()).decode("ascii")
+    emblem_data_uri = f"data:image/svg+xml;base64,{emblem_data}"
+
     format_label, page_width, page_height = PAGE_FORMATS[page_format]
     if orientation == "landscape":
         page_width, page_height = page_height, page_width
@@ -647,8 +690,11 @@ body {{ overflow-x: auto; }}
     margin: 16px auto; padding: 15mm 15mm 18mm 20mm; background: white;
     box-shadow: 0 2px 12px rgba(0,0,0,.14); overflow: hidden; position: relative; }}
 .page-content {{ height: calc({page_height}mm - 33mm); overflow: hidden; }}
-.doc-kicker {{ text-align: center; font-size: 8pt; color: #536273; letter-spacing: .04em;
+.doc-kicker {{ display: flex; align-items: center; justify-content: center; gap: 4mm;
+    font-size: 8pt; color: #536273; letter-spacing: .04em;
     border-bottom: 1px solid #8793a0; padding-bottom: 5mm; margin-bottom: 8mm; }}
+.doc-emblem {{ width: 13mm; height: 13mm; object-fit: contain; flex: 0 0 13mm; }}
+.doc-kicker-title {{ text-align: left; line-height: 1.25; }}
 .page-number {{ position: absolute; right: 15mm; bottom: 7mm; color: #536273; font-size: 8pt; }}
 .source-document {{ display: none; }}
 .pagination-warning {{ max-width: 1100px; margin: 8px auto; color: #7a4b00; font-size: 11px; }}
@@ -726,7 +772,14 @@ th {{ background: #edf1f5; font-weight: 700; text-align: left; }}
         page.className = "sheet";
         const header = document.createElement("div");
         header.className = "doc-kicker";
-        header.textContent = "ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН";
+        const emblem = document.createElement("img");
+        emblem.className = "doc-emblem";
+        emblem.src = "${emblem_data_uri}";
+        emblem.alt = "Эмблема GTN";
+        const headerTitle = document.createElement("span");
+        headerTitle.className = "doc-kicker-title";
+        headerTitle.textContent = "ПРОЕКТНАЯ ДОКУМЕНТАЦИЯ · ГТН";
+        header.append(emblem, headerTitle);
         content = document.createElement("div");
         content.className = "page-content";
         const number = document.createElement("div");
@@ -861,10 +914,11 @@ def render_gtn_builder():
                         "well_name", "well_depth", "drilling_start_date", "rig_type",
                         "well_address", "wellhead_x", "wellhead_y",
                         "coordinate_system", "latitude", "longitude",
-                        "wellhead_elevation", "drilling_method",
+                        "wellhead_elevation",
                     ],
                     "main",
                 ),
+                "Способы бурения": ("table", ["drilling_method"], "main"),
                 "Геологическая характеристика": ("table", ["geology_intervals"], "main"),
                 "Конструкция скважины": ("table", ["casing_summary", "filter_summary"], "main"),
                 "Технологическая карта": ("table", ["operations", "schedule"], "technology"),
