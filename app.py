@@ -177,7 +177,7 @@ def save_casing_widget_state():
 
 PROJECT_STATE_KEYS = {
     "gtn_project_name", "geology_project_name", "drilling_start_date",
-    "total_depth", "drilling_method", "rig_type", "well_address",
+    "total_depth", "rig_type", "well_address",
     "wellhead_x", "wellhead_y", "coordinate_system",
     "geographic_latitude_decimal", "geographic_longitude_decimal",
     "geographic_latitude_dms", "geographic_longitude_dms",
@@ -287,6 +287,7 @@ def _apply_project_data(project_data):
         and isinstance(project_data.get("session_state"), dict)
     ):
         loaded_state = project_data["session_state"]
+        legacy_drilling_method = loaded_state.get("drilling_method")
         _clear_project_state()
         for key, value in loaded_state.items():
             if _is_project_state_key(key):
@@ -300,6 +301,14 @@ def _apply_project_data(project_data):
                     except ValueError:
                         continue
                 st.session_state[key] = value
+
+        for interval in st.session_state.get("drilling_intervals", []):
+            interval_method = interval.get("drilling_method") or legacy_drilling_method
+            if interval_method == "Вращательное бурение сплошным забоем с промывкой":
+                interval_method = "Роторное бурение долотом"
+            interval["drilling_method"] = interval_method or "Роторное бурение долотом"
+            if interval["drilling_method"] == "Колонковое бурение":
+                interval.setdefault("coring_tool_id", "diamond")
 
         for key, default in (
             ("geology_layers", []),
@@ -361,7 +370,7 @@ def _apply_project_data(project_data):
         loaded_section.elevation_system or "Балтийская система высот (БСВ)"
     )
     for key in (
-        "drilling_method", "rig_type", "well_address", "wellhead_x",
+        "rig_type", "well_address", "wellhead_x",
         "wellhead_y", "coordinate_system",
         "geographic_latitude_decimal", "geographic_longitude_decimal",
         "geographic_latitude_dms", "geographic_longitude_dms",
@@ -528,7 +537,6 @@ def _confirm_start_new_project():
     st.session_state.update({
         "gtn_project_name": "Новый проект",
         "geology_project_name": "Новый проект",
-        "drilling_method": None,
         "_new_project_blank_inputs": True,
         "rig_type": "",
         "well_address": "",
@@ -683,10 +691,6 @@ if "pending_project_parameters" in st.session_state:
             None
         )
 
-    st.session_state["drilling_method"] = (
-        pending["drilling_method"]
-    )
-
     st.session_state["rig_type"] = (
         pending["rig_type"]
     )
@@ -732,9 +736,7 @@ st.header("1. Исходные данные скважины")
 # Исходные параметры скважины
 # -------------------------------------------------
 
-col1, col2 = st.columns(2)
-
-with col1:
+with st.container():
 
     blank_new_project_inputs = st.session_state.get(
         "_new_project_blank_inputs", False
@@ -749,24 +751,6 @@ with col1:
         value=None if blank_new_project_inputs else 1500,
         placeholder="Введите проектную глубину",
         key="total_depth"
-    )
-
-with col2:
-
-    drilling_method = st.selectbox(
-        "Способ бурения",
-        [
-            "Вращательное бурение сплошным забоем с промывкой",
-            "Колонковое бурение",
-            "Ударно-канатное бурение",
-            "Шнековое бурение",
-            "Ударно-вращательное бурение",
-            "Комбинированное бурение",
-            "Другой способ"
-        ],
-        index=None,
-        placeholder="Выберите способ бурения",
-        key="drilling_method"
     )
 
 date_widget_key = (
@@ -1323,14 +1307,23 @@ if st.session_state["gtn_active_section"] == "construction":
             Интервалы бурения
         </div>
         <div style="font-size: 13px; opacity: 0.75; margin-top: 5px;">
-            Проходы, глубины и типоразмеры долот
+            Способ бурения, инструмент и глубины каждого прохода
         </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # Получаем все имеющиеся типоразмеры долот
+    drilling_methods = [
+        "Роторное бурение долотом",
+        "Колонковое бурение",
+        "Ударно-канатное бурение",
+        "Шнековое бурение",
+        "Ударно-вращательное бурение",
+        "Комбинированное бурение",
+        "Другой способ",
+    ]
+    drilling_tools = cfg.get("tool_catalog", {}).get("drilling", [])
+    coring_tools = cfg.get("tool_catalog", {}).get("coring", [])
     bit_sizes_catalog = cfg.get("bit_sizes", {})
-
     available_bit_sizes = sorted({
         *(
             float(bit)
@@ -1339,7 +1332,7 @@ if st.session_state["gtn_active_section"] == "construction":
         ),
         *(
             float(bit)
-            for tool in cfg.get("tool_catalog", {}).get("drilling", [])
+            for tool in drilling_tools
             for bit in tool.get("sizes_mm", [])
         )
     })
@@ -1399,17 +1392,51 @@ if st.session_state["gtn_active_section"] == "construction":
                     key=f"drill_to_{drill_id}"
                 )
 
-            # Выбор типоразмера долота
-            bit_options = [
-                "Выбрать типоразмер"
-            ] + available_bit_sizes + [
-                "Свой диаметр"
-            ]
+            saved_method = item.get("drilling_method") or "Роторное бурение долотом"
+            if saved_method == "Вращательное бурение сплошным забоем с промывкой":
+                saved_method = "Роторное бурение долотом"
+            method_index = drilling_methods.index(saved_method) if saved_method in drilling_methods else 0
+            interval_method = st.selectbox(
+                "Способ бурения",
+                options=drilling_methods,
+                index=method_index,
+                key=f"drill_method_{drill_id}",
+            )
 
-            saved_bit = item.get("bit_mm")
+            is_coring = interval_method == "Колонковое бурение"
+            previous_method = item.get("drilling_method") or saved_method
+            saved_bit = (
+                item.get("bit_mm")
+                if previous_method == interval_method
+                or (previous_method == "Вращательное бурение сплошным забоем с промывкой" and interval_method == "Роторное бурение долотом")
+                else None
+            )
             bit_mm = None
+            tool_type = "crown" if is_coring else "bit"
+            tool_label = "коронки" if is_coring else "долота"
 
-            if saved_bit in available_bit_sizes:
+            if is_coring:
+                crown_names = {tool["id"]: tool["name"] for tool in coring_tools}
+                crown_ids = list(crown_names)
+                saved_crown_id = item.get("coring_tool_id")
+                if saved_crown_id not in crown_ids and crown_ids:
+                    saved_crown_id = crown_ids[0]
+                crown_index = crown_ids.index(saved_crown_id) if saved_crown_id in crown_ids else 0
+                coring_tool_id = st.selectbox(
+                    "Тип коронки",
+                    options=crown_ids,
+                    index=crown_index,
+                    format_func=lambda value: crown_names.get(value, value),
+                    key=f"drill_coring_tool_{drill_id}",
+                )
+                selected_coring_tool = next((tool for tool in coring_tools if tool["id"] == coring_tool_id), {})
+                available_tool_sizes = sorted(float(size) for size in selected_coring_tool.get("sizes_mm", []))
+            else:
+                coring_tool_id = None
+                available_tool_sizes = available_bit_sizes
+
+            bit_options = ["Выбрать типоразмер"] + available_tool_sizes + ["Свой диаметр"]
+            if saved_bit in available_tool_sizes:
                 bit_default_index = bit_options.index(saved_bit)
             elif saved_bit is not None:
                 bit_default_index = bit_options.index("Свой диаметр")
@@ -1417,26 +1444,20 @@ if st.session_state["gtn_active_section"] == "construction":
                 bit_default_index = 0
 
             bit_selection = st.selectbox(
-                "Типоразмер долота, мм",
+                f"Типоразмер {tool_label}, мм",
                 options=bit_options,
                 index=bit_default_index,
-                format_func=lambda x: (
-                    f"{x:g} мм"
-                    if isinstance(x, (int, float))
-                    else x
-                ),
-                key=f"drill_bit_{drill_id}"
+                format_func=lambda value: f"{value:g} мм" if isinstance(value, (int, float)) else value,
+                key=f"drill_bit_{drill_id}_{'coring' if is_coring else 'drilling'}",
             )
-
             if bit_selection == "Свой диаметр":
                 bit_mm = st.number_input(
-                    "Свой диаметр долота, мм",
+                    f"Свой диаметр {tool_label}, мм",
                     min_value=0.0,
                     value=float(saved_bit or 0.0),
                     step=0.1,
-                    key=f"drill_custom_bit_{drill_id}"
+                    key=f"drill_custom_bit_{drill_id}_{'coring' if is_coring else 'drilling'}",
                 )
-
             elif isinstance(bit_selection, (int, float)):
                 bit_mm = float(bit_selection)
 
@@ -1459,14 +1480,14 @@ if st.session_state["gtn_active_section"] == "construction":
             elif bit_mm is None or bit_mm <= 0:
 
                 st.warning(
-                    "Выберите типоразмер долота или введите свой."
+                    f"Выберите типоразмер {tool_label} или введите свой."
                 )
 
             else:
 
                 st.success(
                     f"Интервал: {drill_from:g}–{drill_to:g} м. "
-                    f"Долото: {bit_mm:g} мм."
+                    f"{'Коронка' if is_coring else 'Долото'}: {bit_mm:g} мм."
                 )
 
             drilling_results.append({
@@ -1474,6 +1495,9 @@ if st.session_state["gtn_active_section"] == "construction":
                 "pass_name": pass_name,
                 "from_m": float(drill_from),
                 "to_m": float(drill_to),
+                "drilling_method": interval_method,
+                "tool_type": tool_type,
+                "coring_tool_id": coring_tool_id,
                 "bit_mm": bit_mm
             })
 
@@ -1530,7 +1554,7 @@ if st.session_state["gtn_active_section"] == "construction":
                     operation_type="drilling",
                     from_m=float(item["from_m"]),
                     to_m=float(item["to_m"]),
-                    tool_type="bit",
+                    tool_type=item.get("tool_type", "bit"),
                     tool_diameter_mm=float(item["bit_mm"])
                 )
             )
@@ -1616,6 +1640,9 @@ if st.session_state["gtn_active_section"] == "construction":
                 default_from + 100.0,
                 float(total_depth)
             ) if total_depth is not None else default_from + 100.0,
+            "drilling_method": "Роторное бурение долотом",
+            "tool_type": "bit",
+            "coring_tool_id": None,
             "bit_mm": None
         })
 
@@ -1676,7 +1703,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 for item in drilling_results
             ):
                 raise ValueError(
-                    "Не для всех интервалов выбраны диаметры долот."
+                    "Не для всех интервалов выбраны диаметры инструмента."
                 )
 
             ordered_drilling = sorted(
@@ -1698,6 +1725,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         operation_type="drilling",
                         from_m=float(item["from_m"]),
                         to_m=float(item["to_m"]),
+                        tool_type=item.get("tool_type", "bit"),
                         tool_diameter_mm=float(item["bit_mm"])
                     )
                 )
@@ -2649,7 +2677,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
                         drilling_check_errors.append(
                             f"На участке {part['from_m']:g}–"
-                            f"{part['to_m']:g} м диаметр долота "
+                            f"{part['to_m']:g} м диаметр инструмента "
                             f"{part['bit_mm']:g} мм не больше "
                             f"наружного диаметра колонны "
                             f"{od_mm} мм."
@@ -2716,7 +2744,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 for part in overlap_parts:
                     st.write(
                         f"{part['from_m']:g}–{part['to_m']:g} м | "
-                        f"Долото: {part['bit_mm']:g} мм | "
+                        f"Инструмент: {part['bit_mm']:g} мм | "
                         f"{part['pass_name']}"
                     )           
 
@@ -3853,7 +3881,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             "Предыдущая колонна": (
                                 section["previous_casing"] or "—"
                             ),
-                            "Диаметр долота, мм": (
+                            "Диаметр инструмента, мм": (
                                 round(section["bit_mm"], 2)
                                 if section["bit_mm"] is not None
                                 else "—"
@@ -4215,7 +4243,7 @@ if st.session_state["gtn_active_section"] == "construction":
 
             st.warning(
                 "На некоторых участках без обсадки отсутствуют "
-                "однозначные данные о диаметре долота."
+                "однозначные данные о диаметре инструмента."
             )
 
         # -------------------------------------------------
@@ -4586,7 +4614,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 else:
 
                     # В открытом стволе фильтр
-                    # отображается по диаметру соответствующего долота
+                    # отображается по диаметру соответствующего инструмента
                     if not is_sump and not is_open_hole_filter:
                         continue
 
@@ -5107,12 +5135,20 @@ if st.session_state["gtn_active_section"] == "geology":
 
                     for rock_id in lithology_ids:
 
+                        interval_method = next(
+                            (
+                                item.get("drilling_method")
+                                for item in st.session_state.get("drilling_intervals", [])
+                                if item.get("drilling_method")
+                            ),
+                            None,
+                        )
                         for classification in drillability_classifications:
 
                             recommendation = (
                                 geo_db.get_recommended_drillability(
                                     rock_id,
-                                    drilling_method,
+                                    interval_method,
                                     classification["id"]
                                 )
                             )

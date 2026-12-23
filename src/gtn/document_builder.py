@@ -33,7 +33,7 @@ FIELD_CATALOG = {
     "well_name": ("Название проекта / скважины", "Исходные данные"),
     "well_depth": ("Проектная глубина, м", "Исходные данные"),
     "drilling_start_date": ("Дата начала бурения", "Исходные данные"),
-    "drilling_method": ("Способ бурения", "Исходные данные"),
+    "drilling_method": ("Способы бурения по интервалам", "Технологические операции"),
     "rig_type": ("Тип бурового станка", "Исходные данные"),
     "well_address": ("Местоположение", "Исходные данные"),
     "wellhead_x": ("Координата X", "Исходные данные"),
@@ -140,7 +140,20 @@ def _resolve_field(field_id: str):
     if field_id == "drilling_start_date":
         value = state.get("drilling_start_date")
         return value.strftime("%d.%m.%Y") if hasattr(value, "strftime") else (str(value) if value else "—")
-    if field_id in {"drilling_method", "rig_type", "well_address", "wellhead_x", "wellhead_y", "coordinate_system"}:
+    if field_id == "drilling_method":
+        intervals = state.get("drilling_intervals", [])
+        return [
+            {
+                "Интервал, м": f'{item.get("from_m", "—")}–{item.get("to_m", "—")}',
+                "Способ бурения": item.get("drilling_method") or "Не указан",
+                "Инструмент": (
+                    "Коронка" if item.get("tool_type") == "crown" else "Долото"
+                ),
+                "Диаметр, мм": item.get("bit_mm") if item.get("bit_mm") is not None else "—",
+            }
+            for item in intervals
+        ] or []
+    if field_id in {"rig_type", "well_address", "wellhead_x", "wellhead_y", "coordinate_system"}:
         return state.get(field_id) or "—"
     if field_id in {"latitude", "longitude"}:
         prefix = "geographic_latitude" if field_id == "latitude" else "geographic_longitude"
