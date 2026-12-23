@@ -174,6 +174,10 @@ def calculate_adjusted_cement_volumes(cement_results, geology_layers, adjustment
             warnings.append(
                 f'{start:g}–{end:g} м: желательно указать гидрогеологическую роль слоя.'
             )
+        if layer.get("water_bearing", "unknown") == "unknown":
+            warnings.append(
+                f'{start:g}–{end:g} м: желательно уточнить водоносность слоя.'
+            )
 
     return {
         "results": adjusted_results,
