@@ -1041,7 +1041,7 @@ st.divider()
 # Навигация GTN Calculator — Metro UI
 
 if "gtn_active_section" not in st.session_state:
-    st.session_state["gtn_active_section"] = "construction"
+    st.session_state["gtn_active_section"] = "geology"
 
 st.markdown("""
 <style>
@@ -1204,6 +1204,20 @@ tile1, tile2, tile3, tile4 = st.columns(4, gap="medium")
 
 with tile1:
     if st.button(
+        "Геология",
+        key="nav_geology",
+        use_container_width=True
+    ):
+        save_casing_widget_state()
+        st.session_state["gtn_active_section"] = "geology"
+        st.rerun()
+    st.markdown(
+        '<div class="gtn-tile-caption">Слои · Стратиграфия · Литология</div>',
+        unsafe_allow_html=True
+    )
+
+with tile2:
+    if st.button(
         "Конструкция скважины",
         key="nav_construction",
         use_container_width=True
@@ -1216,7 +1230,7 @@ with tile1:
         unsafe_allow_html=True
     )
 
-with tile2:
+with tile3:
     if st.button(
         "Технологические операции",
         key="nav_operations",
@@ -1227,20 +1241,6 @@ with tile2:
         st.rerun()
     st.markdown(
         '<div class="gtn-tile-caption">Последовательность · Инструмент · Время</div>',
-        unsafe_allow_html=True
-    )
-
-with tile3:
-    if st.button(
-        "Геология",
-        key="nav_geology",
-        use_container_width=True
-    ):
-        save_casing_widget_state()
-        st.session_state["gtn_active_section"] = "geology"
-        st.rerun()
-    st.markdown(
-        '<div class="gtn-tile-caption">Слои · Стратиграфия · Литология</div>',
         unsafe_allow_html=True
     )
 
@@ -1264,7 +1264,7 @@ if st.session_state["gtn_active_section"] == "gtn_builder":
     render_gtn_builder()
 
 if st.session_state["gtn_active_section"] == "construction":
-    st.header("2. Конструкция скважины")
+    st.header("3. Конструкция скважины")
     # -------------------------------------------------
     # Независимый конструктор интервалов бурения
     # -------------------------------------------------
@@ -4928,7 +4928,7 @@ if st.session_state["gtn_active_section"] == "construction":
     # -------------------------------------------------
 
 if st.session_state["gtn_active_section"] == "operations":
-    st.header("3. Технологические операции")
+    st.header("4. Технологические операции")
     render_operations_constructor()
 
 if st.session_state["gtn_active_section"] == "geology":
