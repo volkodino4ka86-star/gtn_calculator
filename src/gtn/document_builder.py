@@ -421,6 +421,11 @@ def _resolve_field(field_id: str):
                     "Коэффициент кавернозности": round(
                         float(section.get("cavernosity", 1.0)), 2
                     ),
+                    "Предыдущая колонна": section.get("previous_casing") or "—",
+                    "Диаметр инструмента, мм": (
+                        round(float(section["bit_mm"]), 2)
+                        if section.get("bit_mm") is not None else "—"
+                    ),
                     "Геометрический объём, м³": round(geometric_volume, 3),
                     "Поправка по кавернозности, м³": round(
                         float(section.get("cavernosity_addition_m3", 0.0)), 3
@@ -441,6 +446,8 @@ def _resolve_field(field_id: str):
                 "Пространство": "ИТОГО ПО КОЛОННЕ",
                 "Геологический слой": "—",
                 "Коэффициент кавернозности": "—",
+                "Предыдущая колонна": "—",
+                "Диаметр инструмента, мм": "—",
                 "Геометрический объём, м³": round(
                     item.get("geometric_volume_m3", item.get("total_volume_m3", 0)), 3
                 ),
