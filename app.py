@@ -6969,6 +6969,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
         import matplotlib.pyplot as plt
         import matplotlib.patches as patches
+        from matplotlib.font_manager import FontProperties
 
         # ---------------------------------------------
         # Режим отображения абсолютных отметок
@@ -7570,7 +7571,7 @@ if st.session_state["gtn_active_section"] == "geology":
             # Разбиваем описание на строки по фактической ширине
             # колонки, затем равномерно распределяем пробелы в строках.
             fontsize = 7.5
-            font_properties = matplotlib.font_manager.FontProperties(size=fontsize)
+            font_properties = FontProperties(size=fontsize)
             ax_desc.figure.canvas.draw()
             renderer = ax_desc.figure.canvas.get_renderer()
             available_width_pt = ax_desc.bbox.width * 72.0 / ax_desc.figure.dpi * 0.92
