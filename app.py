@@ -7702,9 +7702,6 @@ if st.session_state["gtn_active_section"] == "geology":
                         x_offset_pt += word_width + gap_width
                     current_row_index += 1
 
-       zorder=5
-            )
-
             # Следующий интервал начинается на новой отметке после
             # расширения текущей ячейки. Это смещает и его границу,
             # и текст, сохраняя исходные глубины в остальных колонках.
