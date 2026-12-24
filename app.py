@@ -1041,7 +1041,7 @@ st.divider()
 # Навигация GTN Calculator — Metro UI
 
 if "gtn_active_section" not in st.session_state:
-    st.session_state["gtn_active_section"] = "construction"
+    st.session_state["gtn_active_section"] = "geology"
 
 st.markdown("""
 <style>
@@ -1204,6 +1204,20 @@ tile1, tile2, tile3, tile4 = st.columns(4, gap="medium")
 
 with tile1:
     if st.button(
+        "Геология",
+        key="nav_geology",
+        use_container_width=True
+    ):
+        save_casing_widget_state()
+        st.session_state["gtn_active_section"] = "geology"
+        st.rerun()
+    st.markdown(
+        '<div class="gtn-tile-caption">Слои · Стратиграфия · Литология</div>',
+        unsafe_allow_html=True
+    )
+
+with tile2:
+    if st.button(
         "Конструкция скважины",
         key="nav_construction",
         use_container_width=True
@@ -1216,7 +1230,7 @@ with tile1:
         unsafe_allow_html=True
     )
 
-with tile2:
+with tile3:
     if st.button(
         "Технологические операции",
         key="nav_operations",
@@ -1227,20 +1241,6 @@ with tile2:
         st.rerun()
     st.markdown(
         '<div class="gtn-tile-caption">Последовательность · Инструмент · Время</div>',
-        unsafe_allow_html=True
-    )
-
-with tile3:
-    if st.button(
-        "Геология",
-        key="nav_geology",
-        use_container_width=True
-    ):
-        save_casing_widget_state()
-        st.session_state["gtn_active_section"] = "geology"
-        st.rerun()
-    st.markdown(
-        '<div class="gtn-tile-caption">Слои · Стратиграфия · Литология</div>',
         unsafe_allow_html=True
     )
 
@@ -1264,7 +1264,7 @@ if st.session_state["gtn_active_section"] == "gtn_builder":
     render_gtn_builder()
 
 if st.session_state["gtn_active_section"] == "construction":
-    st.header("2. Конструкция скважины")
+    st.header("3. Конструкция скважины")
     # -------------------------------------------------
     # Независимый конструктор интервалов бурения
     # -------------------------------------------------
@@ -3127,6 +3127,7 @@ if st.session_state["gtn_active_section"] == "construction":
             perforation_holes_per_m = filter_item.get("perforation_holes_per_m")
             slot_length_mm = filter_item.get("slot_length_mm")
             slots_per_m = filter_item.get("slots_per_m")
+            slot_orientation = filter_item.get("slot_orientation", "vertical")
 
             if section_type == "filter":
 
@@ -3198,6 +3199,13 @@ if st.session_state["gtn_active_section"] == "construction":
                     perforation_holes_per_m = perforation_holes_per_m or None
 
                 if "slotted" in selected_types:
+                    slot_orientation = st.selectbox(
+                        "Ориентация щелей на схеме",
+                        options=["vertical", "horizontal"],
+                        format_func=lambda value: "Вертикальные" if value == "vertical" else "Горизонтальные",
+                        index=0 if filter_item.get("slot_orientation", "vertical") == "vertical" else 1,
+                        key=f"{prefix}_slot_orientation"
+                    )
                     st.markdown("**Нормативные параметры щелевого фильтра**")
                     catalog_options = [
                         "Не использовать нормативный каталог",
@@ -3471,7 +3479,8 @@ if st.session_state["gtn_active_section"] == "construction":
                 "mesh_cell_size_mm": mesh_cell_size_mm,
                 "perforation_holes_per_m": perforation_holes_per_m,
                 "slot_length_mm": slot_length_mm,
-                "slots_per_m": slots_per_m
+                "slots_per_m": slots_per_m,
+                "slot_orientation": slot_orientation
             })
 
     # Сохраняем актуальные значения
@@ -3498,7 +3507,8 @@ if st.session_state["gtn_active_section"] == "construction":
             "mesh_cell_size_mm": None,
             "perforation_holes_per_m": None,
             "slot_length_mm": None,
-            "slots_per_m": None
+            "slots_per_m": None,
+            "slot_orientation": "vertical"
         })
 
         st.session_state["next_filter_id"] += 1
@@ -4652,8 +4662,18 @@ if st.session_state["gtn_active_section"] == "construction":
 
             if is_sump:
                 color = "#A66A3F"
+                filter_hatch = ""
             else:
-                color = "#35A853"
+                color = "white"
+                selected_filter_types = filter_data.get("filter_types", [])
+                hatch_parts = []
+                if "slotted" in selected_filter_types:
+                    hatch_parts.append("|" * 4 if filter_data.get("slot_orientation", "vertical") == "vertical" else "-" * 4)
+                if "perforated" in selected_filter_types:
+                    hatch_parts.append(". .")
+                if "screen" in selected_filter_types:
+                    hatch_parts.append("++")
+                filter_hatch = "".join(hatch_parts)
 
             for section in filter_data["sections"]:
 
@@ -4696,6 +4716,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         bottom - top,
                         facecolor=color,
                         edgecolor="black",
+                        hatch=filter_hatch,
                         linewidth=0.7,
                         zorder=5
                     )
@@ -4736,6 +4757,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             overlap_to - overlap_from,
                             facecolor=color,
                             edgecolor="black",
+                            hatch=filter_hatch,
                             linewidth=0.7,
                             zorder=5
                         )
@@ -4808,8 +4830,22 @@ if st.session_state["gtn_active_section"] == "construction":
                 label="Обсадная колонна"
             ),
             patches.Patch(
-                facecolor="#35A853",
-                label="Фильтр"
+                facecolor="white",
+                edgecolor="#222222",
+                hatch="||||",
+                label="Щелевой фильтр"
+            ),
+            patches.Patch(
+                facecolor="white",
+                edgecolor="#222222",
+                hatch=". .",
+                label="Дырчатый фильтр"
+            ),
+            patches.Patch(
+                facecolor="white",
+                edgecolor="#222222",
+                hatch="++",
+                label="Сетчатый фильтр"
             ),
             patches.Patch(
                 facecolor="#A66A3F",
@@ -4928,7 +4964,7 @@ if st.session_state["gtn_active_section"] == "construction":
     # -------------------------------------------------
 
 if st.session_state["gtn_active_section"] == "operations":
-    st.header("3. Технологические операции")
+    st.header("4. Технологические операции")
     render_operations_constructor()
 
 if st.session_state["gtn_active_section"] == "geology":
@@ -5042,21 +5078,11 @@ if st.session_state["gtn_active_section"] == "geology":
         # Начальная загрузка проекта
         # ---------------------------------------------
 
+        # Новый проект открывается с пустым разрезом.
+        # Демонстрационный example_project_1500 не должен подменять
+        # пользовательские данные при первом запуске приложения.
         if "geology_layers" not in st.session_state:
-
-            try:
-                initial_section = load_geology_project(
-                    geo_db,
-                    "example_project_1500"
-                )
-
-                st.session_state["geology_layers"] = [
-                    layer.to_dict()
-                    for layer in initial_section.layers
-                ]
-
-            except Exception:
-                st.session_state["geology_layers"] = []
+            st.session_state["geology_layers"] = []
 
         # ---------------------------------------------
         # Управление слоями
@@ -5192,6 +5218,42 @@ if st.session_state["gtn_active_section"] == "geology":
                         placeholder="Например, Q₄, N₁, K₂",
                         key=f"geo_strat_index_{layer_id}"
                     )
+
+                    # Цвет заливки слоя задаётся отдельно от литологических
+                    # штриховок, которые будут нанесены поверх него.
+                    old_color = str(layer.get("color") or "#FFFFFF").upper()
+                    if not re.fullmatch(r"#[0-9A-F]{6}", old_color):
+                        old_color = "#FFFFFF"
+                    color_col, rgb_col = st.columns([1, 2])
+                    with color_col:
+                        layer_color = st.color_picker(
+                            "Цвет слоя на разрезе",
+                            value=old_color,
+                            key=f"geo_layer_color_{layer_id}"
+                        )
+                    with rgb_col:
+                        rgb_text = st.text_input(
+                            "Или введите RGB (R, G, B)",
+                            value="",
+                            placeholder="Например: 210, 225, 240",
+                            key=f"geo_layer_rgb_{layer_id}"
+                        )
+                    if rgb_text.strip():
+                        st.caption("Если RGB заполнен, он имеет приоритет; очистите поле, чтобы снова использовать палитру.")
+                        rgb_parts = [
+                            part.strip()
+                            for part in rgb_text.replace(";", ",").split(",")
+                        ]
+                        if (
+                            len(rgb_parts) == 3
+                            and all(part.isdigit() for part in rgb_parts)
+                            and all(0 <= int(part) <= 255 for part in rgb_parts)
+                        ):
+                            layer_color = "#{:02X}{:02X}{:02X}".format(
+                                *(int(part) for part in rgb_parts)
+                            )
+                        else:
+                            st.warning("Введите три целых значения RGB от 0 до 255.")
 
                 with st.expander("Литологический состав", expanded=False):
                     # Литология
@@ -6517,6 +6579,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
                 edited_layers.append({
                     "id": layer_id,
+                    "color": layer_color,
                     "from_m": float(from_m),
                     "to_m": float(to_m),
                     "stratigraphy_id": layer.get(
@@ -6993,27 +7056,48 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
         # ---------------------------------------------
-        # Создание трёх графических областей
-        # ---------------------------------------------
+        # Формат листа геологического разреза.
+        paper_col, orientation_col = st.columns(2)
+        with paper_col:
+            geology_paper = st.selectbox(
+                "Формат листа геологического разреза",
+                ["A4", "A3", "A2", "A1"],
+                index=1,
+                key="geology_page_format"
+            )
+        with orientation_col:
+            geology_orientation = st.selectbox(
+                "Ориентация листа",
+                ["Альбомная", "Книжная"],
+                key="geology_page_orientation"
+            )
+        paper_sizes = {
+            "A4": (11.69, 8.27),
+            "A3": (16.54, 11.69),
+            "A2": (23.39, 16.54),
+            "A1": (33.11, 23.39)
+        }
+        geology_width, geology_height = paper_sizes[geology_paper]
+        if geology_orientation == "Книжная":
+            geology_width, geology_height = geology_height, geology_width
 
-        fig = plt.figure(figsize=(19, 10))
+        # ---------------------------------------------
+        # Создание графических областей: гидрогеологическая
+        # колонка справа от литологии имеет 20% её ширины.
+        fig = plt.figure(figsize=(geology_width, geology_height))
 
         gs = fig.add_gridspec(
             1,
-            4,
-            width_ratios=[3.9, 1.5, 4.5, 1.8],
+            5,
+            width_ratios=[3.9, 1.5, 0.3, 4.5, 1.8],
             wspace=0.08
         )
 
         ax_table = fig.add_subplot(gs[0, 0])
-
-        ax = fig.add_subplot(
-            gs[0, 1],
-            sharey=ax_table
-        )
-
-        ax_desc = fig.add_subplot(gs[0, 2], sharey=ax_table)
-        ax_casing = fig.add_subplot(gs[0, 3], sharey=ax_table)
+        ax = fig.add_subplot(gs[0, 1], sharey=ax_table)
+        ax_hydro = fig.add_subplot(gs[0, 2], sharey=ax_table)
+        ax_desc = fig.add_subplot(gs[0, 3], sharey=ax_table)
+        ax_casing = fig.add_subplot(gs[0, 4], sharey=ax_table)
 
         # ---------------------------------------------
         # Нейтральная чёрно-белая основа разреза.
@@ -7214,11 +7298,14 @@ if st.session_state["gtn_active_section"] == "geology":
             bottom = layer.to_m
             thickness = bottom - top
 
+            layer_color = getattr(layer, "color", None) or "#FFFFFF"
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(layer_color)):
+                layer_color = "#FFFFFF"
             base_rect = patches.Rectangle(
                 (0, top),
                 1,
                 thickness,
-                facecolor="white",
+                facecolor=layer_color,
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
@@ -7266,34 +7353,33 @@ if st.session_state["gtn_active_section"] == "geology":
                     ax.add_patch(rock_rect)
                     zone_top = zone_bottom
 
-            # -----------------------------------------
-            # Гидрогеологическая штриховка поверх литологии
-            # -----------------------------------------
-
+            # Гидрогеологические обозначения вынесены в отдельную
+            # узкую колонку справа от литологического разреза.
             hydro_role = layer.hydrogeological_role
-
             hydro_style = hydro_styles.get(hydro_role)
-
             if hydro_style:
-
                 used_hydro_roles.add(hydro_role)
-
                 hydro_rect = patches.Rectangle(
                     (0, top),
                     1,
                     thickness,
-                    facecolor="none",
+                    facecolor="white",
                     edgecolor=hydro_style["color"],
                     hatch=hydro_style["hatch"],
-                    linewidth=0.0,
-                    zorder=4
+                    linewidth=0.5,
+                    zorder=2
                 )
-
-                ax.add_patch(hydro_rect)
+                ax_hydro.add_patch(hydro_rect)
 
         # ---------------------------------------------
-        # Настройки литологической колонки
+        # Настройки литологической и гидрогеологической колонок
         # ---------------------------------------------
+
+        ax_hydro.set_xlim(0, 1)
+        ax_hydro.set_ylim(float(total_depth), 0)
+        ax_hydro.set_xticks([])
+        ax_hydro.tick_params(axis="y", labelleft=False, left=False)
+        ax_hydro.set_title("Водоносность", fontsize=8, pad=10)
 
         ax.set_xlim(0, 1)
 
@@ -7613,6 +7699,76 @@ if st.session_state["gtn_active_section"] == "geology":
                 va="center",
                 fontsize=7
             )
+
+        # Получаем расположение фильтров непосредственно для геологического
+        # разреза: блок конструкции может не выполняться в текущем проходе
+        # Streamlit, поэтому локальная переменная из него здесь недоступна.
+        filter_locations = []
+        saved_filter_rows = st.session_state.get("well_filters", [])
+        if saved_filter_rows and saved_casing_rows:
+            try:
+                geology_filter_well = Well(
+                    casings=saved_casing_rows,
+                    total_depth=float(total_depth),
+                    filters=saved_filter_rows
+                )
+                filter_locations = geology_filter_well.get_filter_locations()
+            except Exception as filter_error:
+                st.warning(
+                    f"Не удалось отобразить фильтровые участки в геологическом разрезе: {filter_error}"
+                )
+
+        # Фильтровые участки отображаются поверх обсадных колонн
+        # теми же условными знаками, что и на общей схеме конструкции.
+        max_casing_for_filters = max(
+            (item[2] for item in valid_casings),
+            default=0.0
+        )
+        for filter_data in filter_locations:
+            if filter_data.get("section_type") == "sump":
+                continue
+            selected_types = filter_data.get("filter_types", [])
+            hatch_parts = []
+            if "slotted" in selected_types:
+                hatch_parts.append(
+                    "|" * 4
+                    if filter_data.get("slot_orientation", "vertical") == "vertical"
+                    else "-" * 4
+                )
+            if "perforated" in selected_types:
+                hatch_parts.append(". .")
+            if "screen" in selected_types:
+                hatch_parts.append("++")
+            filter_hatch = "".join(hatch_parts)
+
+            for section in filter_data.get("sections", []):
+                section_top = float(section.get("from_m", 0))
+                section_bottom = float(section.get("to_m", 0))
+                if section_bottom <= section_top:
+                    continue
+                if section.get("casings") and max_casing_for_filters > 0:
+                    inner_casing = min(
+                        section["casings"], key=lambda item: float(item.get("od_mm") or 0)
+                    )
+                    diameter = float(inner_casing.get("od_mm") or 0)
+                    if diameter <= 0:
+                        continue
+                    filter_width = 0.66 * diameter / max_casing_for_filters
+                elif "open_hole" in selected_types:
+                    filter_width = 0.66
+                else:
+                    continue
+                filter_rect = patches.Rectangle(
+                    (0.5 - filter_width / 2, section_top),
+                    filter_width,
+                    section_bottom - section_top,
+                    facecolor="white",
+                    edgecolor="#222222",
+                    hatch=filter_hatch,
+                    linewidth=0.65,
+                    zorder=5
+                )
+                ax_casing.add_patch(filter_rect)
 
         # Общая шкала глубин
         # ---------------------------------------------

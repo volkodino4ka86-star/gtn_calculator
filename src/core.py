@@ -802,7 +802,8 @@ class WellFilter:
         mesh_cell_size_mm=None,
         perforation_holes_per_m=None,
         slot_length_mm=None,
-        slots_per_m=None
+        slots_per_m=None,
+        slot_orientation="vertical"
     ):
 
         if isinstance(filter_types, str):
@@ -860,6 +861,7 @@ class WellFilter:
         self.slots_per_m = (
             int(slots_per_m) if slots_per_m not in (None, "") else None
         )
+        self.slot_orientation = str(slot_orientation or "vertical")
 
         self._validate()
 
@@ -899,6 +901,9 @@ class WellFilter:
                     "Для отстойника конструкция фильтра "
                     "не задаётся."
                 )
+
+        if self.slot_orientation not in {"vertical", "horizontal"}:
+            raise ValueError("Неизвестная ориентация щелей фильтра.")
 
         if self.to_m <= self.from_m:
             raise ValueError(
@@ -989,7 +994,8 @@ class WellFilter:
             "mesh_cell_size_mm": self.mesh_cell_size_mm,
             "perforation_holes_per_m": self.perforation_holes_per_m,
             "slot_length_mm": self.slot_length_mm,
-            "slots_per_m": self.slots_per_m
+            "slots_per_m": self.slots_per_m,
+            "slot_orientation": self.slot_orientation
         }
 
 
@@ -1147,6 +1153,7 @@ class Well:
                 "filter_index": filter_index,
                 "section_type": filter_item.section_type,
                 "filter_types": filter_item.filter_types,
+                "slot_orientation": filter_item.slot_orientation,
                 "from_m": filter_item.from_m,
                 "to_m": filter_item.to_m,
                 "catalog_standard_id": filter_item.catalog_standard_id,
