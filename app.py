@@ -7361,7 +7361,7 @@ if st.session_state["gtn_active_section"] == "geology":
             if hydro_style:
                 used_hydro_roles.add(hydro_role)
                 hydro_rect = patches.Rectangle(
-                    (0, top),
+                    (0, display_top),
                     1,
                     thickness,
                     facecolor="white",
@@ -7415,13 +7415,18 @@ if st.session_state["gtn_active_section"] == "geology":
         ax_desc.set_xticks([])
         ax_desc.tick_params(axis="y", left=False, labelleft=False)
 
-        # Формируем описание каждого слоя в порядке глубины.
+        # Расширения образуют самостоятельную вертикальную компоновку:
+        # каждый следующий слой смещается на сумму расширений выше него.
+        description_cumulative_shift = 0.0
         for layer_index, layer in enumerate(display_layers):
             top = float(layer.from_m)
             bottom = float(layer.to_m)
             thickness = max(0.0, bottom - top)
             if thickness <= 0:
                 continue
+
+            display_top = top + description_cumulative_shift
+            display_bottom = bottom + description_cumulative_shift
 
             rock_ids = [
                 rock_id
@@ -7595,12 +7600,12 @@ if st.session_state["gtn_active_section"] == "geology":
 
             if extra_height > 0.5:
                 cell_vertices = [
-                    (0.0, top),
-                    (1.0, top),
-                    (1.0, bottom),
+                    (0.0, display_top),
+                    (1.0, display_top),
+                    (1.0, display_bottom),
                     (0.82, cell_bottom),
                     (0.18, cell_bottom),
-                    (0.0, bottom),
+                    (0.0, display_bottom),
                 ]
                 row_rect = patches.Polygon(
                     cell_vertices,
@@ -7624,7 +7629,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
             ax_desc.text(
                 0.035,
-                top + 2.0,
+                display_top + 2.0,
                 description_text,
                 ha="left",
                 va="top",
@@ -7634,6 +7639,18 @@ if st.session_state["gtn_active_section"] == "geology":
                 clip_on=True,
                 zorder=5
             )
+
+            # Следующий интервал начинается на новой отметке после
+            # расширения текущей ячейки. Это смещает и его границу,
+            # и текст, сохраняя исходные глубины в остальных колонках.
+            description_cumulative_shift += extra_height
+
+        # Удлиняем только ось описаний, чтобы нижние смещённые ячейки
+        # оставались внутри листа и не обрезались по нижнему краю.
+        ax_desc.set_ylim(
+            float(total_depth) + description_cumulative_shift,
+            0
+        )
 
         # ---------------------------------------------
         # Колонка конструкции скважины
