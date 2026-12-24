@@ -5195,25 +5195,28 @@ if st.session_state["gtn_active_section"] == "geology":
                             value=old_color,
                             key=f"geo_layer_color_{layer_id}"
                         )
-                    rgb_default = tuple(
-                        int(layer_color.lstrip("#")[i:i + 2], 16)
-                        for i in (0, 2, 4)
-                    )
                     with rgb_col:
-                        rgb_columns = st.columns(3)
-                        rgb_values = []
-                        for channel_index, channel_name in enumerate(("R", "G", "B")):
-                            with rgb_columns[channel_index]:
-                                rgb_values.append(st.number_input(
-                                    channel_name,
-                                    min_value=0,
-                                    max_value=255,
-                                    value=rgb_default[channel_index],
-                                    step=1,
-                                    key=f"geo_layer_rgb_{layer_id}_{channel_name}"
-                                ))
-                    layer_color = "#{:02X}{:02X}{:02X}".format(*rgb_values)
-                    st.caption(f"RGB: {rgb_values[0]}, {rgb_values[1]}, {rgb_values[2]}")
+                        rgb_text = st.text_input(
+                            "Или введите RGB (R, G, B)",
+                            value="",
+                            placeholder="Например: 210, 225, 240",
+                            key=f"geo_layer_rgb_{layer_id}"
+                        )
+                    if rgb_text.strip():
+                        rgb_parts = [
+                            part.strip()
+                            for part in rgb_text.replace(";", ",").split(",")
+                        ]
+                        if (
+                            len(rgb_parts) == 3
+                            and all(part.isdigit() for part in rgb_parts)
+                            and all(0 <= int(part) <= 255 for part in rgb_parts)
+                        ):
+                            layer_color = "#{:02X}{:02X}{:02X}".format(
+                                *(int(part) for part in rgb_parts)
+                            )
+                        else:
+                            st.warning("Введите три целых значения RGB от 0 до 255.")
 
                 with st.expander("Литологический состав", expanded=False):
                     # Литология
