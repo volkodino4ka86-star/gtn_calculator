@@ -7564,10 +7564,10 @@ if st.session_state["gtn_active_section"] == "geology":
                 # Перенос выполняется с учётом узкой ширины колонки описания.
             # Длинные строки делятся до расчёта высоты, чтобы текст не
             # выходил за правую границу оси Matplotlib.
-            description_text = "\\n".join(
+            description_text = "\n".join(
                 textwrap.fill(
                     line,
-                    width=58,
+                    width=54,
                     break_long_words=True,
                     break_on_hyphens=False
                 )
@@ -7587,18 +7587,10 @@ if st.session_state["gtn_active_section"] == "geology":
             )
             extra_height = max(0.0, required_height - thickness)
 
-            next_thickness = (
-                max(
-                    0.0,
-                    float(display_layers[layer_index + 1].to_m)
-                    - float(display_layers[layer_index + 1].from_m)
-                )
-                if layer_index + 1 < len(display_layers)
-                else 0.0
-            )
-            # Для первой и промежуточных ячеек допускаем вынос вниз,
-            # но не более 45% мощности следующего слоя.
-            extra_height = min(extra_height, next_thickness * 0.45)
+            # Масштабирование действует для каждого слоя, а не только
+            # для первого: при необходимости подпись расширяется вниз
+            # на всю высоту, рассчитанную по числу строк. Геологические
+            # границы в соседних колонках при этом не изменяются.
             cell_bottom = bottom + extra_height
 
             if extra_height > 0.5:
