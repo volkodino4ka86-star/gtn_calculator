@@ -4178,7 +4178,7 @@ if st.session_state["gtn_active_section"] == "construction":
     if casing_rows:
 
         import matplotlib.pyplot as plt
-import matplotlib.font_manager
+        import matplotlib.font_manager
         import matplotlib.patches as patches
 
         st.divider()
