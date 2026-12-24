@@ -4855,30 +4855,54 @@ if st.session_state["gtn_active_section"] == "construction":
         # -------------------------------------------------
 
 
+        # Типы фильтров в легенде показываем только тогда, когда они
+        # действительно выбраны хотя бы в одном фильтровом участке.
+        configured_filter_types = {
+            filter_type
+            for filter_data in filter_locations
+            if filter_data.get("section_type") != "sump"
+            for filter_type in filter_data.get("filter_types", [])
+        }
+
         legend_items = [
             patches.Patch(
                 facecolor="white",
                 edgecolor="#333333",
                 label="Обсадная колонна"
-            ),
-            patches.Patch(
-                facecolor="white",
-                edgecolor="#222222",
-                hatch="||||",
-                label="Щелевой фильтр"
-            ),
-            patches.Patch(
-                facecolor="white",
-                edgecolor="#222222",
-                hatch=". .",
-                label="Дырчатый фильтр"
-            ),
-            patches.Patch(
-                facecolor="white",
-                edgecolor="#222222",
-                hatch="++",
-                label="Сетчатый фильтр"
-            ),
+            )
+        ]
+
+        if "slotted" in configured_filter_types:
+            legend_items.append(
+                patches.Patch(
+                    facecolor="white",
+                    edgecolor="#222222",
+                    hatch="||||",
+                    label="Щелевой фильтр"
+                )
+            )
+
+        if "perforated" in configured_filter_types:
+            legend_items.append(
+                patches.Patch(
+                    facecolor="white",
+                    edgecolor="#222222",
+                    hatch=". .",
+                    label="Дырчатый фильтр"
+                )
+            )
+
+        if "screen" in configured_filter_types:
+            legend_items.append(
+                patches.Patch(
+                    facecolor="white",
+                    edgecolor="#222222",
+                    hatch="++",
+                    label="Сетчатый фильтр"
+                )
+            )
+
+        legend_items.extend([
             patches.Patch(
                 facecolor="#A66A3F",
                 label="Отстойник"
@@ -4901,7 +4925,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 hatch="\\\\",
                 label="Цемент в межтрубном пространстве"
             )
-        ]
+        ])
 
 
         ax.legend(
