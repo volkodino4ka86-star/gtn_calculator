@@ -7686,6 +7686,58 @@ if st.session_state["gtn_active_section"] == "geology":
                 fontsize=7
             )
 
+        # Фильтровые участки отображаются поверх обсадных колонн
+        # теми же условными знаками, что и на общей схеме конструкции.
+        max_casing_for_filters = max(
+            (item[2] for item in valid_casings),
+            default=0.0
+        )
+        for filter_data in filter_locations:
+            if filter_data.get("section_type") == "sump":
+                continue
+            selected_types = filter_data.get("filter_types", [])
+            hatch_parts = []
+            if "slotted" in selected_types:
+                hatch_parts.append(
+                    "|" * 4
+                    if filter_data.get("slot_orientation", "vertical") == "vertical"
+                    else "-" * 4
+                )
+            if "perforated" in selected_types:
+                hatch_parts.append(". .")
+            if "screen" in selected_types:
+                hatch_parts.append("++")
+            filter_hatch = "".join(hatch_parts)
+
+            for section in filter_data.get("sections", []):
+                section_top = float(section.get("from_m", 0))
+                section_bottom = float(section.get("to_m", 0))
+                if section_bottom <= section_top:
+                    continue
+                if section.get("casings") and max_casing_for_filters > 0:
+                    inner_casing = min(
+                        section["casings"], key=lambda item: float(item.get("od_mm") or 0)
+                    )
+                    diameter = float(inner_casing.get("od_mm") or 0)
+                    if diameter <= 0:
+                        continue
+                    filter_width = 0.66 * diameter / max_casing_for_filters
+                elif "open_hole" in selected_types:
+                    filter_width = 0.66
+                else:
+                    continue
+                filter_rect = patches.Rectangle(
+                    (0.5 - filter_width / 2, section_top),
+                    filter_width,
+                    section_bottom - section_top,
+                    facecolor="white",
+                    edgecolor="#222222",
+                    hatch=filter_hatch,
+                    linewidth=0.65,
+                    zorder=5
+                )
+                ax_casing.add_patch(filter_rect)
+
         # Общая шкала глубин
         # ---------------------------------------------
 
