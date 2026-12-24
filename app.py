@@ -5042,21 +5042,11 @@ if st.session_state["gtn_active_section"] == "geology":
         # Начальная загрузка проекта
         # ---------------------------------------------
 
+        # Новый проект открывается с пустым разрезом.
+        # Демонстрационный example_project_1500 не должен подменять
+        # пользовательские данные при первом запуске приложения.
         if "geology_layers" not in st.session_state:
-
-            try:
-                initial_section = load_geology_project(
-                    geo_db,
-                    "example_project_1500"
-                )
-
-                st.session_state["geology_layers"] = [
-                    layer.to_dict()
-                    for layer in initial_section.layers
-                ]
-
-            except Exception:
-                st.session_state["geology_layers"] = []
+            st.session_state["geology_layers"] = []
 
         # ---------------------------------------------
         # Управление слоями
@@ -5192,6 +5182,38 @@ if st.session_state["gtn_active_section"] == "geology":
                         placeholder="Например, Q₄, N₁, K₂",
                         key=f"geo_strat_index_{layer_id}"
                     )
+
+                    # Цвет заливки слоя задаётся отдельно от литологических
+                    # штриховок, которые будут нанесены поверх него.
+                    old_color = str(layer.get("color") or "#FFFFFF").upper()
+                    if not re.fullmatch(r"#[0-9A-F]{6}", old_color):
+                        old_color = "#FFFFFF"
+                    color_col, rgb_col = st.columns([1, 2])
+                    with color_col:
+                        layer_color = st.color_picker(
+                            "Цвет слоя на разрезе",
+                            value=old_color,
+                            key=f"geo_layer_color_{layer_id}"
+                        )
+                    rgb_default = tuple(
+                        int(layer_color.lstrip("#")[i:i + 2], 16)
+                        for i in (0, 2, 4)
+                    )
+                    with rgb_col:
+                        rgb_columns = st.columns(3)
+                        rgb_values = []
+                        for channel_index, channel_name in enumerate(("R", "G", "B")):
+                            with rgb_columns[channel_index]:
+                                rgb_values.append(st.number_input(
+                                    channel_name,
+                                    min_value=0,
+                                    max_value=255,
+                                    value=rgb_default[channel_index],
+                                    step=1,
+                                    key=f"geo_layer_rgb_{layer_id}_{channel_name}"
+                                ))
+                    layer_color = "#{:02X}{:02X}{:02X}".format(*rgb_values)
+                    st.caption(f"RGB: {rgb_values[0]}, {rgb_values[1]}, {rgb_values[2]}")
 
                 with st.expander("Литологический состав", expanded=False):
                     # Литология
@@ -6517,6 +6539,7 @@ if st.session_state["gtn_active_section"] == "geology":
 
                 edited_layers.append({
                     "id": layer_id,
+                    "color": layer_color,
                     "from_m": float(from_m),
                     "to_m": float(to_m),
                     "stratigraphy_id": layer.get(
@@ -6993,27 +7016,22 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
         # ---------------------------------------------
-        # Создание трёх графических областей
-        # ---------------------------------------------
-
+        # Создание графических областей: узкая гидрогеологическая
+        # колонка расположена справа от литологии и имеет 20% её ширины.
         fig = plt.figure(figsize=(19, 10))
 
         gs = fig.add_gridspec(
             1,
-            4,
-            width_ratios=[3.9, 1.5, 4.5, 1.8],
+            5,
+            width_ratios=[3.9, 1.5, 0.3, 4.5, 1.8],
             wspace=0.08
         )
 
         ax_table = fig.add_subplot(gs[0, 0])
-
-        ax = fig.add_subplot(
-            gs[0, 1],
-            sharey=ax_table
-        )
-
-        ax_desc = fig.add_subplot(gs[0, 2], sharey=ax_table)
-        ax_casing = fig.add_subplot(gs[0, 3], sharey=ax_table)
+        ax = fig.add_subplot(gs[0, 1], sharey=ax_table)
+        ax_hydro = fig.add_subplot(gs[0, 2], sharey=ax_table)
+        ax_desc = fig.add_subplot(gs[0, 3], sharey=ax_table)
+        ax_casing = fig.add_subplot(gs[0, 4], sharey=ax_table)
 
         # ---------------------------------------------
         # Нейтральная чёрно-белая основа разреза.
@@ -7214,11 +7232,14 @@ if st.session_state["gtn_active_section"] == "geology":
             bottom = layer.to_m
             thickness = bottom - top
 
+            layer_color = getattr(layer, "color", None) or "#FFFFFF"
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(layer_color)):
+                layer_color = "#FFFFFF"
             base_rect = patches.Rectangle(
                 (0, top),
                 1,
                 thickness,
-                facecolor="white",
+                facecolor=layer_color,
                 edgecolor="black",
                 linewidth=0.8,
                 zorder=1
@@ -7266,34 +7287,33 @@ if st.session_state["gtn_active_section"] == "geology":
                     ax.add_patch(rock_rect)
                     zone_top = zone_bottom
 
-            # -----------------------------------------
-            # Гидрогеологическая штриховка поверх литологии
-            # -----------------------------------------
-
+            # Гидрогеологические обозначения вынесены в отдельную
+            # узкую колонку справа от литологического разреза.
             hydro_role = layer.hydrogeological_role
-
             hydro_style = hydro_styles.get(hydro_role)
-
             if hydro_style:
-
                 used_hydro_roles.add(hydro_role)
-
                 hydro_rect = patches.Rectangle(
                     (0, top),
                     1,
                     thickness,
-                    facecolor="none",
+                    facecolor="white",
                     edgecolor=hydro_style["color"],
                     hatch=hydro_style["hatch"],
-                    linewidth=0.0,
-                    zorder=4
+                    linewidth=0.5,
+                    zorder=2
                 )
-
-                ax.add_patch(hydro_rect)
+                ax_hydro.add_patch(hydro_rect)
 
         # ---------------------------------------------
-        # Настройки литологической колонки
+        # Настройки литологической и гидрогеологической колонок
         # ---------------------------------------------
+
+        ax_hydro.set_xlim(0, 1)
+        ax_hydro.set_ylim(float(total_depth), 0)
+        ax_hydro.set_xticks([])
+        ax_hydro.tick_params(axis="y", labelleft=False, left=False)
+        ax_hydro.set_title("Водоносность", fontsize=8, pad=10)
 
         ax.set_xlim(0, 1)
 
