@@ -7,6 +7,7 @@ import sys
 import json
 import math
 import re
+import textwrap
 from pathlib import Path
 from io import BytesIO
 from datetime import date, datetime
@@ -7415,7 +7416,7 @@ if st.session_state["gtn_active_section"] == "geology":
         ax_desc.tick_params(axis="y", left=False, labelleft=False)
 
         # Формируем описание каждого слоя в порядке глубины.
-        for layer in display_layers:
+        for layer_index, layer in enumerate(display_layers):
             top = float(layer.from_m)
             bottom = float(layer.to_m)
             thickness = max(0.0, bottom - top)
@@ -7560,27 +7561,63 @@ if st.session_state["gtn_active_section"] == "geology":
                     "Прослои и линзы: " + "; ".join(interbed_descriptions)
                 )
 
-            # Границы описания точно совпадают с кровлей и подошвой слоя.
-            row_rect = patches.Rectangle(
-                (0, top),
-                1,
-                thickness,
-                facecolor="#FFFFFF",
-                edgecolor="black",
-                linewidth=0.8,
-                zorder=1
+                # Если описание длиннее интервала, подпись получает
+            # дополнительное место ниже кровли. Нижнее расширение выполнено
+            # трапецией, как в классических геологических колонках.
+            description_text = "\\n".join(
+                textwrap.fill(line, width=95) for line in description_lines
             )
+            fontsize = 8.0
+            line_count = max(1, len(description_text.splitlines()))
+            plot_height_in = max(1.0, geology_height * 0.76)
+            required_height = (
+                line_count * fontsize * 1.4 / 72.0
+                * float(total_depth) / plot_height_in
+                + 4.0
+            )
+            extra_height = max(0.0, required_height - thickness)
+            next_thickness = (
+                max(0.0, float(display_layers[layer_index + 1].to_m)
+                    - float(display_layers[layer_index + 1].from_m))
+                if layer_index + 1 < len(display_layers)
+                else 0.0
+            )
+            # Не даём выносу подписи занять значительную часть следующего слоя.
+            extra_height = min(extra_height, next_thickness * 0.30)
+            cell_bottom = bottom + extra_height
+
+            if extra_height > 0.5:
+                cell_vertices = [
+                    (0.0, top),
+                    (1.0, top),
+                    (1.0, bottom),
+                    (0.82, cell_bottom),
+                    (0.18, cell_bottom),
+                    (0.0, bottom),
+                ]
+                row_rect = patches.Polygon(
+                    cell_vertices,
+                    closed=True,
+                    facecolor="#FFFFFF",
+                    edgecolor="black",
+                    linewidth=0.8,
+                    zorder=4
+                )
+            else:
+                row_rect = patches.Rectangle(
+                    (0, top),
+                    1,
+                    thickness,
+                    facecolor="#FFFFFF",
+                    edgecolor="black",
+                    linewidth=0.8,
+                    zorder=1
+                )
             ax_desc.add_patch(row_rect)
 
-            description_text = "\\n".join(description_lines)
-            # Размер шрифта немного уменьшается для тонких интервалов.
-            fontsize = min(
-                7.0,
-                max(4.5, 7.0 * (thickness / 30.0) ** 0.25)
-            )
             ax_desc.text(
                 0.025,
-                top + thickness / 2,
+                top + (thickness + extra_height) / 2,
                 description_text,
                 ha="left",
                 va="center",
@@ -7588,7 +7625,7 @@ if st.session_state["gtn_active_section"] == "geology":
                 color="black",
                 wrap=True,
                 clip_on=True,
-                zorder=2
+                zorder=5
             )
 
         # ---------------------------------------------
@@ -7653,18 +7690,56 @@ if st.session_state["gtn_active_section"] == "geology":
                 )
                 ax_casing.add_patch(casing_rect)
 
-                # Диаметр ставим рядом с серединой интервала,
-                # а отметки — у соответствующих границ.
+                # Диаметр располагаем внутри соответствующей колонны.
+                # Стрелки направлены к её левой и правой границам.
                 middle_depth = (casing_top + casing_bottom) / 2
+                arrow_half_width = min(
+                    0.13,
+                    max(0.06, casing_width * 0.22)
+                )
+                ax_casing.annotate(
+                    "",
+                    xy=(casing_left + 0.012, middle_depth),
+                    xytext=(0.5 - arrow_half_width, middle_depth),
+                    arrowprops=dict(
+                        arrowstyle="-|>",
+                        color="black",
+                        linewidth=0.85,
+                        shrinkA=0,
+                        shrinkB=0
+                    ),
+                    zorder=5
+                )
+                ax_casing.annotate(
+                    "",
+                    xy=(casing_left + casing_width - 0.012, middle_depth),
+                    xytext=(0.5 + arrow_half_width, middle_depth),
+                    arrowprops=dict(
+                        arrowstyle="-|>",
+                        color="black",
+                        linewidth=0.85,
+                        shrinkA=0,
+                        shrinkB=0
+                    ),
+                    zorder=5
+                )
                 ax_casing.text(
-                    0.84,
+                    0.5,
                     middle_depth,
                     f"Ø{casing_diameter:g}",
                     ha="center",
                     va="center",
-                    fontsize=6.5,
+                    fontsize=8.5,
+                    fontweight="bold",
+                    color="black",
+                    bbox=dict(
+                        facecolor="white",
+                        edgecolor="none",
+                        alpha=0.96,
+                        pad=1.5
+                    ),
                     clip_on=True,
-                    zorder=5
+                    zorder=6
                 )
 
                 if casing_top > 0.001:
