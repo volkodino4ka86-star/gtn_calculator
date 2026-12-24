@@ -7660,47 +7660,28 @@ if st.session_state["gtn_active_section"] == "geology":
                 )
             ax_desc.add_patch(row_rect)
 
-            # Каждая строка выравнивается по ширине: промежутки между
-            # словами увеличиваются равномерно, кроме последней строки
-            # абзаца, которая остаётся по левому краю.
+            # Строки располагаются по левому краю с обычными пробелами.
+            # Ширина строки уже рассчитана при переносе выше; не растягиваем
+            # промежутки между словами, чтобы текст оставался компактным.
             current_row_index = 0
             for paragraph_rows in wrapped_paragraphs:
-                for paragraph_row_index, words in enumerate(paragraph_rows):
+                for words in paragraph_rows:
                     if not words:
                         current_row_index += 1
                         continue
-                    widths = [
-                        renderer.get_text_width_height_descent(
-                            word, font_properties, ismath=False
-                        )[0]
-                        for word in words
-                    ]
-                    natural_width = sum(widths) + space_width * max(0, len(words) - 1)
-                    is_last_line = paragraph_row_index == len(paragraph_rows) - 1
-                    if len(words) > 1 and not is_last_line:
-                        gap_width = (
-                            available_width_pt - sum(widths)
-                        ) / (len(words) - 1)
-                    else:
-                        gap_width = space_width
 
                     y_position = display_top + 2.0 + current_row_index * line_height_m
-                    x_offset_pt = 0.0
-                    for word, word_width in zip(words, widths):
-                        ax_desc.annotate(
-                            word,
-                            xy=(0.035, y_position),
-                            xycoords=("axes fraction", "data"),
-                            xytext=(x_offset_pt, 0),
-                            textcoords="offset points",
-                            ha="left",
-                            va="top",
-                            fontsize=fontsize,
-                            color="black",
-                            clip_on=True,
-                            zorder=5
-                        )
-                        x_offset_pt += word_width + gap_width
+                    ax_desc.annotate(
+                        " ".join(words),
+                        xy=(0.035, y_position),
+                        xycoords=("axes fraction", "data"),
+                        ha="left",
+                        va="top",
+                        fontsize=fontsize,
+                        color="black",
+                        clip_on=True,
+                        zorder=5
+                    )
                     current_row_index += 1
 
             # Следующий интервал начинается на новой отметке после
