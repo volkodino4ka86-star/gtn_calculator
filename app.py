@@ -3127,6 +3127,7 @@ if st.session_state["gtn_active_section"] == "construction":
             perforation_holes_per_m = filter_item.get("perforation_holes_per_m")
             slot_length_mm = filter_item.get("slot_length_mm")
             slots_per_m = filter_item.get("slots_per_m")
+            slot_orientation = filter_item.get("slot_orientation", "vertical")
 
             if section_type == "filter":
 
@@ -3198,6 +3199,13 @@ if st.session_state["gtn_active_section"] == "construction":
                     perforation_holes_per_m = perforation_holes_per_m or None
 
                 if "slotted" in selected_types:
+                    slot_orientation = st.selectbox(
+                        "Ориентация щелей на схеме",
+                        options=["vertical", "horizontal"],
+                        format_func=lambda value: "Вертикальные" if value == "vertical" else "Горизонтальные",
+                        index=0 if filter_item.get("slot_orientation", "vertical") == "vertical" else 1,
+                        key=f"{prefix}_slot_orientation"
+                    )
                     st.markdown("**Нормативные параметры щелевого фильтра**")
                     catalog_options = [
                         "Не использовать нормативный каталог",
@@ -3471,7 +3479,8 @@ if st.session_state["gtn_active_section"] == "construction":
                 "mesh_cell_size_mm": mesh_cell_size_mm,
                 "perforation_holes_per_m": perforation_holes_per_m,
                 "slot_length_mm": slot_length_mm,
-                "slots_per_m": slots_per_m
+                "slots_per_m": slots_per_m,
+                "slot_orientation": slot_orientation
             })
 
     # Сохраняем актуальные значения
@@ -3498,7 +3507,8 @@ if st.session_state["gtn_active_section"] == "construction":
             "mesh_cell_size_mm": None,
             "perforation_holes_per_m": None,
             "slot_length_mm": None,
-            "slots_per_m": None
+            "slots_per_m": None,
+            "slot_orientation": "vertical"
         })
 
         st.session_state["next_filter_id"] += 1
@@ -4652,8 +4662,18 @@ if st.session_state["gtn_active_section"] == "construction":
 
             if is_sump:
                 color = "#A66A3F"
+                filter_hatch = ""
             else:
-                color = "#35A853"
+                color = "white"
+                selected_filter_types = filter_data.get("filter_types", [])
+                hatch_parts = []
+                if "slotted" in selected_filter_types:
+                    hatch_parts.append("|" * 4 if filter_data.get("slot_orientation", "vertical") == "vertical" else "-" * 4)
+                if "perforated" in selected_filter_types:
+                    hatch_parts.append(". .")
+                if "screen" in selected_filter_types:
+                    hatch_parts.append("++")
+                filter_hatch = "".join(hatch_parts)
 
             for section in filter_data["sections"]:
 
@@ -4696,6 +4716,7 @@ if st.session_state["gtn_active_section"] == "construction":
                         bottom - top,
                         facecolor=color,
                         edgecolor="black",
+                        hatch=filter_hatch,
                         linewidth=0.7,
                         zorder=5
                     )
@@ -4736,6 +4757,7 @@ if st.session_state["gtn_active_section"] == "construction":
                             overlap_to - overlap_from,
                             facecolor=color,
                             edgecolor="black",
+                            hatch=filter_hatch,
                             linewidth=0.7,
                             zorder=5
                         )
@@ -7020,9 +7042,35 @@ if st.session_state["gtn_active_section"] == "geology":
             )
 
         # ---------------------------------------------
-        # Создание графических областей: узкая гидрогеологическая
-        # колонка расположена справа от литологии и имеет 20% её ширины.
-        fig = plt.figure(figsize=(19, 10))
+        # Формат листа геологического разреза.
+        paper_col, orientation_col = st.columns(2)
+        with paper_col:
+            geology_paper = st.selectbox(
+                "Формат листа геологического разреза",
+                ["A4", "A3", "A2", "A1"],
+                index=1,
+                key="geology_page_format"
+            )
+        with orientation_col:
+            geology_orientation = st.selectbox(
+                "Ориентация листа",
+                ["Альбомная", "Книжная"],
+                key="geology_page_orientation"
+            )
+        paper_sizes = {
+            "A4": (11.69, 8.27),
+            "A3": (16.54, 11.69),
+            "A2": (23.39, 16.54),
+            "A1": (33.11, 23.39)
+        }
+        geology_width, geology_height = paper_sizes[geology_paper]
+        if geology_orientation == "Книжная":
+            geology_width, geology_height = geology_height, geology_width
+
+        # ---------------------------------------------
+        # Создание графических областей: гидрогеологическая
+        # колонка справа от литологии имеет 20% её ширины.
+        fig = plt.figure(figsize=(geology_width, geology_height))
 
         gs = fig.add_gridspec(
             1,
