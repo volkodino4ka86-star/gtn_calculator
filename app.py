@@ -7757,28 +7757,49 @@ if st.session_state["gtn_active_section"] == "geology":
                     zorder=6
                 )
 
-                if casing_top > 0.001:
+                # Отметки глубин оформляем как выносные подписи:
+                # увеличенный жирный шрифт и линия-указатель к границе
+                # соответствующей обсадной колонны.
+                def add_depth_callout(depth_value, vertical_alignment):
+                    casing_right = casing_left + casing_width
+                    label_x = 0.91
+                    leader_end_x = min(0.86, max(casing_right + 0.025, 0.70))
+                    ax_casing.annotate(
+                        "",
+                        xy=(casing_right, depth_value),
+                        xytext=(leader_end_x, depth_value),
+                        arrowprops=dict(
+                            arrowstyle="-|>",
+                            color="black",
+                            linewidth=0.85,
+                            shrinkA=0,
+                            shrinkB=0
+                        ),
+                        zorder=6
+                    )
                     ax_casing.text(
-                        0.84,
-                        casing_top,
-                        f"{casing_top:g}",
+                        label_x,
+                        depth_value,
+                        f"{depth_value:g}",
                         ha="center",
-                        va="bottom",
-                        fontsize=6,
+                        va=vertical_alignment,
+                        fontsize=8.5,
+                        fontweight="bold",
+                        color="black",
+                        bbox=dict(
+                            facecolor="white",
+                            edgecolor="none",
+                            alpha=0.96,
+                            pad=1.2
+                        ),
                         clip_on=True,
-                        zorder=5
+                        zorder=7
                     )
 
-                ax_casing.text(
-                    0.84,
-                    casing_bottom,
-                    f"{casing_bottom:g}",
-                    ha="center",
-                    va="top",
-                    fontsize=6,
-                    clip_on=True,
-                    zorder=5
-                )
+                if casing_top > 0.001:
+                    add_depth_callout(casing_top, "bottom")
+
+                add_depth_callout(casing_bottom, "top")
         else:
             ax_casing.text(
                 0.5,
