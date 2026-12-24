@@ -7700,6 +7700,24 @@ if st.session_state["gtn_active_section"] == "geology":
                 fontsize=7
             )
 
+        # Получаем расположение фильтров непосредственно для геологического
+        # разреза: блок конструкции может не выполняться в текущем проходе
+        # Streamlit, поэтому локальная переменная из него здесь недоступна.
+        filter_locations = []
+        saved_filter_rows = st.session_state.get("well_filters", [])
+        if saved_filter_rows and saved_casing_rows:
+            try:
+                geology_filter_well = Well(
+                    casings=saved_casing_rows,
+                    total_depth=float(total_depth),
+                    filters=saved_filter_rows
+                )
+                filter_locations = geology_filter_well.get_filter_locations()
+            except Exception as filter_error:
+                st.warning(
+                    f"Не удалось отобразить фильтровые участки в геологическом разрезе: {filter_error}"
+                )
+
         # Фильтровые участки отображаются поверх обсадных колонн
         # теми же условными знаками, что и на общей схеме конструкции.
         max_casing_for_filters = max(
