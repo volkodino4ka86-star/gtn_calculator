@@ -5203,6 +5203,7 @@ if st.session_state["gtn_active_section"] == "geology":
                             key=f"geo_layer_rgb_{layer_id}"
                         )
                     if rgb_text.strip():
+                        st.caption("Если RGB заполнен, он имеет приоритет; очистите поле, чтобы снова использовать палитру.")
                         rgb_parts = [
                             part.strip()
                             for part in rgb_text.replace(";", ",").split(",")
