@@ -4830,8 +4830,22 @@ if st.session_state["gtn_active_section"] == "construction":
                 label="Обсадная колонна"
             ),
             patches.Patch(
-                facecolor="#35A853",
-                label="Фильтр"
+                facecolor="white",
+                edgecolor="#222222",
+                hatch="||||",
+                label="Щелевой фильтр"
+            ),
+            patches.Patch(
+                facecolor="white",
+                edgecolor="#222222",
+                hatch=". .",
+                label="Дырчатый фильтр"
+            ),
+            patches.Patch(
+                facecolor="white",
+                edgecolor="#222222",
+                hatch="++",
+                label="Сетчатый фильтр"
             ),
             patches.Patch(
                 facecolor="#A66A3F",
