@@ -4184,8 +4184,38 @@ if st.session_state["gtn_active_section"] == "construction":
         st.divider()
         st.subheader("Графическая схема конструкции скважины")
 
-        # Лист А4 в альбомной ориентации: схема слева, таблица справа.
-        fig = plt.figure(figsize=(11.69, 8.27))
+        # Формат листа схемы конструкции скважины.
+        construction_paper_col, construction_orientation_col = st.columns(2)
+        with construction_paper_col:
+            construction_paper = st.selectbox(
+                "Формат листа конструкции скважины",
+                ["A4", "A3", "A2", "A1"],
+                index=0,
+                key="construction_page_format"
+            )
+        with construction_orientation_col:
+            construction_orientation = st.selectbox(
+                "Ориентация листа конструкции",
+                ["Альбомная", "Книжная"],
+                index=0,
+                key="construction_page_orientation"
+            )
+
+        construction_paper_sizes = {
+            "A4": (11.69, 8.27),
+            "A3": (16.54, 11.69),
+            "A2": (23.39, 16.54),
+            "A1": (33.11, 23.39)
+        }
+        construction_width, construction_height = construction_paper_sizes[
+            construction_paper
+        ]
+        if construction_orientation == "Книжная":
+            construction_width, construction_height = (
+                construction_height, construction_width
+            )
+
+        fig = plt.figure(figsize=(construction_width, construction_height))
         grid = fig.add_gridspec(1, 2, width_ratios=[0.95, 1.25], wspace=0.22)
         ax = fig.add_subplot(grid[0, 0])
         table_ax = fig.add_subplot(grid[0, 1])
@@ -4879,7 +4909,12 @@ if st.session_state["gtn_active_section"] == "construction":
             loc="upper center",
             bbox_to_anchor=(0.5, -0.10),
             ncol=2,
-            fontsize=6,
+            fontsize=9,
+            markerscale=1.6,
+            handlelength=3.0,
+            handleheight=1.8,
+            labelspacing=1.1,
+            columnspacing=2.0,
             frameon=False
         )
 
@@ -4955,10 +4990,13 @@ if st.session_state["gtn_active_section"] == "construction":
             table_ax.text(0.5, 0.5, "Нет данных для таблицы",
                           ha="center", va="center")
 
-        # Фиксированный лист А4, без растягивания рисунка на всю ширину страницы.
-        fig.subplots_adjust(left=0.055, right=0.97, top=0.91, bottom=0.14)
-        st.caption("Предпросмотр листа А4, альбомная ориентация. "
-                   "Схема и таблица рассчитаны на одну страницу.")
+        # Схема и таблица размещаются на выбранном формате листа.
+        fig.subplots_adjust(left=0.055, right=0.97, top=0.91, bottom=0.18)
+        st.caption(
+            f"Предпросмотр листа {construction_paper}, "
+            f"{construction_orientation.lower()} ориентация. "
+            "Схема и таблица рассчитаны на одну страницу."
+        )
         st.pyplot(fig, use_container_width=False)
         plt.close(fig)
 
