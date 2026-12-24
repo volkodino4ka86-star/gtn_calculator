@@ -2413,6 +2413,7 @@ def import_geology_csv(
                         row["to_m"],
                         "to_m"
                     ),
+                    "color": row.get("color") or "#FFFFFF",
 
                     "stratigraphy_id": (
                         row.get("stratigraphy_id") or None
@@ -2533,6 +2534,7 @@ def export_geology_csv(
         "id",
         "from_m",
         "to_m",
+        "color",
         "stratigraphy_id",
         "lithology_ids",
         "lithology_conditions",
@@ -2588,6 +2590,7 @@ def export_geology_csv(
                     "from_m": layer.from_m,
 
                     "to_m": layer.to_m,
+                    "color": layer.color,
 
                     "stratigraphy_id": (
                         layer.stratigraphy_id or ""
