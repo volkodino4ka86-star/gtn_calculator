@@ -7564,7 +7564,10 @@ if st.session_state["gtn_active_section"] == "geology":
 
             if interbed_descriptions:
                 description_lines.append(
-                    "Прослои и линзы: " + "; ".join(interbed_descri            # Разбиваем описание на строки по фактической ширине
+                    "Прослои и линзы: " + "; ".join(interbed_descriptions)
+                )
+
+            # Разбиваем описание на строки по фактической ширине
             # колонки, затем равномерно распределяем пробелы в строках.
             fontsize = 7.5
             font_properties = matplotlib.font_manager.FontProperties(size=fontsize)
