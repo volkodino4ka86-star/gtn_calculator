@@ -1691,7 +1691,8 @@ class GeologyLayer:
         lithology_conditions=None,
         lithology_composition=None,
         stratigraphic_index=None,
-        cavernosity_known=None
+        cavernosity_known=None,
+        color=None
     ):
 
         self.id = str(layer_id)
@@ -1728,7 +1729,15 @@ class GeologyLayer:
         self.water_bearing = water_bearing
         self.hydrogeological_role = (
             hydrogeological_role or "unknown"
-        )        
+        )
+        color_text = str(color or "#FFFFFF").upper()
+        self.color = (
+            color_text
+            if len(color_text) == 7
+            and color_text.startswith("#")
+            and all(char in "0123456789ABCDEF" for char in color_text[1:])
+            else "#FFFFFF"
+        )
         self.fracture = copy.deepcopy(
             fracture or {}
         )
@@ -1855,7 +1864,8 @@ class GeologyLayer:
             lithology_composition=data.get(
                 "lithology_composition",
                 {}
-            )
+            ),
+            color=data.get("color")
         )
 
     def to_dict(self):
@@ -1887,6 +1897,7 @@ class GeologyLayer:
             ),
             "water_bearing": self.water_bearing,
             "hydrogeological_role": self.hydrogeological_role,
+            "color": self.color,
             "fracture": copy.deepcopy(
                 self.fracture
             ),
