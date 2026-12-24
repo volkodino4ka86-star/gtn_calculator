@@ -7361,7 +7361,7 @@ if st.session_state["gtn_active_section"] == "geology":
             if hydro_style:
                 used_hydro_roles.add(hydro_role)
                 hydro_rect = patches.Rectangle(
-                    (0, display_top),
+                    (0, top),
                     1,
                     thickness,
                     facecolor="white",
@@ -7596,7 +7596,7 @@ if st.session_state["gtn_active_section"] == "geology":
             # для первого: при необходимости подпись расширяется вниз
             # на всю высоту, рассчитанную по числу строк. Геологические
             # границы в соседних колонках при этом не изменяются.
-            cell_bottom = bottom + extra_height
+            cell_bottom = display_bottom + extra_height
 
             if extra_height > 0.5:
                 cell_vertices = [
