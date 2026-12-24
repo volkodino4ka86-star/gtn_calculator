@@ -4178,6 +4178,7 @@ if st.session_state["gtn_active_section"] == "construction":
     if casing_rows:
 
         import matplotlib.pyplot as plt
+import matplotlib.font_manager
         import matplotlib.patches as patches
 
         st.divider()
@@ -7563,49 +7564,77 @@ if st.session_state["gtn_active_section"] == "geology":
 
             if interbed_descriptions:
                 description_lines.append(
-                    "Прослои и линзы: " + "; ".join(interbed_descriptions)
-                )
-
-                # Перенос выполняется с учётом узкой ширины колонки описания.
-            # Длинные строки делятся до расчёта высоты, чтобы текст не
-            # выходил за правую границу оси Matplotlib.
-            description_text = "\n".join(
-                textwrap.fill(
-                    line,
-                    width=54,
-                    break_long_words=True,
-                    break_on_hyphens=False
-                )
-                for line in description_lines
-            )
+                    "Прослои и линзы: " + "; ".join(interbed_descri            # Разбиваем описание на строки по фактической ширине
+            # колонки, затем равномерно распределяем пробелы в строках.
             fontsize = 7.5
-            line_count = max(1, len(description_text.splitlines()))
+            font_properties = matplotlib.font_manager.FontProperties(size=fontsize)
+            ax_desc.figure.canvas.draw()
+            renderer = ax_desc.figure.canvas.get_renderer()
+            available_width_pt = ax_desc.bbox.width * 72.0 / ax_desc.figure.dpi * 0.92
+            space_width = renderer.get_text_width_height_descent(
+                " ", font_properties, ismath=False
+            )[0]
 
-            # Переводим необходимую высоту текста из пунктов в метры
-            # по фактической высоте области построения.
+            wrapped_paragraphs = []
+            for paragraph in description_lines:
+                words = paragraph.split()
+                if not words:
+                    wrapped_paragraphs.append([""])
+                    continue
+                paragraph_rows = []
+                current_words = []
+                current_width = 0.0
+                for word in words:
+                    word_width = renderer.get_text_width_height_descent(
+                        word, font_properties, ismath=False
+                    )[0]
+                    candidate_width = (
+                        current_width + (space_width if current_words else 0.0)
+                        + word_width
+                    )
+                    if current_words and candidate_width > available_width_pt:
+                        paragraph_rows.append(current_words)
+                        current_words = [word]
+                        current_width = word_width
+                    else:
+                        current_words.append(word)
+                        current_width = candidate_width
+                if current_words:
+                    paragraph_rows.append(current_words)
+                wrapped_paragraphs.append(paragraph_rows)
+
+            text_rows = [
+                row
+                for paragraph_rows in wrapped_paragraphs
+                for row in paragraph_rows
+            ]
+            line_count = max(1, len(text_rows))
+
             plot_height_in = max(1.0, geology_height * 0.76)
             points_per_line = fontsize * 1.45
-            required_height = (
-                line_count * points_per_line / 72.0
+            line_height_m = (
+                points_per_line / 72.0
                 * float(total_depth) / plot_height_in
-                + 3.0
             )
+            required_height = line_count * line_height_m + 3.0
             extra_height = max(0.0, required_height - thickness)
-
-            # Масштабирование действует для каждого слоя, а не только
-            # для первого: при необходимости подпись расширяется вниз
-            # на всю высоту, рассчитанную по числу строк. Геологические
-            # границы в соседних колонках при этом не изменяются.
             cell_bottom = display_bottom + extra_height
 
             if extra_height > 0.5:
+                # Перегибы боковых граней ставим на уровне первой
+                # строки текста, а нижняя часть расширения остаётся
+                # симметричной и заканчивается под последней строкой.
+                bend_depth = min(
+                    display_bottom,
+                    display_top + line_height_m
+                )
                 cell_vertices = [
                     (0.0, display_top),
                     (1.0, display_top),
-                    (1.0, display_bottom),
+                    (1.0, bend_depth),
                     (0.82, cell_bottom),
                     (0.18, cell_bottom),
-                    (0.0, display_bottom),
+                    (0.0, bend_depth),
                 ]
                 row_rect = patches.Polygon(
                     cell_vertices,
@@ -7617,7 +7646,7 @@ if st.session_state["gtn_active_section"] == "geology":
                 )
             else:
                 row_rect = patches.Rectangle(
-                    (0, top),
+                    (0, display_top),
                     1,
                     thickness,
                     facecolor="#FFFFFF",
@@ -7627,17 +7656,50 @@ if st.session_state["gtn_active_section"] == "geology":
                 )
             ax_desc.add_patch(row_rect)
 
-            ax_desc.text(
-                0.035,
-                display_top + 2.0,
-                description_text,
-                ha="left",
-                va="top",
-                fontsize=fontsize,
-                color="black",
-                wrap=False,
-                clip_on=True,
-                zorder=5
+            # Каждая строка выравнивается по ширине: промежутки между
+            # словами увеличиваются равномерно, кроме последней строки
+            # абзаца, которая остаётся по левому краю.
+            current_row_index = 0
+            for paragraph_rows in wrapped_paragraphs:
+                for paragraph_row_index, words in enumerate(paragraph_rows):
+                    if not words:
+                        current_row_index += 1
+                        continue
+                    widths = [
+                        renderer.get_text_width_height_descent(
+                            word, font_properties, ismath=False
+                        )[0]
+                        for word in words
+                    ]
+                    natural_width = sum(widths) + space_width * max(0, len(words) - 1)
+                    is_last_line = paragraph_row_index == len(paragraph_rows) - 1
+                    if len(words) > 1 and not is_last_line:
+                        gap_width = (
+                            available_width_pt - sum(widths)
+                        ) / (len(words) - 1)
+                    else:
+                        gap_width = space_width
+
+                    y_position = display_top + 2.0 + current_row_index * line_height_m
+                    x_offset_pt = 0.0
+                    for word, word_width in zip(words, widths):
+                        ax_desc.annotate(
+                            word,
+                            xy=(0.035, y_position),
+                            xycoords=("axes fraction", "data"),
+                            xytext=(x_offset_pt, 0),
+                            textcoords="offset points",
+                            ha="left",
+                            va="top",
+                            fontsize=fontsize,
+                            color="black",
+                            clip_on=True,
+                            zorder=5
+                        )
+                        x_offset_pt += word_width + gap_width
+                    current_row_index += 1
+
+       zorder=5
             )
 
             # Следующий интервал начинается на новой отметке после
