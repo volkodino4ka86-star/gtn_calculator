@@ -7561,29 +7561,44 @@ if st.session_state["gtn_active_section"] == "geology":
                     "Прослои и линзы: " + "; ".join(interbed_descriptions)
                 )
 
-                # Если описание длиннее интервала, подпись получает
-            # дополнительное место ниже кровли. Нижнее расширение выполнено
-            # трапецией, как в классических геологических колонках.
+                # Перенос выполняется с учётом узкой ширины колонки описания.
+            # Длинные строки делятся до расчёта высоты, чтобы текст не
+            # выходил за правую границу оси Matplotlib.
             description_text = "\\n".join(
-                textwrap.fill(line, width=95) for line in description_lines
+                textwrap.fill(
+                    line,
+                    width=58,
+                    break_long_words=True,
+                    break_on_hyphens=False
+                )
+                for line in description_lines
             )
-            fontsize = 8.0
+            fontsize = 7.5
             line_count = max(1, len(description_text.splitlines()))
+
+            # Переводим необходимую высоту текста из пунктов в метры
+            # по фактической высоте области построения.
             plot_height_in = max(1.0, geology_height * 0.76)
+            points_per_line = fontsize * 1.45
             required_height = (
-                line_count * fontsize * 1.4 / 72.0
+                line_count * points_per_line / 72.0
                 * float(total_depth) / plot_height_in
-                + 4.0
+                + 3.0
             )
             extra_height = max(0.0, required_height - thickness)
+
             next_thickness = (
-                max(0.0, float(display_layers[layer_index + 1].to_m)
-                    - float(display_layers[layer_index + 1].from_m))
+                max(
+                    0.0,
+                    float(display_layers[layer_index + 1].to_m)
+                    - float(display_layers[layer_index + 1].from_m)
+                )
                 if layer_index + 1 < len(display_layers)
                 else 0.0
             )
-            # Не даём выносу подписи занять значительную часть следующего слоя.
-            extra_height = min(extra_height, next_thickness * 0.30)
+            # Для первой и промежуточных ячеек допускаем вынос вниз,
+            # но не более 45% мощности следующего слоя.
+            extra_height = min(extra_height, next_thickness * 0.45)
             cell_bottom = bottom + extra_height
 
             if extra_height > 0.5:
@@ -7616,14 +7631,14 @@ if st.session_state["gtn_active_section"] == "geology":
             ax_desc.add_patch(row_rect)
 
             ax_desc.text(
-                0.025,
-                top + (thickness + extra_height) / 2,
+                0.035,
+                top + 2.0,
                 description_text,
                 ha="left",
-                va="center",
+                va="top",
                 fontsize=fontsize,
                 color="black",
-                wrap=True,
+                wrap=False,
                 clip_on=True,
                 zorder=5
             )
