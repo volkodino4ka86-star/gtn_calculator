@@ -4887,7 +4887,7 @@ if st.session_state["gtn_active_section"] == "construction":
                 patches.Patch(
                     facecolor="white",
                     edgecolor="#222222",
-                    hatch=". .",
+                    hatch="..",
                     label="Дырчатый фильтр"
                 )
             )
