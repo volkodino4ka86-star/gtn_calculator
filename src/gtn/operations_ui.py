@@ -121,11 +121,12 @@ def render_operations_constructor():
             next_operation_number += 1
             operation["id"] = current_id
         used_operation_ids.add(current_id)
+        if current_id.startswith("op-") and current_id[3:].isdigit():
+            next_operation_number = max(
+                next_operation_number, int(current_id[3:]) + 1
+            )
 
-    st.session_state["gtn_next_operation_id"] = max(
-        next_operation_number,
-        st.session_state.get("gtn_next_operation_id", 1),
-    )
+    st.session_state["gtn_next_operation_id"] = next_operation_number
 
     st.caption(
         "Операции выполняются в заданном порядке. "
