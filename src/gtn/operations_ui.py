@@ -107,6 +107,26 @@ def render_operations_constructor():
 
     operations = st.session_state[state_key]
 
+    # Старые проекты или повторное добавление операции могут содержать
+    # одинаковые идентификаторы. Streamlit требует уникальный key для каждого
+    # виджета, поэтому исправляем такие ID до создания карточек.
+    used_operation_ids = set()
+    next_operation_number = int(st.session_state.get("gtn_next_operation_id", 1) or 1)
+    for operation in operations:
+        current_id = str(operation.get("id") or "").strip()
+        if not current_id or current_id in used_operation_ids:
+            while f"op-{next_operation_number:04d}" in used_operation_ids:
+                next_operation_number += 1
+            current_id = f"op-{next_operation_number:04d}"
+            next_operation_number += 1
+            operation["id"] = current_id
+        used_operation_ids.add(current_id)
+
+    st.session_state["gtn_next_operation_id"] = max(
+        next_operation_number,
+        st.session_state.get("gtn_next_operation_id", 1),
+    )
+
     st.caption(
         "Операции выполняются в заданном порядке. "
         "Несколько операций могут относиться к одному интервалу. Изменения сохраняются автоматически."
